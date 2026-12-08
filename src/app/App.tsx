@@ -20,6 +20,9 @@ const GameSetupPage = lazy(() =>
 const HostGamePage = lazy(() =>
   import('../host/game/HostGamePage').then((m) => ({ default: m.HostGamePage })),
 )
+const PlayPage = lazy(() =>
+  import('../player/play/PlayPage').then((m) => ({ default: m.PlayPage })),
+)
 const StyleguidePage = lazy(() =>
   import('./styleguide/StyleguidePage').then((m) => ({ default: m.StyleguidePage })),
 )
@@ -57,6 +60,14 @@ export function AppRoutes() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="join/:pin" element={<JoinPage />} />
+        <Route
+          path="play/:gameId"
+          element={
+            <Suspense fallback={<p className={page.muted}>Lade Spiel …</p>}>
+              <PlayPage />
+            </Suspense>
+          }
+        />
         <Route path="login" element={<LoginPage />} />
         <Route path="login/neues-passwort" element={<NewPasswordPage />} />
         <Route
