@@ -101,8 +101,11 @@ function subscribe(
     .on('postgres_changes' as never, { event, schema: 'public', table, filter }, (payload: Row) =>
       onRow((payload.new ?? {}) as Row),
     )
-    .subscribe((status) => {
-      if (status === 'SUBSCRIBED') onConnected?.()
+    .subscribe((status, err) => {
+      if (status === 'SUBSCRIBED') {
+        console.info(`[Quizel] Realtime ${name}: verbunden`)
+        onConnected?.()
+      } else console.warn(`[Quizel] Realtime ${name}: ${status}`, err?.message ?? '')
     })
   return () => {
     void client.removeChannel(channel)
