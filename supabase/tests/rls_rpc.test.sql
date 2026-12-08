@@ -94,6 +94,11 @@ from public.create_game(:'quiz1', 'single', '{"defaultTimeLimit":30}') r \gset
 select tests.ok(:'pin1' ~ '^[0-9]{6}$', 'PIN hat 6 Ziffern');
 select tests.ok((select question_count from public.games where id = :'game1') = 2,
   'Fragenanzahl wird übernommen');
+update public.games set settings = '{"defaultTimeLimit":30,"scoring":false}' where id = :'game1';
+select tests.ok((select settings ->> 'scoring' from public.games where id = :'game1') = 'false',
+  'Lehrkraft kann Einstellungen ihres Spiels ändern (Lobby)');
+update public.games set settings = '{"defaultTimeLimit":30}' where id = :'game1';
+select tests.ok(tests.count('select * from public.answers') = 0, 'Lehrkraft darf Antworten lesen');
 
 -- ---------------------------------------------------------------------------
 -- lookup_game und join_game
@@ -136,7 +141,7 @@ update public.games set status = 'finished' where id = :'game1';
 select tests.fails(
   format('insert into public.answers (game_id, player_id, question_index, payload) values (%L, %L, 0, ''{}'')',
     :'game1', :'p1'),
-  '%row-level security%', 'SuS können answers nicht direkt schreiben');
+  '%permission denied%', 'SuS können answers nicht direkt schreiben');
 
 select tests.admin();
 select tests.ok((select score from public.players where id = :'p1') = 0, 'SuS können Punkte nicht ändern');
