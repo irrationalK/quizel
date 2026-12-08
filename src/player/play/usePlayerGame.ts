@@ -1,0 +1,146 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  BackendError,
+  errorMessage,
+  type AnswerRow,
+  type GameRow,
+  type PlayerBackend,
+  type PlayerRow,
+} from '../../core/backend'
+
+export type PlayerGameState = {
+  game: GameRow | null
+  me: PlayerRow | null
+  answers: AnswerRow[]
+  /** Fehler, bei dem das Spiel nicht weitergeht (z. B. nicht im Spiel) */
+  fatal: string | null
+  /** vorübergehender Hinweis, z. B. „Die Zeit ist abgelaufen.“ */
+  notice: string | null
+  offline: boolean
+  submitting: boolean
+  /** eigene Antwort zur aktuellen Frage/Runde */
+  current: AnswerRow | null
+  submit(payload: unknown, confidence?: number | null): Promise<void>
+}
+
+/**
+ * Spielzustand am SuS-Gerät. Der Zustand liegt immer in der Datenbank:
+ * nach Neuladen, Bildschirmsperre oder Verbindungsabbruch wird er neu eingelesen (CLAUDE.md 3.2).
+ */
+export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGameState {
+  const [game, setGame] = useState<GameRow | null>(null)
+  const [me, setMe] = useState<PlayerRow | null>(null)
+  const [answers, setAnswers] = useState<AnswerRow[]>([])
+  const [fatal, setFatal] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [offline, setOffline] = useState(
+    () => typeof navigator !== 'undefined' && !navigator.onLine,
+  )
+  const [submitting, setSubmitting] = useState(false)
+  const statusRef = useRef<string | null>(null)
+
+  const refreshMine = useCallback(async () => {
+    const [player, mine] = await Promise.all([
+      backend.getMyPlayer(gameId),
+      backend.getMyAnswers(gameId),
+    ])
+    setMe(player)
+    setAnswers(mine)
+  }, [backend, gameId])
+
+  const acceptGame = useCallback(
+    (g: GameRow) => {
+      const changed = statusRef.current !== `${g.status}:${g.currentIndex}:${g.round}`
+      statusRef.current = `${g.status}:${g.currentIndex}:${g.round}`
+      setGame(g)
+      if (changed) {
+        setNotice(null)
+        // Ergebnisse/Punkte werden vor dem Wechsel zu 'reveal' geschrieben
+        if (g.status !== 'question') void refreshMine().catch(() => undefined)
+      }
+    },
+    [refreshMine],
+  )
+
+  const reload = useCallback(async () => {
+    try {
+      const g = await backend.getGame(gameId)
+      await refreshMine()
+      acceptGame(g)
+      setFatal(null)
+    } catch (e) {
+      if (e instanceof BackendError && e.code === 'network') return
+      setFatal(e instanceof Error ? e.message : errorMessage('unknown'))
+    }
+  }, [backend, gameId, refreshMine, acceptGame])
+
+  useEffect(() => {
+    // erst nach dem Rendern einlesen (Zustand wird asynchron gesetzt)
+    void Promise.resolve().then(reload)
+    const unsubscribe = backend.subscribeGame(gameId, acceptGame)
+    const onOnline = () => {
+      setOffline(false)
+      void reload()
+    }
+    const onOffline = () => setOffline(true)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void reload()
+    }
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      unsubscribe()
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [backend, gameId, reload, acceptGame])
+
+  const current =
+    game && me
+      ? (answers.find((a) => a.questionIndex === game.currentIndex && a.round === game.round) ??
+        null)
+      : null
+
+  const submit = useCallback(
+    async (payload: unknown, confidence: number | null = null) => {
+      if (!game || !me || submitting) return
+      setSubmitting(true)
+      setNotice(null)
+      try {
+        const res = await backend.submitAnswer(
+          game.id,
+          game.currentIndex,
+          game.round,
+          payload,
+          confidence,
+        )
+        setAnswers((list) => [
+          ...list,
+          {
+            id: res.answerId,
+            playerId: me.id,
+            questionIndex: game.currentIndex,
+            round: game.round,
+            payload,
+            confidence,
+            responseMs: res.responseMs,
+            correctness: null,
+            points: null,
+            feedback: null,
+          },
+        ])
+      } catch (e) {
+        const code = e instanceof BackendError ? e.code : 'unknown'
+        if (code === 'already_answered') await refreshMine().catch(() => undefined)
+        else setNotice(e instanceof Error ? e.message : errorMessage(code))
+      } finally {
+        setSubmitting(false)
+      }
+    },
+    [backend, game, me, submitting, refreshMine],
+  )
+
+  return { game, me, answers, fatal, notice, offline, submitting, current, submit }
+}
