@@ -1,0 +1,84 @@
+/* Design-Tokens „Soft Brutalism“ – siehe CLAUDE.md 5.3.
+   Alle Komponenten nutzen ausschließlich diese Variablen. */
+:root {
+  /* Grundfarben – pastell, matt */
+  --yellow: #f5d77a;
+  --yellow-soft: #fbedbf;
+  --red: #ee9a8f;
+  --red-soft: #f9d3cd;
+  --blue: #93c3e6;
+  --blue-soft: #d3e7f5;
+  --green: #a3d69c;
+  --green-soft: #d6efd2;
+
+  /* Neutrale */
+  --ink: #1f1f1f; /* Linien und Text – weiches Schwarz */
+  --paper: #fffbf3; /* Seitenhintergrund – warmes Off-White */
+  --sand: #f1ece1; /* ruhige Flächen, deaktiviert */
+  --muted: #6b665e; /* Sekundärtext */
+
+  /* Bedeutung */
+  --correct: var(--green);
+  --wrong: var(--red);
+  --focus: var(--blue);
+
+  /* Linien, Ecken, Schatten */
+  --line-width: 2.5px;
+  --line: var(--line-width) solid var(--ink);
+  --line-strong: 3px solid var(--ink); /* Beamer */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+  --shadow: 4px 4px 0 var(--ink); /* harter Versatz, keine Unschärfe */
+  --shadow-lg: 6px 6px 0 var(--ink);
+  --shadow-sm: 2px 2px 0 var(--ink); /* Sticker, kleine Elemente */
+  --shadow-pressed: 1px 1px 0 var(--ink);
+  --shadow-focus: 4px 4px 0 var(--focus);
+
+  /* Abstände (4er-Raster) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  /* Schrift */
+  --font-sans: 'Lexend', system-ui, sans-serif; /* auf Lesbarkeit optimiert */
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace; /* PIN, Codes */
+
+  /* Schriftgrößen (Handy/Laptop) */
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.75rem;
+  --fs-2xl: 2.5rem;
+
+  /* Mindestgröße für Touch-Flächen */
+  --touch: 48px;
+
+  /* Bewegung: kurz und federnd */
+  --dur: 180ms;
+  --dur-pop: 240ms;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Beamer: gleiche Tokens, kräftigere Linien, Schrift an die Breite gekoppelt (aus 8 m lesbar). */
+.beamer {
+  --line-width: 3px;
+  --line: var(--line-strong);
+  --shadow: 6px 6px 0 var(--ink);
+  --shadow-lg: 8px 8px 0 var(--ink);
+  --shadow-sm: 3px 3px 0 var(--ink);
+  --shadow-pressed: 2px 2px 0 var(--ink);
+  --shadow-focus: 6px 6px 0 var(--focus);
+
+  --fs-sm: clamp(1rem, 1.2vw, 1.5rem);
+  --fs-md: clamp(1.25rem, 1.6vw, 2rem);
+  --fs-lg: clamp(1.5rem, 2.2vw, 2.75rem);
+  --fs-xl: clamp(2rem, 3.2vw, 4rem);
+  --fs-2xl: clamp(2.75rem, 5vw, 6.5rem);
+
+  font-size: var(--fs-md);
+}

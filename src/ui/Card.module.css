@@ -1,0 +1,18 @@
+.card {
+  background: var(--tone, var(--paper));
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.pad-sm {
+  padding: var(--s3);
+}
+
+.pad-md {
+  padding: var(--s5);
+}
+
+.pad-lg {
+  padding: var(--s6);
+}

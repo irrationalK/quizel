@@ -1,0 +1,7 @@
+/* Pastellstreifen hinter der unteren Texthälfte */
+.highlight {
+  padding: 0 0.12em;
+  background: linear-gradient(transparent 55%, var(--tone, var(--yellow)) 55%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

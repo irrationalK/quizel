@@ -1,0 +1,25 @@
+/* Gemeinsame Seitenbreiten */
+.narrow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.wide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6);
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.stack {
+  display: grid;
+  gap: var(--s5);
+}

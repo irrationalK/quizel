@@ -1,0 +1,82 @@
+.tile {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--s3) var(--s4);
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  color: var(--ink);
+  background: var(--tone);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur) var(--ease-spring),
+    box-shadow var(--dur) var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .tile:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+.tile:active:not(:disabled),
+.selected,
+.selected:hover:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: var(--shadow-pressed);
+}
+
+.tile:disabled {
+  cursor: default;
+}
+
+.dimmed {
+  opacity: 0.45;
+}
+
+.marker {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.icon {
+  width: 1.6em;
+  height: 1.6em;
+}
+
+.letter {
+  min-width: 1em;
+  font-size: 1.1em;
+  font-weight: 800;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.check {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  font-weight: 800;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+}
