@@ -99,12 +99,15 @@ describe('Host-Robustheit', () => {
     expect(await screen.findByText('1 ist dabei')).toBeTruthy()
     expect(screen.queryByText('Benni')).toBeNull()
 
-    // Entferntes Gerät kann nicht mehr mitspielen
+    // Entferntes Gerät kann nicht mehr mitspielen …
     await expect(ben.getGame(gameId)).rejects.toMatchObject({ code: 'kicked' })
-    await expect(
-      ben.joinGame((await server.host.getGame(gameId)).pin, 'Neu'),
-    ).rejects.toMatchObject({ code: 'kicked' })
     expect((await server.host.listPlayers(gameId)).find((p) => p.id === benId)?.kicked).toBe(true)
+    // … darf aber in der Lobby mit neuem Namen neu beitreten
+    await act(async () => {
+      await ben.joinGame((await server.host.getGame(gameId)).pin, 'Neu')
+    })
+    expect(await screen.findByText('2 sind dabei')).toBeTruthy()
+    expect((await server.host.listPlayers(gameId)).some((p) => p.id === benId)).toBe(false)
   })
 
   it('schließt, wenn alle verbliebenen Spieler geantwortet haben', async () => {
