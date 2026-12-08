@@ -1,0 +1,347 @@
+/**
+ * Spiel-Backend im Speicher (CLAUDE.md 3.2a): verhält sich wie die RPCs in Supabase,
+ * braucht aber keine Datenbank. Für Tests und den Testmodus im Editor.
+ */
+import {
+  BackendError,
+  type AnswerResult,
+  type AnswerRow,
+  type GameRow,
+  type HostBackend,
+  type JoinResult,
+  type LobbyInfo,
+  type PhaseChange,
+  type PlayerBackend,
+  type PlayerRow,
+  type Unsubscribe,
+} from '../core/backend'
+import { generateNickname } from '../core/names'
+import { resolveSettings, type PartialSettings } from '../core/settings'
+
+type StoredQuiz = { id: string; title: string; questionCount: number }
+
+type Options = {
+  now?: () => number
+  random?: () => number
+}
+
+let counter = 0
+const newId = (prefix: string) =>
+  `${prefix}-${(++counter).toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+
+export class LocalGameServer {
+  private readonly now: () => number
+  private readonly random: () => number
+  private quizzes = new Map<string, StoredQuiz>()
+  private games = new Map<string, GameRow>()
+  private players = new Map<string, PlayerRow & { userId: string }>()
+  private answers = new Map<string, AnswerRow & { gameId: string }>()
+  private gameListeners = new Map<string, Set<(g: GameRow) => void>>()
+  private playerListeners = new Map<string, Set<() => void>>()
+  private answerListeners = new Map<string, Set<() => void>>()
+
+  constructor(options: Options = {}) {
+    this.now = options.now ?? Date.now
+    this.random = options.random ?? Math.random
+  }
+
+  addQuiz(title: string, questionCount: number): string {
+    const id = newId('quiz')
+    this.quizzes.set(id, { id, title, questionCount })
+    return id
+  }
+
+  // ---------------------------------------------------------------------------
+  // Host
+  // ---------------------------------------------------------------------------
+
+  readonly host: HostBackend = {
+    createGame: async (quizId, settings) => {
+      const quiz = this.quizzes.get(quizId)
+      if (!quiz) throw new BackendError('quiz_not_found')
+      const id = newId('game')
+      let pin: string
+      do {
+        pin = String(Math.floor(this.random() * 1_000_000)).padStart(6, '0')
+      } while ([...this.games.values()].some((g) => g.pin === pin && g.status !== 'finished'))
+      this.games.set(id, {
+        id,
+        pin,
+        quizId,
+        quizTitle: quiz.title,
+        mode: 'single',
+        settings,
+        status: 'lobby',
+        currentIndex: -1,
+        round: 1,
+        questionCount: quiz.questionCount,
+        publicQuestion: null,
+        reveal: null,
+        distribution: null,
+        leaderboard: null,
+        phaseStartedAt: null,
+        phaseEndsAt: null,
+        createdAt: this.iso(),
+      })
+      return { gameId: id, pin }
+    },
+
+    getGame: async (gameId) => this.copy(this.requireGame(gameId)),
+
+    updateSettings: async (gameId, settings) => {
+      const g = this.requireGame(gameId)
+      g.settings = settings
+      this.emitGame(g)
+    },
+
+    listPlayers: async (gameId) =>
+      [...this.players.values()].filter((p) => p.gameId === gameId).map((p) => this.playerOut(p)),
+
+    listAnswers: async (gameId, index, round) =>
+      [...this.answers.values()]
+        .filter((a) => a.gameId === gameId && a.questionIndex === index && a.round === round)
+        .map((a) => this.answerOut(a)),
+
+    startPhase: async (gameId, change: PhaseChange) => {
+      const g = this.requireGame(gameId)
+      if (g.status === 'finished' && change.status !== 'finished')
+        throw new BackendError('game_finished')
+      if (change.index < -1 || change.index >= g.questionCount)
+        throw new BackendError('index_invalid')
+      const now = this.now()
+      g.status = change.status
+      g.currentIndex = change.index
+      g.round = change.round
+      g.phaseStartedAt = new Date(now).toISOString()
+      g.phaseEndsAt = change.durationS
+        ? new Date(now + change.durationS * 1000).toISOString()
+        : null
+      const f = change.fields ?? {}
+      if ('publicQuestion' in f) g.publicQuestion = f.publicQuestion ?? null
+      if ('reveal' in f) g.reveal = f.reveal ?? null
+      if ('distribution' in f) g.distribution = f.distribution ?? null
+      if ('leaderboard' in f) g.leaderboard = f.leaderboard ?? null
+      this.emitGame(g)
+      return this.copy(g)
+    },
+
+    applyResults: async (gameId, results: AnswerResult[]) => {
+      for (const r of results) {
+        const a = this.answers.get(r.answerId)
+        if (!a || a.gameId !== gameId) throw new BackendError('answer_not_found')
+        if (r.correctness < 0 || r.correctness > 1) throw new BackendError('results_invalid')
+        a.correctness = r.correctness
+        a.points = Math.round(r.points)
+        a.feedback = r.feedback
+      }
+      for (const p of this.players.values()) {
+        if (p.gameId !== gameId) continue
+        const sum = [...this.answers.values()]
+          .filter((a) => a.playerId === p.id)
+          .reduce((s, a) => s + (a.points ?? 0), 0)
+        p.score = Math.max(0, sum)
+      }
+      this.emit(this.playerListeners, gameId)
+    },
+
+    subscribeGame: (gameId, cb) => this.listen(this.gameListeners, gameId, cb),
+    subscribePlayers: (gameId, cb) => this.listen(this.playerListeners, gameId, cb),
+    subscribeAnswers: (gameId, cb) => this.listen(this.answerListeners, gameId, cb),
+  }
+
+  /** Entfernt einen Spieler (wie das Setzen von players.kicked durch die Lehrkraft) */
+  kick(playerId: string) {
+    const p = this.players.get(playerId)
+    if (!p) return
+    p.kicked = true
+    this.emit(this.playerListeners, p.gameId)
+  }
+
+  // ---------------------------------------------------------------------------
+  // SuS (je anonymer Nutzer-ID)
+  // ---------------------------------------------------------------------------
+
+  player(userId: string): PlayerBackend {
+    const myPlayer = (gameId: string) =>
+      [...this.players.values()].find((p) => p.gameId === gameId && p.userId === userId)
+
+    return {
+      lookupGame: async (pin): Promise<LobbyInfo | null> => {
+        const g = this.findByPin(pin)
+        if (!g) return null
+        const s = resolveSettings(g.settings)
+        return {
+          gameId: g.id,
+          title: g.quizTitle,
+          mode: g.mode,
+          status: g.status,
+          nicknameMode: s.nicknameMode,
+          anonymity: s.anonymity,
+          joinable: g.status === 'lobby' || s.allowLateJoin,
+          alreadyJoined: Boolean(myPlayer(g.id)),
+        }
+      },
+
+      joinGame: async (pin, nickname): Promise<JoinResult> => {
+        const g = this.findByPin(pin)
+        if (!g) throw new BackendError('game_not_found')
+        const existing = myPlayer(g.id)
+        if (existing) {
+          if (existing.kicked) throw new BackendError('kicked')
+          return { ...this.joinOut(existing), rejoined: true }
+        }
+        const s = resolveSettings(g.settings)
+        if (g.status !== 'lobby' && !s.allowLateJoin) throw new BackendError('game_started')
+        const taken = (name: string) =>
+          [...this.players.values()].some(
+            (p) => p.gameId === g.id && p.nickname.toLowerCase() === name.toLowerCase(),
+          )
+        let name: string
+        let avatar: string | null = null
+        if (s.nicknameMode === 'generated') {
+          const gen = generateNickname(taken, this.random)
+          name = gen.nickname
+          avatar = gen.avatar
+        } else {
+          name = (nickname ?? '').trim().replace(/\s+/g, ' ')
+          if (name.length < 2 || name.length > 20) throw new BackendError('nickname_invalid')
+          if (taken(name)) throw new BackendError('nickname_taken')
+        }
+        const p = {
+          id: newId('player'),
+          gameId: g.id,
+          userId,
+          nickname: name,
+          avatar,
+          teamId: null,
+          score: 0,
+          kicked: false,
+          joinedAt: this.iso(),
+        }
+        this.players.set(p.id, p)
+        this.emit(this.playerListeners, g.id)
+        return { ...this.joinOut(p), rejoined: false }
+      },
+
+      getGame: async (gameId) => {
+        const p = myPlayer(gameId)
+        if (!p || p.kicked) throw new BackendError('not_in_game')
+        return this.copy(this.requireGame(gameId))
+      },
+
+      getMyPlayer: async (gameId) => {
+        const p = myPlayer(gameId)
+        return p ? this.playerOut(p) : null
+      },
+
+      getMyAnswers: async (gameId) => {
+        const p = myPlayer(gameId)
+        if (!p) return []
+        return [...this.answers.values()]
+          .filter((a) => a.playerId === p.id)
+          .map((a) => this.answerOut(a))
+      },
+
+      submitAnswer: async (gameId, index, round, payload, confidence = null) => {
+        const p = myPlayer(gameId)
+        if (!p) throw new BackendError('not_in_game')
+        if (p.kicked) throw new BackendError('kicked')
+        const g = this.requireGame(gameId)
+        if (g.status !== 'question') throw new BackendError('question_closed')
+        if (g.currentIndex !== index || g.round !== round) throw new BackendError('wrong_question')
+        if (g.publicQuestion?.type === 'slide') throw new BackendError('no_answer_expected')
+        const now = this.now()
+        if (g.phaseEndsAt && now > Date.parse(g.phaseEndsAt) + 1000)
+          throw new BackendError('time_up')
+        if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+          throw new BackendError('payload_invalid')
+        }
+        if (confidence != null && (confidence < 1 || confidence > 3))
+          throw new BackendError('confidence_invalid')
+        const duplicate = [...this.answers.values()].some(
+          (a) => a.playerId === p.id && a.questionIndex === index && a.round === round,
+        )
+        if (duplicate) throw new BackendError('already_answered')
+        const responseMs = Math.max(
+          0,
+          now - Date.parse(g.phaseStartedAt ?? new Date(now).toISOString()),
+        )
+        const a = {
+          id: newId('answer'),
+          gameId,
+          playerId: p.id,
+          questionIndex: index,
+          round,
+          payload: structuredClone(payload),
+          confidence: confidence ?? null,
+          responseMs,
+          correctness: null,
+          points: null,
+          feedback: null,
+        }
+        this.answers.set(a.id, a)
+        this.emit(this.answerListeners, gameId)
+        return { answerId: a.id, responseMs }
+      },
+
+      subscribeGame: (gameId, cb) => this.listen(this.gameListeners, gameId, cb),
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private iso() {
+    return new Date(this.now()).toISOString()
+  }
+
+  private findByPin(pin: string) {
+    return [...this.games.values()].find((g) => g.pin === pin && g.status !== 'finished')
+  }
+
+  private requireGame(id: string): GameRow {
+    const g = this.games.get(id)
+    if (!g) throw new BackendError('game_not_found')
+    return g
+  }
+
+  private copy(g: GameRow): GameRow {
+    return structuredClone(g)
+  }
+
+  private playerOut(p: PlayerRow & { userId: string }): PlayerRow {
+    const { userId: _ignored, ...rest } = p
+    return { ...rest }
+  }
+
+  private answerOut(a: AnswerRow & { gameId: string }): AnswerRow {
+    const { gameId: _ignored, ...rest } = a
+    return structuredClone(rest)
+  }
+
+  private joinOut(p: PlayerRow): Omit<JoinResult, 'rejoined'> {
+    return {
+      playerId: p.id,
+      gameId: p.gameId,
+      nickname: p.nickname,
+      avatar: p.avatar,
+      teamId: p.teamId,
+    }
+  }
+
+  private listen<T>(map: Map<string, Set<T>>, id: string, cb: T): Unsubscribe {
+    if (!map.has(id)) map.set(id, new Set())
+    map.get(id)!.add(cb)
+    return () => map.get(id)?.delete(cb)
+  }
+
+  private emitGame(g: GameRow) {
+    const snapshot = this.copy(g)
+    this.gameListeners.get(g.id)?.forEach((cb) => queueMicrotask(() => cb(snapshot)))
+  }
+
+  private emit(map: Map<string, Set<() => void>>, id: string) {
+    map.get(id)?.forEach((cb) => queueMicrotask(cb))
+  }
+}
+
+export type { PartialSettings }

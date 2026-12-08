@@ -1,0 +1,21 @@
+.root {
+  overflow-wrap: anywhere;
+}
+
+.display {
+  display: block;
+  margin: var(--s2) 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+/* KaTeX etwas größer als der Fließtext für bessere Lesbarkeit */
+.root :global(.katex) {
+  font-size: 1.08em;
+}
+
+.error {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
