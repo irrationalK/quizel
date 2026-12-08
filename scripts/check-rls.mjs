@@ -63,7 +63,11 @@ if (signInError) {
   }
 
   const teacher = await client.rpc('is_teacher')
-  report(!teacher.error && teacher.data === false, 'Anonyme SuS sind keine Lehrkraft', teacher.error?.message)
+  report(
+    !teacher.error && teacher.data === false,
+    'Anonyme SuS sind keine Lehrkraft',
+    teacher.error?.message,
+  )
 
   const quiz = await client.from('quizzes').insert({ title: 'hack' })
   report(
