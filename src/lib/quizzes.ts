@@ -15,8 +15,14 @@ export type QuizSummary = {
 
 export type StoredQuiz = QuizContent & { id: string; updatedAt: string }
 
-function fail(message: string): never {
-  throw new BackendError('unknown', message)
+type DbError = { message?: string; code?: string; details?: string | null; hint?: string | null }
+
+/** Fehlermeldung mit Details aus Supabase, damit Probleme nachvollziehbar sind */
+function fail(message: string, error?: DbError | null): never {
+  const details = error
+    ? [error.code, error.message, error.details, error.hint].filter(Boolean).join(' – ')
+    : ''
+  throw new BackendError('unknown', details ? `${message} (Details: ${details})` : message)
 }
 
 export async function listQuizzes(): Promise<QuizSummary[]> {
@@ -24,7 +30,7 @@ export async function listQuizzes(): Promise<QuizSummary[]> {
     .from('quizzes')
     .select('id, title, description, tags, questions, updated_at')
     .order('updated_at', { ascending: false })
-  if (error) fail('Die Quizze konnten nicht geladen werden.')
+  if (error) fail('Die Quizze konnten nicht geladen werden.', error)
   return (data ?? []).map((r) => ({
     id: r.id,
     title: r.title,
@@ -37,7 +43,7 @@ export async function listQuizzes(): Promise<QuizSummary[]> {
 
 export async function getQuiz(id: string): Promise<StoredQuiz> {
   const { data, error } = await requireSupabase().from('quizzes').select('*').eq('id', id).single()
-  if (error || !data) fail('Das Quiz wurde nicht gefunden.')
+  if (error || !data) fail('Das Quiz wurde nicht gefunden.', error)
   const questions = parseQuestions(data.questions ?? [])
   if (!questions.ok) fail(`Das gespeicherte Quiz ist fehlerhaft:\n${questions.errors.join('\n')}`)
   const settings = settingsSchema.safeParse(data.settings ?? {})
@@ -64,11 +70,11 @@ export async function createQuiz(quiz: QuizContent): Promise<string> {
     })
     .select('id')
     .single()
-  if (error || !data) fail('Das Quiz konnte nicht gespeichert werden.')
+  if (error || !data) fail('Das Quiz konnte nicht gespeichert werden.', error)
   return data.id
 }
 
 export async function deleteQuiz(id: string): Promise<void> {
   const { error } = await requireSupabase().from('quizzes').delete().eq('id', id)
-  if (error) fail('Das Quiz konnte nicht gelöscht werden.')
+  if (error) fail('Das Quiz konnte nicht gelöscht werden.', error)
 }
