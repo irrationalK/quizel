@@ -47,7 +47,12 @@ export function useHostGame({
   const [game, setGame] = useState<GameRow | null>(null)
   const [questions, setQuestions] = useState<BaseQuestion[] | null>(null)
   const [players, setPlayers] = useState<PlayerRow[]>([])
-  const [answerCount, setAnswerCount] = useState(0)
+  // Anzahl gehört zu einer Phase (Frage:Runde) – sonst gilt der Zähler der vorigen Frage
+  // kurz weiter und die neue Frage würde sofort als „alle haben geantwortet“ geschlossen
+  const [answerTally, setAnswerTally] = useState<{ key: string; count: number }>({
+    key: '',
+    count: 0,
+  })
   const [error, setError] = useState<string | null>(null)
   /** Fehler beim Nachladen von Spielern/Antworten (z. B. fehlende Rechte) */
   const [syncError, setSyncError] = useState<string | null>(null)
@@ -75,10 +80,14 @@ export function useHostGame({
 
   const refreshAnswers = useCallback(async () => {
     const g = gameRef.current
-    if (!g || g.currentIndex < 0) return setAnswerCount(0)
+    if (!g || g.currentIndex < 0) return setAnswerTally({ key: '', count: 0 })
+    const key = `${g.currentIndex}:${g.round}`
     try {
       const answers = await backend.listAnswers(gameId, g.currentIndex, g.round)
-      setAnswerCount(answers.length)
+      // nur übernehmen, wenn die Phase inzwischen nicht gewechselt hat
+      if (gameRef.current && `${gameRef.current.currentIndex}:${gameRef.current.round}` === key) {
+        setAnswerTally({ key, count: answers.length })
+      }
     } catch (e) {
       setSyncError(`Antworten: ${e instanceof Error ? e.message : String(e)}`)
     }
@@ -125,6 +134,7 @@ export function useHostGame({
 
   // Neue Frage/Runde → Zähler neu einlesen
   const phaseKey = game ? `${game.currentIndex}:${game.round}` : ''
+  const answerCount = answerTally.key === phaseKey ? answerTally.count : 0
   useEffect(() => {
     void refreshAnswers()
   }, [phaseKey, refreshAnswers])

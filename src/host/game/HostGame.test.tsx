@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
+import type { HostBackend } from '../../core/backend'
 import { parseQuizFile } from '../../core/quizSchema'
 import type { PartialSettings } from '../../core/settings'
 import { LocalGameServer } from '../../lib/localBackend'
@@ -27,14 +28,25 @@ const parsed = parseQuizFile({
 if (!parsed.ok) throw new Error(parsed.errors.join())
 const questions = parsed.value.questions
 
-async function setup(settings: PartialSettings, offsetMs = 0) {
+async function setup(settings: PartialSettings, offsetMs = 0, answerDelayMs = 0) {
   const server = new LocalGameServer()
+  // Antworten mit Verzögerung laden – wie über das Netz bei Supabase
+  const backend: HostBackend = {
+    ...server.host,
+    listAnswers: async (...args) => {
+      await new Promise((r) => setTimeout(r, answerDelayMs))
+      return server.host.listAnswers(...args)
+    },
+    // Realtime-Meldungen kommen etwas später an als die Antwort des RPC
+    subscribeGame: (id, cb) =>
+      server.host.subscribeGame(id, (g) => setTimeout(() => cb(g), answerDelayMs / 3)),
+  }
   const quizId = server.addQuiz('Testquiz', questions.length)
   const { gameId, pin } = await server.host.createGame(quizId, settings)
   render(
     <MemoryRouter>
       <HostGame
-        backend={server.host}
+        backend={backend}
         gameId={gameId}
         loadQuestions={async () => questions}
         offsetMs={offsetMs}
@@ -60,7 +72,7 @@ async function click(el: HTMLElement) {
 
 describe('HostGame (Beamer-Ansicht)', () => {
   it('spielt ein Quiz von der Lobby bis zum Podium', async () => {
-    const { gameId, anna, ben, pin } = await setup({ speedPoints: false })
+    const { gameId, anna, ben, pin } = await setup({ speedPoints: false }, 0, 30)
 
     expect(await screen.findByText('2 sind dabei')).toBeTruthy()
     expect(screen.getByText('Anna')).toBeTruthy()
@@ -86,6 +98,12 @@ describe('HostGame (Beamer-Ansicht)', () => {
 
     await click(screen.getByRole('button', { name: 'Nächste Frage' }))
     expect(await screen.findByText('Eins ist prim.')).toBeTruthy()
+    // Regression: Zähler der vorigen Frage (2 / 2) darf die neue Frage nicht sofort schließen
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100))
+    })
+    expect(screen.getByText('0 / 2')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Auflösen' })).toBeNull()
     await click(screen.getByRole('button', { name: 'Zeit beenden' }))
     await click(await screen.findByRole('button', { name: 'Auflösen' }))
     await click(await screen.findByRole('button', { name: 'Zum Podium' }))
