@@ -52,9 +52,11 @@ grant execute on all functions in schema auth to anon, authenticated, service_ro
 
 -- Supabase-Standard: API-Rollen erhalten volle Tabellenrechte, geschützt wird über RLS
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+-- Neuere Supabase-Projekte vergeben KEINE Standardrechte auf neue Tabellen mehr
+-- (nur service_role). Die Migrationen müssen Rechte deshalb ausdrücklich vergeben.
+alter default privileges in schema public grant all on tables to service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to service_role;
 
 do $$
 begin
