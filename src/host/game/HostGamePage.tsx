@@ -6,12 +6,13 @@ import { DEFAULT_SETTINGS, resolveSettings } from '../../core/settings'
 import type { BaseQuestion } from '../../core/types'
 import { createHostBackend } from '../../lib/gameBackend'
 import { getQuiz } from '../../lib/quizzes'
-import { measureClockOffset } from '../../lib/serverTime'
+import { useClockOffset } from '../../lib/useClockOffset'
 import { getLogicFor } from '../../questions/logicRegistry'
 import { Button, Sticker } from '../../ui'
 import styles from './HostGame.module.css'
 import { formatPin } from './joinUrl'
 import { FinishedStage, LeaderboardStage, LobbyView, QuestionView, RevealStage } from './PhaseViews'
+import { PlayerManager } from './PlayerManager'
 import { useHostGame } from './useHostGame'
 
 async function loadQuizQuestions(game: GameRow): Promise<BaseQuestion[]> {
@@ -24,17 +25,6 @@ export function HostGamePage() {
   const { id = '' } = useParams()
   const backend = useMemo(() => createHostBackend(), [])
   return <HostGame backend={backend} gameId={id} loadQuestions={loadQuizQuestions} />
-}
-
-function useClockOffset() {
-  const [offsetMs, setOffset] = useState(0)
-  useEffect(() => {
-    measureClockOffset().then(
-      (m) => setOffset(m.offsetMs),
-      () => undefined,
-    )
-  }, [])
-  return offsetMs
 }
 
 function toggleFullscreen() {
@@ -57,6 +47,7 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
 
   const rawSettings = game?.settings
   const settings = useMemo(() => resolveSettings(rawSettings), [rawSettings])
+  const [managing, setManaging] = useState(false)
   const activePlayers = players.filter((p) => !p.kicked).length
 
   const primary = useMemo(() => {
@@ -206,6 +197,9 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
                 Überspringen
               </Button>
             )}
+            <Button tone="paper" onClick={() => setManaging(true)}>
+              Spieler
+            </Button>
             <Button tone="paper" onClick={toggleFullscreen}>
               Vollbild
             </Button>
@@ -222,6 +216,15 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
           </>
         )}
       </footer>
+      {managing && (
+        <PlayerManager
+          players={players}
+          anonymous={settings.anonymity !== 'off'}
+          onKick={host.kickPlayer}
+          onRename={host.renamePlayer}
+          onClose={() => setManaging(false)}
+        />
+      )}
     </div>
   )
 }

@@ -5,6 +5,7 @@
 import type { PostgrestError, RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 import {
   BackendError,
+  cleanNickname,
   type AnswerRow,
   type GameRow,
   type HostBackend,
@@ -73,6 +74,9 @@ function mapAnswer(r: Row): AnswerRow {
 /** Fehler aus RPCs (z. B. „nickname_taken“) in BackendError übersetzen */
 function toError(error: PostgrestError | Error): BackendError {
   const message = error.message ?? ''
+  const code = 'code' in error ? error.code : undefined
+  if (code === '23505') return new BackendError('nickname_taken')
+  if (code === '23514') return new BackendError('nickname_invalid')
   if (/^[a-z_]+$/.test(message)) return new BackendError(message)
   if (/fetch|network|Failed to/i.test(message)) return new BackendError('network')
   return new BackendError('unknown', `Fehler: ${message}`)
@@ -135,6 +139,28 @@ export function createHostBackend(): HostBackend {
 
     async updateSettings(gameId, settings) {
       check(await client.from('games').update({ settings }).eq('id', gameId))
+    },
+
+    async kickPlayer(gameId, playerId) {
+      check(
+        await client
+          .from('players')
+          .update({ kicked: true })
+          .eq('id', playerId)
+          .eq('game_id', gameId),
+      )
+    },
+
+    async renamePlayer(gameId, playerId, nickname) {
+      const name = cleanNickname(nickname)
+      if (!name) throw new BackendError('nickname_invalid')
+      check(
+        await client
+          .from('players')
+          .update({ nickname: name })
+          .eq('id', playerId)
+          .eq('game_id', gameId),
+      )
     },
 
     async listPlayers(gameId) {
@@ -231,11 +257,29 @@ export function createHostBackend(): HostBackend {
 export function createPlayerBackend(): PlayerBackend {
   const client = requireSupabase()
 
+  const getMyPlayer = async (gameId: string) => {
+    const { data: session } = await client.auth.getSession()
+    const uid = session.session?.user.id
+    if (!uid) return null
+    const row = check(
+      await client
+        .from('players')
+        .select('*')
+        .eq('game_id', gameId)
+        .eq('user_id', uid)
+        .maybeSingle(),
+    )
+    return row ? mapPlayer(row) : null
+  }
+
   const getGame = async (gameId: string) => {
     const result = await client.from('games').select('*').eq('id', gameId).maybeSingle()
     const row = check(result)
     // RLS: nicht (mehr) im Spiel bzw. entfernt → keine Zeile
-    if (!row) throw new BackendError('not_in_game')
+    if (!row) {
+      const me = await getMyPlayer(gameId).catch(() => null)
+      throw new BackendError(me?.kicked ? 'kicked' : 'not_in_game')
+    }
     return mapGame(row)
   }
 
@@ -270,20 +314,7 @@ export function createPlayerBackend(): PlayerBackend {
 
     getGame,
 
-    async getMyPlayer(gameId) {
-      const { data: session } = await client.auth.getSession()
-      const uid = session.session?.user.id
-      if (!uid) return null
-      const row = check(
-        await client
-          .from('players')
-          .select('*')
-          .eq('game_id', gameId)
-          .eq('user_id', uid)
-          .maybeSingle(),
-      )
-      return row ? mapPlayer(row) : null
-    },
+    getMyPlayer,
 
     async getMyAnswers(gameId) {
       const rows = check(

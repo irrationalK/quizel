@@ -1,0 +1,93 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--s5);
+  background: rgb(31 31 31 / 35%);
+}
+
+.dialog {
+  width: min(100%, 44rem);
+  max-height: 85vh;
+  overflow: auto;
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s5);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+
+.dialog:focus {
+  outline: none;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s4);
+}
+
+.head h2 {
+  margin: 0;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s2);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.name {
+  flex: 1;
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.renameForm {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s2);
+}
+
+.renameForm > :first-child {
+  flex: 1 1 14em;
+}
+
+.warning {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  background: var(--yellow-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.error {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  background: var(--red-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.muted {
+  color: var(--muted);
+  margin: 0;
+}

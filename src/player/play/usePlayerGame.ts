@@ -40,6 +40,8 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
     () => typeof navigator !== 'undefined' && !navigator.onLine,
   )
   const [submitting, setSubmitting] = useState(false)
+  /** Nachladen ist fehlgeschlagen (Server nicht erreichbar) */
+  const [linkDown, setLinkDown] = useState(false)
   const statusRef = useRef<string | null>(null)
 
   const refreshMine = useCallback(async () => {
@@ -76,8 +78,9 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
       await refreshMine()
       acceptGame(g)
       setFatal(null)
+      setLinkDown(false)
     } catch (e) {
-      if (e instanceof BackendError && e.code === 'network') return
+      if (e instanceof BackendError && e.code === 'network') return setLinkDown(true)
       setFatal(e instanceof Error ? e.message : errorMessage('unknown'))
     }
   }, [backend, gameId, refreshMine, acceptGame])
@@ -111,7 +114,26 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
     if (!running) return
     const t = setInterval(() => {
       if (document.visibilityState !== 'visible') return
-      backend.getGame(gameId).then(acceptGame, () => undefined)
+      backend.getGame(gameId).then(
+        (g) => {
+          setLinkDown(false)
+          acceptGame(g)
+          // in der Lobby benennt die Lehrkraft evtl. um → eigenen Namen nachladen
+          if (g.status === 'lobby') {
+            backend.getMyPlayer(gameId).then(
+              (p) => p && setMe(p),
+              () => undefined,
+            )
+          }
+        },
+        (e: unknown) => {
+          const code = e instanceof BackendError ? e.code : 'unknown'
+          // entfernt bzw. nicht mehr im Spiel: endgültig
+          if (code === 'kicked' || code === 'not_in_game') setFatal(errorMessage(code))
+          // sonst: Server nicht erreichbar → Hinweis zeigen, weiter versuchen
+          else setLinkDown(true)
+        },
+      )
     }, PLAYER_POLL_MS)
     return () => clearInterval(t)
   }, [running, backend, gameId, acceptGame])
@@ -161,5 +183,15 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
     [backend, game, me, submitting, refreshMine],
   )
 
-  return { game, me, answers, fatal, notice, offline, submitting, current, submit }
+  return {
+    game,
+    me,
+    answers,
+    fatal,
+    notice,
+    offline: offline || linkDown,
+    submitting,
+    current,
+    submit,
+  }
 }
