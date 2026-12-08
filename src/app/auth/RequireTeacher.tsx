@@ -3,10 +3,11 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { Card } from '../../ui'
 import page from '../Page.module.css'
 import { useAuth } from './AuthContext'
+import { NotTeacherNotice } from './NotTeacherNotice'
 
 /** Schützt Seiten, die nur die angemeldete Lehrkraft sehen darf. */
 export function RequireTeacher({ children }: { children: ReactNode }) {
-  const { configured, loading, isTeacher } = useAuth()
+  const { configured, loading, signedIn, isTeacher } = useAuth()
   const location = useLocation()
 
   if (!configured) {
@@ -21,6 +22,9 @@ export function RequireTeacher({ children }: { children: ReactNode }) {
   }
   if (loading) {
     return <p className={page.muted}>Lade …</p>
+  }
+  if (signedIn && !isTeacher) {
+    return <NotTeacherNotice />
   }
   if (!isTeacher) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />

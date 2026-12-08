@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Session } from '@supabase/supabase-js'
-import { AUTH_ERROR_KEY, authErrorMessage, handleAuthRedirect, isTeacherSession } from './auth'
+import { AUTH_ERROR_KEY, authErrorMessage, handleAuthRedirect, isAccountSession } from './auth'
 
-describe('isTeacherSession', () => {
-  it('erkennt Lehrkraft und anonyme SuS', () => {
-    expect(isTeacherSession(null)).toBe(false)
-    expect(isTeacherSession({ user: { is_anonymous: true } } as Session)).toBe(false)
-    expect(isTeacherSession({ user: { is_anonymous: false } } as Session)).toBe(true)
+describe('isAccountSession', () => {
+  it('unterscheidet E-Mail-Konto und anonyme SuS', () => {
+    expect(isAccountSession(null)).toBe(false)
+    expect(isAccountSession({ user: { is_anonymous: true } } as Session)).toBe(false)
+    expect(isAccountSession({ user: { is_anonymous: false } } as Session)).toBe(true)
   })
 })
 

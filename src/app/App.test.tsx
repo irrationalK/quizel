@@ -14,6 +14,7 @@ function renderAt(path: string, auth: Partial<AuthState>) {
     configured: true,
     loading: false,
     session: null,
+    signedIn: false,
     isTeacher: false,
     ...auth,
   }
@@ -57,19 +58,30 @@ describe('Geschützte Seiten', () => {
   })
 
   it('zeigt der Lehrkraft den Style-Guide', () => {
-    renderAt('/styleguide', { session: teacherSession, isTeacher: true })
+    renderAt('/styleguide', { session: teacherSession, signedIn: true, isTeacher: true })
     expect(screen.getAllByRole('heading', { level: 1 })[0].textContent).toBe('Styleguide')
   })
 
   it('zeigt der Lehrkraft die Bibliothek und den Abmelde-Button', () => {
-    renderAt('/host', { session: teacherSession, isTeacher: true })
+    renderAt('/host', { session: teacherSession, signedIn: true, isTeacher: true })
     expect(screen.getByText('Quiz-Bibliothek')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Abmelden' })).toBeTruthy()
   })
 
   it('schickt angemeldete Lehrkräfte vom Login zur Bibliothek', () => {
-    renderAt('/login', { session: teacherSession, isTeacher: true })
+    renderAt('/login', { session: teacherSession, signedIn: true, isTeacher: true })
     expect(screen.getByText('Quiz-Bibliothek')).toBeTruthy()
+  })
+
+  it('weist nicht freigeschaltete Konten freundlich ab', () => {
+    renderAt('/host', { session: teacherSession, signedIn: true, isTeacher: false })
+    expect(screen.getByText('Nicht freigeschaltet')).toBeTruthy()
+    expect(screen.queryByText('Quiz-Bibliothek')).toBeNull()
+  })
+
+  it('zeigt auch auf der Login-Seite den Hinweis für nicht freigeschaltete Konten', () => {
+    renderAt('/login', { session: teacherSession, signedIn: true, isTeacher: false })
+    expect(screen.getByText('Nicht freigeschaltet')).toBeTruthy()
   })
 
   it('meldet fehlende Konfiguration', () => {

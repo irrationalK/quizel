@@ -1,9 +1,19 @@
 import type { AuthError, Session } from '@supabase/supabase-js'
 import { requireSupabase, supabase } from './supabase'
 
-/** Lehrkraft = angemeldet und nicht anonym (SuS nutzen Anonymous Sign-In). */
-export function isTeacherSession(session: Session | null): boolean {
+/** Mit E-Mail-Konto angemeldet (nicht anonym; SuS nutzen Anonymous Sign-In). */
+export function isAccountSession(session: Session | null): boolean {
   return Boolean(session && !session.user.is_anonymous)
+}
+
+/**
+ * Steht das angemeldete Konto auf der Freigabeliste der Lehrkräfte?
+ * (Registrierungen müssen für anonyme SuS erlaubt bleiben – ein Konto allein reicht nicht.)
+ */
+export async function checkTeacher(): Promise<boolean> {
+  if (!supabase) return false
+  const { data, error } = await supabase.rpc('is_teacher')
+  return !error && data === true
 }
 
 /** Übersetzt Fehler von Supabase Auth in verständliche deutsche Texte. */

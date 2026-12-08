@@ -9,7 +9,7 @@ const MIN_LENGTH = 8
 
 /** Neues Passwort setzen (Ziel des Links aus „Passwort vergessen“). */
 export function NewPasswordPage() {
-  const { loading, isTeacher } = useAuth()
+  const { loading, signedIn } = useAuth()
   const navigate = useNavigate()
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
@@ -20,7 +20,7 @@ export function NewPasswordPage() {
     return <p className={page.muted}>Lade …</p>
   }
 
-  if (!isTeacher) {
+  if (!signedIn) {
     return (
       <div className={page.narrow}>
         <Card tone="red-soft" className={page.stack}>
