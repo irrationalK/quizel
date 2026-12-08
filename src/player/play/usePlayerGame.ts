@@ -8,6 +8,9 @@ import {
   type PlayerRow,
 } from '../../core/backend'
 
+/** Nachladen als Rückfall zu Realtime, solange das Spiel läuft */
+export const PLAYER_POLL_MS = 2500
+
 export type PlayerGameState = {
   game: GameRow | null
   me: PlayerRow | null
@@ -48,8 +51,13 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
     setAnswers(mine)
   }, [backend, gameId])
 
+  const lastJson = useRef<string | null>(null)
   const acceptGame = useCallback(
     (g: GameRow) => {
+      // unveränderte Zeile (z. B. beim Nachladen) nicht erneut setzen
+      const json = JSON.stringify(g)
+      if (json === lastJson.current) return
+      lastJson.current = json
       const changed = statusRef.current !== `${g.status}:${g.currentIndex}:${g.round}`
       statusRef.current = `${g.status}:${g.currentIndex}:${g.round}`
       setGame(g)
@@ -96,6 +104,17 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [backend, gameId, reload, acceptGame])
+
+  // Rückfall, falls Realtime-Ereignisse ausbleiben: Spielzustand regelmäßig abfragen
+  const running = game !== null && game.status !== 'finished'
+  useEffect(() => {
+    if (!running) return
+    const t = setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      backend.getGame(gameId).then(acceptGame, () => undefined)
+    }, PLAYER_POLL_MS)
+    return () => clearInterval(t)
+  }, [running, backend, gameId, acceptGame])
 
   const current =
     game && me
