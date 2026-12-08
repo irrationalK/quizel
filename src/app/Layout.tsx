@@ -1,14 +1,43 @@
-import { Link, Outlet } from 'react-router-dom'
-import { Logo } from '../ui'
+import { useState } from 'react'
+import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { signOut } from '../lib/auth'
+import { Button, Logo } from '../ui'
+import { useAuth } from './auth/AuthContext'
 import styles from './Layout.module.css'
 
 export function Layout() {
+  const { isTeacher } = useAuth()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+
+  async function onSignOut() {
+    setBusy(true)
+    try {
+      await signOut()
+      navigate('/login')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
-        <Link to="/" className={styles.logoLink} aria-label="Quizel – Startseite">
+        <Link
+          to={isTeacher ? '/host' : '/'}
+          className={styles.logoLink}
+          aria-label="Quizel – Startseite"
+        >
           <Logo />
         </Link>
+        {isTeacher && (
+          <nav className={styles.nav} aria-label="Lehrkraft">
+            <Link to="/host">Bibliothek</Link>
+            <Button tone="paper" size="sm" onClick={onSignOut} disabled={busy}>
+              Abmelden
+            </Button>
+          </nav>
+        )}
       </header>
       <main className={styles.main}>
         <Outlet />

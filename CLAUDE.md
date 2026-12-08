@@ -790,7 +790,7 @@ Entschieden:
 | Etappe | Status | Notizen |
 |---|---|---|
 | 0 Einrichtung | fertig (2026-12-08) | Vite 8/React 19/TS 7, oxlint statt ESLint, Prettier, vitest; Tokens, Grundkomponenten, `#/styleguide`; Migration `server_now()` eingespielt und live geprüft; Deploy auf GitHub Pages läuft. Antwortoptionen E/F: `--red-soft` + Stern, `--blue-soft` + Sechseck. |
-| 1 Datenmodell & Anmeldung | offen | |
+| 1 Datenmodell & Anmeldung | in Prüfung | Migrationen (Tabellen, RLS, RPCs, Realtime, Aufräum-Job mit pg_cron); 77 lokale DB-Tests (`npm run test:db`, auch in CI); Live-Prüfung `npm run test:rls` bzw. Workflow „RLS-Prüfung“. Ergänzungen: `players.avatar`, `start_phase(…, p_fields)` setzt öffentliche Frage/Auflösung atomar, `create_game`-Team-Setup im team_presets-Format bzw. `{codes}`; Hilfsfunktionen im nicht veröffentlichten Schema `private`. Login per E-Mail/Passwort inkl. „Passwort vergessen“ (Implicit-Flow, Token werden vor dem HashRouter verarbeitet). |
 | 2 Grundversion Einzelmodus | offen | |
 | 3 Robustheit | offen | |
 | 4 Mathe-Typen I | offen | |

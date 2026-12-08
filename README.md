@@ -24,10 +24,31 @@ Der Style-Guide mit allen Grundkomponenten liegt unter `#/styleguide`.
 
 ## Supabase
 
-- Projekt in der Region **Frankfurt (eu-central-1)**.
-- Migrationen liegen in `supabase/migrations/` und werden nur ergänzt, nie geändert.
-  Einspielen per Supabase-CLI (`supabase db push`) oder den Inhalt im SQL-Editor ausführen.
-- Im Frontend nur die öffentliche URL und der anon-/publishable-Schlüssel – **nie** der `service_role`-Schlüssel.
+Projekt in der Region **Frankfurt (eu-central-1)**. Im Frontend nur die öffentliche URL und der
+anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
+
+### Einrichtung (einmalig)
+
+1. **Authentication → Sign In / Providers**
+   - „Allow new users to sign up“: **aus** (Konten nur manuell)
+   - „Allow anonymous sign-ins“: **an** (für SuS)
+   - Provider „Email“: an
+2. **Authentication → Users → Add user → Create new user**: Konto der Lehrkraft anlegen
+   („Auto Confirm User“ anhaken).
+3. **Authentication → URL Configuration**
+   - Site URL: `https://irrationalk.github.io/quizel/`
+   - Redirect URLs: `https://irrationalk.github.io/quizel/` (für lokale Entwicklung zusätzlich
+     `http://localhost:5173/quizel/`)
+4. **Migrationen einspielen**: alle Dateien aus `supabase/migrations/` in Reihenfolge der Dateinamen,
+   die noch nicht eingespielt sind (SQL-Editor oder `supabase db push`). Bestehende Migrationen
+   werden nie geändert, nur neue ergänzt.
+
+### Tests
+
+| Befehl             | Zweck                                                                                                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:db`  | Migrationen in eine lokale Postgres-Testdatenbank einspielen und RLS-/RPC-Tests ausführen (`DATABASE_URL`, Standard `postgres://postgres:postgres@localhost:5432/postgres`) |
+| `npm run test:rls` | Echtes Supabase-Projekt als anonyme SuS prüfen (liest `.env.local`). Alternativ in GitHub: Actions → „RLS-Prüfung (Supabase-Projekt)“ → Run workflow                        |
 
 ## Deployment (GitHub Pages)
 
