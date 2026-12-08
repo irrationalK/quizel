@@ -1,0 +1,180 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { GameRow, HostBackend, PlayerRow } from '../../core/backend'
+import { remainingMs, parseServerTimestamp } from '../../core/clock'
+import { advance, skip } from '../../core/hostFlow'
+import type { PartialSettings } from '../../core/settings'
+import type { BaseQuestion } from '../../core/types'
+import { getLogicFor } from '../../questions/logicRegistry'
+
+/** Nach Ablauf noch so lange auf Antworten warten (submit_answer erlaubt +1 s Toleranz). */
+export const CLOSE_GRACE_MS = 1000
+
+type Options = {
+  backend: HostBackend
+  gameId: string
+  loadQuestions(game: GameRow): Promise<BaseQuestion[]>
+  /** Uhrabweichung Server − Gerät */
+  offsetMs: number
+  now?: () => number
+}
+
+export type HostGameState = {
+  game: GameRow | null
+  questions: BaseQuestion[] | null
+  players: PlayerRow[]
+  answerCount: number
+  error: string | null
+  busy: boolean
+  advance(): void
+  skip(): void
+  updateSettings(settings: PartialSettings): Promise<void>
+}
+
+/**
+ * Steuerung der Host-Ansicht: lädt Spiel und Quiz, abonniert Änderungen und
+ * schließt Fragen automatisch, wenn die Zeit abgelaufen ist oder alle geantwortet haben.
+ */
+export function useHostGame({
+  backend,
+  gameId,
+  loadQuestions,
+  offsetMs,
+  now = Date.now,
+}: Options): HostGameState {
+  const [game, setGame] = useState<GameRow | null>(null)
+  const [questions, setQuestions] = useState<BaseQuestion[] | null>(null)
+  const [players, setPlayers] = useState<PlayerRow[]>([])
+  const [answerCount, setAnswerCount] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const gameRef = useRef<GameRow | null>(null)
+  const questionsRef = useRef<BaseQuestion[] | null>(null)
+  const busyRef = useRef(false)
+  /** Phase, die schon automatisch geschlossen wurde (verhindert Doppel-Auslösung) */
+  const autoClosedRef = useRef<string | null>(null)
+
+  const acceptGame = useCallback((g: GameRow) => {
+    gameRef.current = g
+    setGame(g)
+  }, [])
+
+  const refreshPlayers = useCallback(async () => {
+    try {
+      setPlayers(await backend.listPlayers(gameId))
+    } catch {
+      /* nächster Versuch beim nächsten Ereignis */
+    }
+  }, [backend, gameId])
+
+  const refreshAnswers = useCallback(async () => {
+    const g = gameRef.current
+    if (!g || g.currentIndex < 0) return setAnswerCount(0)
+    try {
+      const answers = await backend.listAnswers(gameId, g.currentIndex, g.round)
+      setAnswerCount(answers.length)
+    } catch {
+      /* siehe oben */
+    }
+  }, [backend, gameId])
+
+  // Laden und abonnieren
+  useEffect(() => {
+    let active = true
+    ;(async () => {
+      try {
+        const g = await backend.getGame(gameId)
+        const qs = await loadQuestions(g)
+        if (!active) return
+        questionsRef.current = qs
+        setQuestions(qs)
+        acceptGame(g)
+        await Promise.all([refreshPlayers(), refreshAnswers()])
+      } catch (e) {
+        if (active)
+          setError(e instanceof Error ? e.message : 'Das Spiel konnte nicht geladen werden.')
+      }
+    })()
+    const unsubs = [
+      backend.subscribeGame(gameId, (g) => active && acceptGame(g)),
+      backend.subscribePlayers(gameId, () => void refreshPlayers()),
+      backend.subscribeAnswers(gameId, () => void refreshAnswers()),
+    ]
+    return () => {
+      active = false
+      unsubs.forEach((u) => u())
+    }
+  }, [backend, gameId, loadQuestions, acceptGame, refreshPlayers, refreshAnswers])
+
+  // Neue Frage/Runde → Zähler neu einlesen
+  const phaseKey = game ? `${game.currentIndex}:${game.round}` : ''
+  useEffect(() => {
+    void refreshAnswers()
+  }, [phaseKey, refreshAnswers])
+
+  const run = useCallback(
+    async (step: typeof advance) => {
+      const g = gameRef.current
+      const qs = questionsRef.current
+      if (!g || !qs || busyRef.current) return
+      busyRef.current = true
+      setBusy(true)
+      try {
+        acceptGame(await step({ backend, game: g, questions: qs, logicFor: getLogicFor }))
+        setError(null)
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Das hat nicht geklappt.')
+      } finally {
+        busyRef.current = false
+        setBusy(false)
+      }
+    },
+    [backend, acceptGame],
+  )
+
+  const activePlayers = players.filter((p) => !p.kicked).length
+
+  // Automatisch schließen: Zeit abgelaufen oder alle haben geantwortet (CLAUDE.md 6.1)
+  useEffect(() => {
+    if (!game || game.status !== 'question' || !questions) return
+    const q = questions[game.currentIndex]
+    if (!q || !getLogicFor(q).hasAnswer) return
+    const key = `${game.currentIndex}:${game.round}`
+    const close = () => {
+      if (autoClosedRef.current === key) return
+      autoClosedRef.current = key
+      void run(advance)
+    }
+    if (activePlayers > 0 && answerCount >= activePlayers) {
+      close()
+      return
+    }
+    if (!game.phaseEndsAt) return
+    const endsAt = parseServerTimestamp(game.phaseEndsAt) + CLOSE_GRACE_MS
+    const timer = setInterval(() => {
+      if (remainingMs(endsAt, offsetMs, now()) <= 0) close()
+    }, 250)
+    return () => clearInterval(timer)
+  }, [game, questions, answerCount, activePlayers, offsetMs, now, run])
+
+  const updateSettings = useCallback(
+    async (settings: PartialSettings) => {
+      await backend.updateSettings(gameId, settings)
+      const g = gameRef.current
+      if (g) acceptGame({ ...g, settings })
+    },
+    [backend, gameId, acceptGame],
+  )
+
+  return {
+    game,
+    questions,
+    players,
+    answerCount,
+    error,
+    busy,
+    advance: () => void run(advance),
+    skip: () => void run(skip),
+    updateSettings,
+  }
+}

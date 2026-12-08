@@ -59,6 +59,14 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
 | `npm run test:db`  | Migrationen in eine lokale Postgres-Testdatenbank einspielen und RLS-/RPC-Tests ausführen (`DATABASE_URL`, Standard `postgres://postgres:postgres@localhost:5432/postgres`) |
 | `npm run test:rls` | Echtes Supabase-Projekt als anonyme SuS prüfen (liest `.env.local`). Alternativ in GitHub: Actions → „RLS-Prüfung (Supabase-Projekt)“ → Run workflow                        |
 
+## Bedienung (kurz)
+
+1. Als Lehrkraft unter `#/login` anmelden → Bibliothek (`#/host`).
+2. Quiz importieren: JSON-Datei im Quizel-Format auswählen oder einfügen
+   (Beispiel: `quizzes/examples/grundversion-mc-truefalse.json`).
+3. „Spiel starten“ → Einstellungen wählen (Punkte, Anonymität, Zeit …) → „Spiel erstellen“.
+4. Beamer-Ansicht: QR-Code und PIN zeigen, mit „Start“ bzw. **Leertaste** weiter, **F** = Vollbild.
+
 ## Deployment (GitHub Pages)
 
 1. Repository → Settings → Pages → Source: **GitHub Actions**.

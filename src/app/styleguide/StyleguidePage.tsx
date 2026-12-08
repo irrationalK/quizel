@@ -7,8 +7,10 @@ import {
   Highlight,
   Input,
   ResultBadge,
+  Segmented,
   ShapeIcon,
   Sticker,
+  Toggle,
   TONES,
   toneStyle,
   type Tone,
@@ -32,6 +34,8 @@ export function StyleguidePage() {
   const [beamer, setBeamer] = useState(false)
   const [selected, setSelected] = useState<number | null>(1)
   const [pin, setPin] = useState('')
+  const [toggle, setToggle] = useState(true)
+  const [choice, setChoice] = useState<'every' | 'end' | 'never'>('every')
 
   return (
     <div className={[styles.page, beamer && 'beamer'].filter(Boolean).join(' ')}>
@@ -164,6 +168,31 @@ export function StyleguidePage() {
             onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
           />
           <Input label="Deaktiviert" disabled defaultValue="gesperrt" />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2>Schalter &amp; Auswahl</h2>
+        <div className={styles.grid2}>
+          <div>
+            <Toggle
+              label="Punkte"
+              hint="Punkte, Rangliste und Podium."
+              checked={toggle}
+              onChange={setToggle}
+            />
+            <Toggle label="Deaktiviert" checked={false} disabled onChange={() => undefined} />
+          </div>
+          <Segmented
+            label="Rangliste zeigen"
+            value={choice}
+            onChange={setChoice}
+            options={[
+              { value: 'every', label: 'nach jeder Frage' },
+              { value: 'end', label: 'nur am Ende' },
+              { value: 'never', label: 'nie' },
+            ]}
+          />
         </div>
       </section>
 

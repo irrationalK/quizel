@@ -1,0 +1,98 @@
+{
+  "format": "quizel",
+  "version": 1,
+  "title": "Ganzrationale Funktionen – Aufwärmen",
+  "description": "Beispiel-Quiz mit Multiple Choice und Richtig/Falsch",
+  "tags": ["EF", "ganzrationale Funktionen", "Beispiel"],
+  "settings": { "defaultTimeLimit": 30 },
+  "questions": [
+    {
+      "id": "q1",
+      "type": "mc",
+      "prompt": "Wie verhält sich $f(x)=-2x^5+x^2$ für $x \\to +\\infty$?",
+      "multi": false,
+      "tags": ["Grenzverhalten"],
+      "options": [
+        {
+          "id": "a",
+          "text": "$f(x) \\to +\\infty$",
+          "correct": false,
+          "feedback": "Achte auf das Vorzeichen des Leitkoeffizienten."
+        },
+        { "id": "b", "text": "$f(x) \\to -\\infty$", "correct": true },
+        {
+          "id": "c",
+          "text": "$f(x) \\to 0$",
+          "correct": false,
+          "feedback": "Bei ganzrationalen Funktionen (Grad ≥ 1) gehen die Werte nie gegen 0."
+        }
+      ],
+      "explanation": "Entscheidend ist der Summand mit dem höchsten Exponenten: $-2x^5$."
+    },
+    {
+      "id": "q2",
+      "type": "truefalse",
+      "prompt": "Jede ganzrationale Funktion 3. Grades hat genau 3 Nullstellen.",
+      "tags": ["Nullstellen"],
+      "correct": false,
+      "feedbackWrong": "Höchstens 3 – z. B. hat $f(x)=x^3+1$ nur eine Nullstelle.",
+      "explanation": "Eine Funktion 3. Grades hat **mindestens eine** und **höchstens drei** Nullstellen."
+    },
+    {
+      "id": "q3",
+      "type": "mc",
+      "prompt": "Welche Funktionen sind achsensymmetrisch zur $y$-Achse?",
+      "multi": true,
+      "partial": true,
+      "tags": ["Symmetrie"],
+      "options": [
+        { "id": "a", "text": "$f(x)=x^4-3x^2+1$", "correct": true },
+        {
+          "id": "b",
+          "text": "$g(x)=x^3-x$",
+          "correct": false,
+          "feedback": "Nur ungerade Exponenten: punktsymmetrisch zum Ursprung."
+        },
+        { "id": "c", "text": "$h(x)=2x^2-5$", "correct": true },
+        {
+          "id": "d",
+          "text": "$k(x)=x^4+x$",
+          "correct": false,
+          "feedback": "Gerade und ungerade Exponenten gemischt: keine Symmetrie."
+        }
+      ],
+      "explanation": "Achsensymmetrisch zur $y$-Achse, wenn nur **gerade** Exponenten vorkommen."
+    },
+    {
+      "id": "q4",
+      "type": "truefalse",
+      "prompt": "Der Graph von $f(x)=x^2-4$ schneidet die $y$-Achse bei $-4$.",
+      "tags": ["charakteristische Punkte"],
+      "correct": true,
+      "explanation": "$f(0)=-4$."
+    },
+    {
+      "id": "q5",
+      "type": "mc",
+      "prompt": "Was ist der Grad von $f(x)=3x^2-x^4+7$?",
+      "tags": ["Begriffe"],
+      "timeLimit": 20,
+      "options": [
+        {
+          "id": "a",
+          "text": "2",
+          "correct": false,
+          "feedback": "Der Grad ist der höchste Exponent, nicht der erste."
+        },
+        { "id": "b", "text": "4", "correct": true },
+        {
+          "id": "c",
+          "text": "7",
+          "correct": false,
+          "feedback": "7 ist der konstante Summand, kein Exponent."
+        },
+        { "id": "d", "text": "3", "correct": false, "feedback": "3 ist ein Koeffizient." }
+      ]
+    }
+  ]
+}

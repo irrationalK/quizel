@@ -1,0 +1,36 @@
+.form {
+  display: grid;
+  gap: var(--s5);
+}
+
+.group {
+  display: grid;
+  gap: var(--s3);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.narrowInput {
+  max-width: 16em;
+}
+
+.header {
+  display: grid;
+  gap: var(--s2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+
+.error {
+  padding: var(--s3) var(--s4);
+  background: var(--red-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}

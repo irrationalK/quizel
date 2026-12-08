@@ -1,0 +1,227 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import type { GameRow, HostBackend } from '../../core/backend'
+import { nextPhase } from '../../core/gameFlow'
+import { DEFAULT_SETTINGS, resolveSettings } from '../../core/settings'
+import type { BaseQuestion } from '../../core/types'
+import { createHostBackend } from '../../lib/gameBackend'
+import { getQuiz } from '../../lib/quizzes'
+import { measureClockOffset } from '../../lib/serverTime'
+import { getLogicFor } from '../../questions/logicRegistry'
+import { Button, Sticker } from '../../ui'
+import styles from './HostGame.module.css'
+import { formatPin } from './joinUrl'
+import { FinishedStage, LeaderboardStage, LobbyView, QuestionView, RevealStage } from './PhaseViews'
+import { useHostGame } from './useHostGame'
+
+async function loadQuizQuestions(game: GameRow): Promise<BaseQuestion[]> {
+  if (!game.quizId) throw new Error('Das Quiz zu diesem Spiel wurde gelöscht.')
+  return (await getQuiz(game.quizId)).questions
+}
+
+/** Host-/Beamer-Ansicht (#/host/game/:id) */
+export function HostGamePage() {
+  const { id = '' } = useParams()
+  const backend = useMemo(() => createHostBackend(), [])
+  return <HostGame backend={backend} gameId={id} loadQuestions={loadQuizQuestions} />
+}
+
+function useClockOffset() {
+  const [offsetMs, setOffset] = useState(0)
+  useEffect(() => {
+    measureClockOffset().then(
+      (m) => setOffset(m.offsetMs),
+      () => undefined,
+    )
+  }, [])
+  return offsetMs
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) void document.exitFullscreen()
+  else void document.documentElement.requestFullscreen?.().catch(() => undefined)
+}
+
+type Props = {
+  backend: HostBackend
+  gameId: string
+  loadQuestions(game: GameRow): Promise<BaseQuestion[]>
+  offsetMs?: number
+}
+
+export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset }: Props) {
+  const measured = useClockOffset()
+  const offsetMs = fixedOffset ?? measured
+  const host = useHostGame({ backend, gameId, loadQuestions, offsetMs })
+  const { game, questions, players, answerCount } = host
+
+  const rawSettings = game?.settings
+  const settings = useMemo(() => resolveSettings(rawSettings), [rawSettings])
+  const activePlayers = players.filter((p) => !p.kicked).length
+
+  const primary = useMemo(() => {
+    if (!game || !questions) return null
+    switch (game.status) {
+      case 'lobby':
+        return { label: 'Start', disabled: activePlayers === 0 }
+      case 'question':
+        return {
+          label: getLogicFor(questions[game.currentIndex]).hasAnswer ? 'Zeit beenden' : 'Weiter',
+        }
+      case 'closed':
+        return { label: 'Auflösen' }
+      case 'reveal':
+      case 'leaderboard': {
+        const next = nextPhase(
+          { status: game.status, index: game.currentIndex, round: game.round },
+          { questions, settings, logicFor: getLogicFor },
+        )
+        const label =
+          next.status === 'leaderboard'
+            ? 'Rangliste'
+            : next.status === 'finished'
+              ? settings.scoring && settings.anonymity === 'off'
+                ? 'Zum Podium'
+                : 'Quiz beenden'
+              : 'Nächste Frage'
+        return { label }
+      }
+      case 'finished':
+        return null
+    }
+  }, [game, questions, settings, activePlayers])
+
+  const onPrimary = useCallback(() => {
+    if (primary && !primary.disabled && !host.busy) host.advance()
+  }, [primary, host])
+
+  // Tastatur: Leertaste = weiter, F = Vollbild
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
+      if (e.key === ' ') {
+        e.preventDefault()
+        onPrimary()
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullscreen()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onPrimary])
+
+  if (host.error && !game) {
+    return (
+      <div className={`beamer ${styles.stage}`}>
+        <div className={styles.center}>
+          <p role="alert">{host.error}</p>
+          <Link to="/host">Zur Bibliothek</Link>
+        </div>
+      </div>
+    )
+  }
+  if (!game || !questions) {
+    return (
+      <div className={`beamer ${styles.stage}`}>
+        <p className={styles.center}>Lade Spiel …</p>
+      </div>
+    )
+  }
+
+  const question = game.publicQuestion
+  const inQuestion = game.currentIndex >= 0 && game.status !== 'lobby' && game.status !== 'finished'
+
+  return (
+    <div className={`beamer ${styles.stage}`}>
+      <header className={styles.top}>
+        <span className={styles.title}>{game.quizTitle}</span>
+        <span className={styles.topRight}>
+          {settings.anonymity !== 'off' && (
+            <Sticker tone="blue-soft" rotate={-2}>
+              anonym
+            </Sticker>
+          )}
+          {!settings.scoring && (
+            <Sticker tone="sand" rotate={2}>
+              ohne Punkte
+            </Sticker>
+          )}
+          {inQuestion && (
+            <span className={styles.counter}>
+              Frage {game.currentIndex + 1} / {game.questionCount}
+            </span>
+          )}
+          {game.status !== 'lobby' && game.status !== 'finished' && (
+            <span className={styles.smallPin}>PIN {formatPin(game.pin)}</span>
+          )}
+        </span>
+      </header>
+
+      <main className={styles.main}>
+        {game.status === 'lobby' && (
+          <LobbyView
+            game={game}
+            players={players}
+            settings={settings}
+            choice={{ ...DEFAULT_SETTINGS, ...rawSettings }}
+            onSettings={(s) => void host.updateSettings(s)}
+          />
+        )}
+        {(game.status === 'question' || game.status === 'closed') && question && (
+          <QuestionView
+            game={game}
+            question={question}
+            answerCount={answerCount}
+            playerCount={activePlayers}
+            offsetMs={offsetMs}
+          />
+        )}
+        {game.status === 'reveal' && question && <RevealStage game={game} question={question} />}
+        {game.status === 'leaderboard' && game.leaderboard && (
+          <LeaderboardStage board={game.leaderboard} settings={settings} />
+        )}
+        {game.status === 'finished' && (
+          <FinishedStage game={game} settings={settings} questions={questions} />
+        )}
+      </main>
+
+      <footer className={styles.controls}>
+        {host.error && (
+          <span role="alert" className={styles.error}>
+            {host.error}
+          </span>
+        )}
+        <span className={styles.hint}>
+          {game.status !== 'finished' && 'Leertaste = weiter · F = Vollbild'}
+        </span>
+        {game.status === 'finished' ? (
+          <Link to="/host" className={styles.backLink}>
+            Zur Bibliothek
+          </Link>
+        ) : (
+          <>
+            {(game.status === 'question' || game.status === 'closed') && (
+              <Button tone="paper" disabled={host.busy} onClick={host.skip}>
+                Überspringen
+              </Button>
+            )}
+            <Button tone="paper" onClick={toggleFullscreen}>
+              Vollbild
+            </Button>
+            {primary && (
+              <Button
+                tone="green"
+                size="lg"
+                disabled={host.busy || primary.disabled}
+                onClick={onPrimary}
+              >
+                {primary.label}
+              </Button>
+            )}
+          </>
+        )}
+      </footer>
+    </div>
+  )
+}

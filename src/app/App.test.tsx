@@ -57,20 +57,20 @@ describe('Geschützte Seiten', () => {
     expect(screen.getByRole('heading', { name: 'Anmelden' })).toBeTruthy()
   })
 
-  it('zeigt der Lehrkraft den Style-Guide', () => {
+  it('zeigt der Lehrkraft den Style-Guide', async () => {
     renderAt('/styleguide', { session: teacherSession, signedIn: true, isTeacher: true })
-    expect(screen.getAllByRole('heading', { level: 1 })[0].textContent).toBe('Styleguide')
+    expect((await screen.findAllByRole('heading', { level: 1 }))[0].textContent).toBe('Styleguide')
   })
 
-  it('zeigt der Lehrkraft die Bibliothek und den Abmelde-Button', () => {
+  it('zeigt der Lehrkraft die Bibliothek und den Abmelde-Button', async () => {
     renderAt('/host', { session: teacherSession, signedIn: true, isTeacher: true })
-    expect(screen.getByText('Quiz-Bibliothek')).toBeTruthy()
+    expect(await screen.findByText('Quiz-Bibliothek')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Abmelden' })).toBeTruthy()
   })
 
-  it('schickt angemeldete Lehrkräfte vom Login zur Bibliothek', () => {
+  it('schickt angemeldete Lehrkräfte vom Login zur Bibliothek', async () => {
     renderAt('/login', { session: teacherSession, signedIn: true, isTeacher: true })
-    expect(screen.getByText('Quiz-Bibliothek')).toBeTruthy()
+    expect(await screen.findByText('Quiz-Bibliothek')).toBeTruthy()
   })
 
   it('weist nicht freigeschaltete Konten freundlich ab', () => {
