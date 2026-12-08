@@ -1,0 +1,27 @@
+import type { QuestionLogic } from '../types'
+import { mcCheck } from './check'
+import { mcPublicPart } from './publicPart'
+import { mcAnswerSchema, mcSchema, type McAnswer, type McPublic, type McQuestion } from './schema'
+
+export const mcLogic: QuestionLogic<McQuestion, McPublic, McAnswer> = {
+  type: 'mc',
+  label: 'Multiple Choice',
+  schema: mcSchema as never,
+  answerSchema: mcAnswerSchema,
+  publicPart: mcPublicPart,
+  check: mcCheck,
+  distributionKeys: (a) => [...new Set(a.selected)],
+  solution: (q) => q.options.filter((o) => o.correct).map((o) => o.id),
+  hasAnswer: true,
+  scored: true,
+  sampleAnswer(q, correct, random) {
+    const right = q.options.filter((o) => o.correct).map((o) => o.id)
+    // Fehlantworten bevorzugt mit Distraktoren, die eine Rückmeldung tragen
+    const wrong = q.options.filter((o) => !o.correct)
+    const preferred = wrong.filter((o) => o.feedback)
+    const pool = preferred.length > 0 && random() < 0.7 ? preferred : wrong
+    if (correct) return { selected: right }
+    const pick = pool[Math.floor(random() * pool.length)] ?? wrong[0]
+    return { selected: pick ? [pick.id] : [] }
+  },
+}

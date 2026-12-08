@@ -1,0 +1,165 @@
+/**
+ * Schnittstelle zur Transportschicht (CLAUDE.md 3.2a).
+ * Umsetzungen: lib/gameBackend.ts (Supabase) und lib/localBackend.ts (im Speicher).
+ */
+import type { PartialSettings } from './settings'
+import type {
+  Distribution,
+  GameMode,
+  GameStatus,
+  Leaderboard,
+  PublicQuestion,
+  RevealInfo,
+} from './types'
+
+export type GameRow = {
+  id: string
+  pin: string
+  quizId: string | null
+  quizTitle: string
+  mode: GameMode
+  settings: PartialSettings
+  status: GameStatus
+  currentIndex: number
+  round: number
+  questionCount: number
+  publicQuestion: PublicQuestion | null
+  reveal: RevealInfo | null
+  distribution: Distribution | null
+  leaderboard: Leaderboard | null
+  phaseStartedAt: string | null
+  phaseEndsAt: string | null
+  createdAt: string
+}
+
+export type PlayerRow = {
+  id: string
+  gameId: string
+  nickname: string
+  avatar: string | null
+  teamId: string | null
+  score: number
+  kicked: boolean
+  joinedAt: string
+}
+
+export type AnswerRow = {
+  id: string
+  playerId: string
+  questionIndex: number
+  round: number
+  payload: unknown
+  confidence: number | null
+  responseMs: number | null
+  correctness: number | null
+  points: number | null
+  feedback: string | null
+}
+
+export type AnswerResult = {
+  answerId: string
+  correctness: number
+  points: number
+  feedback: string | null
+}
+
+export type PhaseChange = {
+  status: GameStatus
+  index: number
+  round: number
+  durationS: number | null
+  fields?: {
+    publicQuestion?: PublicQuestion | null
+    reveal?: RevealInfo | null
+    distribution?: Distribution | null
+    leaderboard?: Leaderboard | null
+  }
+}
+
+export type LobbyInfo = {
+  gameId: string
+  title: string
+  mode: GameMode
+  status: GameStatus
+  nicknameMode: 'free' | 'generated' | 'roster'
+  anonymity: 'off' | 'beamer' | 'full'
+  joinable: boolean
+  alreadyJoined: boolean
+}
+
+export type JoinResult = {
+  playerId: string
+  gameId: string
+  nickname: string
+  avatar: string | null
+  teamId: string | null
+  rejoined: boolean
+}
+
+export type Unsubscribe = () => void
+
+/** Was der Host (Lehrkraft) braucht */
+export interface HostBackend {
+  createGame(quizId: string, settings: PartialSettings): Promise<{ gameId: string; pin: string }>
+  getGame(gameId: string): Promise<GameRow>
+  updateSettings(gameId: string, settings: PartialSettings): Promise<void>
+  listPlayers(gameId: string): Promise<PlayerRow[]>
+  listAnswers(gameId: string, index: number, round: number): Promise<AnswerRow[]>
+  startPhase(gameId: string, change: PhaseChange): Promise<GameRow>
+  applyResults(gameId: string, results: AnswerResult[]): Promise<void>
+  subscribeGame(gameId: string, onChange: (game: GameRow) => void): Unsubscribe
+  /** meldet neue/geänderte Spieler bzw. Antworten (Inhalt wird neu abgefragt) */
+  subscribePlayers(gameId: string, onChange: () => void): Unsubscribe
+  subscribeAnswers(gameId: string, onChange: () => void): Unsubscribe
+}
+
+/** Was ein SuS-Gerät braucht */
+export interface PlayerBackend {
+  lookupGame(pin: string): Promise<LobbyInfo | null>
+  joinGame(pin: string, nickname: string | null): Promise<JoinResult>
+  getGame(gameId: string): Promise<GameRow>
+  getMyPlayer(gameId: string): Promise<PlayerRow | null>
+  getMyAnswers(gameId: string): Promise<AnswerRow[]>
+  submitAnswer(
+    gameId: string,
+    index: number,
+    round: number,
+    payload: unknown,
+    confidence?: number | null,
+  ): Promise<{ answerId: string; responseMs: number }>
+  subscribeGame(gameId: string, onChange: (game: GameRow) => void): Unsubscribe
+}
+
+/** Fehler mit Schlüssel aus den RPCs (z. B. 'nickname_taken') */
+export class BackendError extends Error {
+  readonly code: string
+  constructor(code: string, message?: string) {
+    super(message ?? errorMessage(code))
+    this.code = code
+  }
+}
+
+const MESSAGES: Record<string, string> = {
+  not_authenticated: 'Anmeldung fehlgeschlagen. Bitte lade die Seite neu.',
+  game_not_found: 'Zu dieser PIN gibt es kein laufendes Spiel.',
+  game_started: 'Das Spiel hat schon begonnen – späte Beitritte sind ausgeschaltet.',
+  kicked: 'Du wurdest aus diesem Spiel entfernt.',
+  nickname_invalid: 'Der Name muss 2 bis 20 Zeichen lang sein.',
+  nickname_blocked: 'Dieser Name ist nicht erlaubt. Bitte wähle einen anderen.',
+  nickname_taken: 'Dieser Name ist schon vergeben.',
+  code_invalid: 'Dieses Kürzel gibt es nicht.',
+  code_taken: 'Dieses Kürzel ist schon vergeben.',
+  team_invalid: 'Bitte wähle ein Team.',
+  not_in_game: 'Du bist nicht in diesem Spiel.',
+  question_closed: 'Die Frage ist schon geschlossen.',
+  wrong_question: 'Diese Frage ist nicht mehr aktuell.',
+  time_up: 'Die Zeit ist abgelaufen.',
+  already_answered: 'Du hast schon geantwortet.',
+  payload_invalid: 'Die Antwort ist ungültig.',
+  forbidden: 'Keine Berechtigung.',
+  network: 'Keine Verbindung zum Server.',
+}
+
+export function errorMessage(code: string): string {
+  return MESSAGES[code] ?? 'Das hat nicht geklappt. Bitte noch einmal versuchen.'
+}

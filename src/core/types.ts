@@ -1,0 +1,101 @@
+/** Gemeinsame Typen der Spiellogik (unabhängig von Supabase). */
+
+export type QuestionType =
+  | 'mc'
+  | 'truefalse'
+  | 'order'
+  | 'pin'
+  | 'number'
+  | 'match'
+  | 'categorize'
+  | 'slider'
+  | 'finderror'
+  | 'poll'
+  | 'slide'
+
+export type GameStatus = 'lobby' | 'question' | 'closed' | 'reveal' | 'leaderboard' | 'finished'
+
+export type GameMode = 'single' | 'team'
+
+export type GraphSpec = {
+  kind: 'graph'
+  viewport: [number, number, number, number]
+  grid?: boolean
+  functions: { term: string; color?: string; label?: string; domain?: [number, number] }[]
+  points?: { x: number; y: number; label?: string }[]
+}
+
+export type ImageSpec = { kind: 'image'; src: string; alt: string }
+
+export type Media = GraphSpec | ImageSpec
+
+/** Gemeinsame Felder jeder Frage (CLAUDE.md 7.1) */
+export type BaseQuestion = {
+  id: string
+  type: QuestionType
+  prompt: string
+  media?: Media
+  timeLimit?: number
+  points?: number
+  tags?: string[]
+  explanation?: string
+}
+
+/** Öffentlicher Teil einer Frage – wird an SuS-Geräte geschickt, enthält KEINE Lösung. */
+export type PublicQuestion = {
+  index: number
+  id: string
+  type: QuestionType
+  prompt: string
+  media?: Media
+  tags: string[]
+  timeLimit: number | null
+  points: number
+  /** typabhängige Daten ohne Lösung */
+  data: unknown
+}
+
+/** Ergebnis eines Prüf-Moduls */
+export type CheckResult = {
+  /** 0..1, Teilpunkte möglich */
+  correctness: number
+  /** Rückmeldung zur gewählten (falschen) Option */
+  feedback?: string
+}
+
+/** Antwortverteilung: Schlüssel (z. B. Options-ID) → Anzahl */
+export type Distribution = {
+  counts: Record<string, number>
+  total: number
+}
+
+/** Was nach dem Auflösen öffentlich angezeigt wird */
+export type RevealInfo = {
+  index: number
+  /** typabhängige Lösung, z. B. richtige Options-IDs */
+  solution: unknown
+  distribution: Distribution
+  /** Anteil richtiger Antworten (correctness = 1) bzw. null bei Umfragen */
+  correctShare: number | null
+  explanation?: string
+}
+
+export type LeaderboardEntry = {
+  playerId: string
+  rank: number
+  /** leer, wenn Namen am Beamer verborgen sind */
+  nickname: string | null
+  avatar: string | null
+  score: number
+}
+
+export type Leaderboard = {
+  /** Top-Liste für den Beamer (leer bei Anonymität) */
+  top: LeaderboardEntry[]
+  /** Platz je Spieler-ID – jedes Gerät sieht so nur seine eigene Platzierung */
+  ranks: Record<string, number>
+  playerCount: number
+  final: boolean
+  /** nur am Ende: Tags je Frage für die persönliche Zusammenfassung */
+  questionTags?: (string[] | null)[]
+}

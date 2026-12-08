@@ -1,0 +1,75 @@
+import type { ComponentType } from 'react'
+import type { z } from 'zod'
+import type {
+  BaseQuestion,
+  CheckResult,
+  Distribution,
+  PublicQuestion,
+  QuestionType,
+  RevealInfo,
+} from '../core/types'
+
+/**
+ * Reine Logik eines Aufgabentyps (ohne React) – nutzbar in Tests, Simulation und am Host.
+ * Q = Frage mit Lösung, D = öffentliche Daten (ohne Lösung), A = Antwort.
+ */
+export type QuestionLogic<Q extends BaseQuestion = BaseQuestion, D = unknown, A = unknown> = {
+  type: QuestionType
+  /** Bezeichnung für die Oberfläche */
+  label: string
+  /** zod-Schema der vollständigen Frage */
+  schema: z.ZodType<Q>
+  /** zod-Schema einer Antwort (wird vor der Prüfung angewendet) */
+  answerSchema: z.ZodType<A>
+  /** Öffentlicher Teil OHNE Lösung (für games.public_question) */
+  publicPart(q: Q): D
+  /** Prüfung einer Antwort */
+  check(q: Q, answer: A): CheckResult
+  /** Schlüssel, unter denen eine Antwort in der Verteilung gezählt wird */
+  distributionKeys(answer: A): string[]
+  /** Lösung für die Auflösung (wird erst bei 'reveal' veröffentlicht) */
+  solution(q: Q): unknown
+  /** Hat der Typ einen Antwortteil? (Infofolie nicht) */
+  hasAnswer: boolean
+  /** Gibt es richtig/falsch? (Umfrage nicht) */
+  scored: boolean
+  /** Für simulierte Mitspieler: eine richtige bzw. falsche Antwort erzeugen */
+  sampleAnswer(q: Q, correct: boolean, random: () => number): A
+}
+
+export type PlayerViewProps<D, A> = {
+  question: PublicQuestion
+  data: D
+  /** Aufgabentext am Gerät zeigen? */
+  showPrompt: boolean
+  /** Antwortreihenfolge mischen (stabil je Gerät) */
+  shuffleSeed: string | null
+  disabled: boolean
+  onSubmit(answer: A): void
+}
+
+export type HostViewProps<D> = {
+  question: PublicQuestion
+  data: D
+  /** Verteilung ohne Lösung (Status 'closed') */
+  distribution: Distribution | null
+}
+
+export type RevealViewProps<D, A> = {
+  question: PublicQuestion
+  data: D
+  reveal: RevealInfo
+  /** eigene Antwort (am Gerät) */
+  myAnswer?: A | null
+  compact?: boolean
+}
+
+export type QuestionModule<
+  Q extends BaseQuestion = BaseQuestion,
+  D = unknown,
+  A = unknown,
+> = QuestionLogic<Q, D, A> & {
+  PlayerView: ComponentType<PlayerViewProps<D, A>>
+  HostView: ComponentType<HostViewProps<D>>
+  RevealView: ComponentType<RevealViewProps<D, A>>
+}
