@@ -84,7 +84,10 @@ export type LobbyInfo = {
   nicknameMode: 'free' | 'generated' | 'roster'
   anonymity: 'off' | 'beamer' | 'full'
   joinable: boolean
+  /** eigene Sitzung ist (noch, nicht entfernt) im Spiel */
   alreadyJoined: boolean
+  /** eigene Sitzung wurde aus dem Spiel entfernt */
+  kicked: boolean
 }
 
 export type JoinResult = {

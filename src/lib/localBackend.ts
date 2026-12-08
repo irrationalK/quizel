@@ -198,7 +198,8 @@ export class LocalGameServer {
           nicknameMode: s.nicknameMode,
           anonymity: s.anonymity,
           joinable: g.status === 'lobby' || s.allowLateJoin,
-          alreadyJoined: Boolean(myPlayer(g.id)),
+          alreadyJoined: Boolean(myPlayer(g.id) && !myPlayer(g.id)!.kicked),
+          kicked: Boolean(myPlayer(g.id)?.kicked),
         }
       },
 
@@ -206,8 +207,11 @@ export class LocalGameServer {
         const g = this.findByPin(pin)
         if (!g) throw new BackendError('game_not_found')
         const existing = myPlayer(g.id)
-        if (existing) {
-          if (existing.kicked) throw new BackendError('kicked')
+        if (existing?.kicked) {
+          // vor Spielbeginn entfernt: mit neuem Namen neu beitreten (wie join_game)
+          if (g.status !== 'lobby') throw new BackendError('kicked')
+          this.players.delete(existing.id)
+        } else if (existing) {
           return { ...this.joinOut(existing), rejoined: true }
         }
         const s = resolveSettings(g.settings)
