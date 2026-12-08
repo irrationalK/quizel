@@ -1,0 +1,317 @@
+/**
+ * Supabase-Umsetzung der Transportschicht (CLAUDE.md 3.2a).
+ * Spiellogik liegt in core/, hier wird nur gelesen, geschrieben und abonniert.
+ */
+import type { PostgrestError, RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
+import {
+  BackendError,
+  type AnswerRow,
+  type GameRow,
+  type HostBackend,
+  type JoinResult,
+  type LobbyInfo,
+  type PlayerBackend,
+  type PlayerRow,
+  type Unsubscribe,
+} from '../core/backend'
+import { ensureAnonymousSession } from './auth'
+import { requireSupabase } from './supabase'
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Row = Record<string, any>
+
+export function mapGame(r: Row): GameRow {
+  return {
+    id: r.id,
+    pin: r.pin,
+    quizId: r.quiz_id,
+    quizTitle: r.quiz_title,
+    mode: r.mode,
+    settings: r.settings ?? {},
+    status: r.status,
+    currentIndex: r.current_index,
+    round: r.round,
+    questionCount: r.question_count,
+    publicQuestion: r.public_question ?? null,
+    reveal: r.reveal ?? null,
+    distribution: r.distribution ?? null,
+    leaderboard: r.leaderboard ?? null,
+    phaseStartedAt: r.phase_started_at,
+    phaseEndsAt: r.phase_ends_at,
+    createdAt: r.created_at,
+  }
+}
+
+function mapPlayer(r: Row): PlayerRow {
+  return {
+    id: r.id,
+    gameId: r.game_id,
+    nickname: r.nickname,
+    avatar: r.avatar ?? null,
+    teamId: r.team_id ?? null,
+    score: Number(r.score ?? 0),
+    kicked: Boolean(r.kicked),
+    joinedAt: r.joined_at,
+  }
+}
+
+function mapAnswer(r: Row): AnswerRow {
+  return {
+    id: r.id,
+    playerId: r.player_id,
+    questionIndex: r.question_index,
+    round: r.round,
+    payload: r.payload,
+    confidence: r.confidence ?? null,
+    responseMs: r.response_ms ?? null,
+    correctness: r.correctness == null ? null : Number(r.correctness),
+    points: r.points == null ? null : Number(r.points),
+    feedback: r.feedback ?? null,
+  }
+}
+
+/** Fehler aus RPCs (z. B. „nickname_taken“) in BackendError übersetzen */
+function toError(error: PostgrestError | Error): BackendError {
+  const message = error.message ?? ''
+  if (/^[a-z_]+$/.test(message)) return new BackendError(message)
+  if (/fetch|network|Failed to/i.test(message)) return new BackendError('network')
+  return new BackendError('unknown', `Fehler: ${message}`)
+}
+
+function check<T>(result: { data: T; error: PostgrestError | null }): T {
+  if (result.error) throw toError(result.error)
+  return result.data
+}
+
+/**
+ * Abonniert Änderungen per Realtime. Nach jedem (Wieder-)Verbinden wird `onConnected`
+ * aufgerufen, damit der Zustand neu eingelesen wird (CLAUDE.md 3.2).
+ */
+function subscribe(
+  client: SupabaseClient,
+  name: string,
+  table: string,
+  filter: string,
+  event: 'INSERT' | 'UPDATE' | '*',
+  onRow: (row: Row) => void,
+  onConnected?: () => void,
+): Unsubscribe {
+  const channel: RealtimeChannel = client
+    .channel(`${name}:${filter}:${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes' as never, { event, schema: 'public', table, filter }, (payload: Row) =>
+      onRow((payload.new ?? {}) as Row),
+    )
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') onConnected?.()
+    })
+  return () => {
+    void client.removeChannel(channel)
+  }
+}
+
+export function createHostBackend(): HostBackend {
+  const client = requireSupabase()
+
+  const getGame = async (gameId: string) =>
+    mapGame(check(await client.from('games').select('*').eq('id', gameId).single()) as Row)
+
+  return {
+    async createGame(quizId, settings) {
+      const data = check(
+        await client.rpc('create_game', {
+          p_quiz_id: quizId,
+          p_mode: 'single',
+          p_settings: settings,
+          p_team_setup: null,
+        }),
+      ) as Row
+      return { gameId: data.game_id, pin: data.pin }
+    },
+
+    getGame,
+
+    async updateSettings(gameId, settings) {
+      check(await client.from('games').update({ settings }).eq('id', gameId))
+    },
+
+    async listPlayers(gameId) {
+      const rows = check(
+        await client.from('players').select('*').eq('game_id', gameId).order('joined_at'),
+      ) as Row[]
+      return rows.map(mapPlayer)
+    },
+
+    async listAnswers(gameId, index, round) {
+      const rows = check(
+        await client
+          .from('answers')
+          .select('*')
+          .eq('game_id', gameId)
+          .eq('question_index', index)
+          .eq('round', round),
+      ) as Row[]
+      return rows.map(mapAnswer)
+    },
+
+    async startPhase(gameId, change) {
+      const f = change.fields ?? {}
+      const fields: Row = {}
+      if ('publicQuestion' in f) fields.public_question = f.publicQuestion ?? null
+      if ('reveal' in f) fields.reveal = f.reveal ?? null
+      if ('distribution' in f) fields.distribution = f.distribution ?? null
+      if ('leaderboard' in f) fields.leaderboard = f.leaderboard ?? null
+      check(
+        await client.rpc('start_phase', {
+          p_game_id: gameId,
+          p_status: change.status,
+          p_index: change.index,
+          p_round: change.round,
+          p_duration_s: change.durationS,
+          p_fields: fields,
+        }),
+      )
+      return getGame(gameId)
+    },
+
+    async applyResults(gameId, results) {
+      check(
+        await client.rpc('apply_results', {
+          p_game_id: gameId,
+          p_results: results.map((r) => ({
+            answer_id: r.answerId,
+            correctness: r.correctness,
+            points: r.points,
+            feedback: r.feedback,
+          })),
+        }),
+      )
+    },
+
+    subscribeGame(gameId, onChange) {
+      return subscribe(
+        client,
+        'host-game',
+        'games',
+        `id=eq.${gameId}`,
+        'UPDATE',
+        (row) => onChange(mapGame(row)),
+        () => void getGame(gameId).then(onChange, () => undefined),
+      )
+    },
+
+    subscribePlayers(gameId, onChange) {
+      return subscribe(
+        client,
+        'host-players',
+        'players',
+        `game_id=eq.${gameId}`,
+        '*',
+        onChange,
+        onChange,
+      )
+    },
+
+    subscribeAnswers(gameId, onChange) {
+      return subscribe(
+        client,
+        'host-answers',
+        'answers',
+        `game_id=eq.${gameId}`,
+        '*',
+        onChange,
+        onChange,
+      )
+    },
+  }
+}
+
+export function createPlayerBackend(): PlayerBackend {
+  const client = requireSupabase()
+
+  const getGame = async (gameId: string) => {
+    const result = await client.from('games').select('*').eq('id', gameId).maybeSingle()
+    const row = check(result)
+    // RLS: nicht (mehr) im Spiel bzw. entfernt → keine Zeile
+    if (!row) throw new BackendError('not_in_game')
+    return mapGame(row)
+  }
+
+  return {
+    async lookupGame(pin): Promise<LobbyInfo | null> {
+      const data = check(await client.rpc('lookup_game', { p_pin: pin })) as Row | null
+      if (!data) return null
+      return {
+        gameId: data.game_id,
+        title: data.title,
+        mode: data.mode,
+        status: data.status,
+        nicknameMode: data.nickname_mode,
+        anonymity: data.anonymity,
+        joinable: data.joinable,
+        alreadyJoined: data.already_joined,
+      }
+    },
+
+    async joinGame(pin, nickname): Promise<JoinResult> {
+      await ensureAnonymousSession()
+      const data = check(await client.rpc('join_game', { p_pin: pin, p_nickname: nickname })) as Row
+      return {
+        playerId: data.player_id,
+        gameId: data.game_id,
+        nickname: data.nickname,
+        avatar: data.avatar ?? null,
+        teamId: data.team_id ?? null,
+        rejoined: Boolean(data.rejoined),
+      }
+    },
+
+    getGame,
+
+    async getMyPlayer(gameId) {
+      const { data: session } = await client.auth.getSession()
+      const uid = session.session?.user.id
+      if (!uid) return null
+      const row = check(
+        await client
+          .from('players')
+          .select('*')
+          .eq('game_id', gameId)
+          .eq('user_id', uid)
+          .maybeSingle(),
+      )
+      return row ? mapPlayer(row) : null
+    },
+
+    async getMyAnswers(gameId) {
+      const rows = check(
+        await client.from('answers').select('*').eq('game_id', gameId).order('question_index'),
+      ) as Row[]
+      return rows.map(mapAnswer)
+    },
+
+    async submitAnswer(gameId, index, round, payload, confidence = null) {
+      const data = check(
+        await client.rpc('submit_answer', {
+          p_game_id: gameId,
+          p_question_index: index,
+          p_round: round,
+          p_payload: payload,
+          p_confidence: confidence,
+        }),
+      ) as Row
+      return { answerId: data.answer_id, responseMs: data.response_ms }
+    },
+
+    subscribeGame(gameId, onChange) {
+      return subscribe(
+        client,
+        'player-game',
+        'games',
+        `id=eq.${gameId}`,
+        'UPDATE',
+        (row) => onChange(mapGame(row)),
+        () => void getGame(gameId).then(onChange, () => undefined),
+      )
+    },
+  }
+}
