@@ -23,3 +23,7 @@
   display: grid;
   gap: var(--s5);
 }
+
+.start {
+  align-self: flex-start;
+}

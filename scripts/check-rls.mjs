@@ -1,0 +1,106 @@
+// Prüft am ECHTEN Supabase-Projekt als anonyme Schülerin/anonymer Schüler,
+// dass geschützte Daten nicht lesbar und nicht direkt beschreibbar sind (CLAUDE.md 12).
+// Nutzt nur die öffentliche URL und den anon-/publishable-Schlüssel.
+//
+//   npm run test:rls            (liest .env.local)
+//
+// Voraussetzung: „Allow anonymous sign-ins“ ist in Supabase aktiviert.
+import { createClient } from '@supabase/supabase-js'
+
+const url = process.env.VITE_SUPABASE_URL
+const key = process.env.VITE_SUPABASE_ANON_KEY
+if (!url || !key) {
+  console.error('VITE_SUPABASE_URL und VITE_SUPABASE_ANON_KEY fehlen (.env.local oder Umgebung).')
+  process.exit(2)
+}
+
+const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+const fakeId = '00000000-0000-0000-0000-000000000000'
+let failed = 0
+
+function report(ok, label, detail = '') {
+  console.log(`${ok ? 'ok  ' : 'FEHLER'} ${label}${detail ? ` – ${detail}` : ''}`)
+  if (!ok) failed++
+}
+
+async function expectNoRows(table) {
+  const { data, error } = await client.from(table).select('*').limit(1)
+  // Fehler (z. B. permission denied) oder leere Liste sind beide in Ordnung
+  report(Boolean(error) || data.length === 0, `${table} nicht lesbar`, error ? error.message : '')
+}
+
+async function expectRpcError(fn, args, pattern) {
+  const { error } = await client.rpc(fn, args)
+  report(
+    Boolean(error) && pattern.test(error.message),
+    `${fn} abgelehnt`,
+    error?.message ?? 'kein Fehler!',
+  )
+}
+
+// 1. Ohne Anmeldung
+{
+  const { data, error } = await client.rpc('server_now')
+  report(!error && typeof data === 'string', 'server_now() erreichbar', error?.message)
+  const lookup = await client.rpc('lookup_game', { p_pin: '000000' })
+  report(!lookup.error, 'lookup_game() erreichbar', lookup.error?.message)
+  for (const t of ['quizzes', 'games', 'answers', 'roster']) await expectNoRows(t)
+  await expectRpcError(
+    'join_game',
+    { p_pin: '000000', p_nickname: 'Test' },
+    /permission denied|not_authenticated/,
+  )
+}
+
+// 2. Als anonyme SuS
+const { error: signInError } = await client.auth.signInAnonymously()
+if (signInError) {
+  report(false, 'Anonyme Anmeldung', signInError.message)
+} else {
+  report(true, 'Anonyme Anmeldung')
+  for (const t of ['quizzes', 'team_presets', 'games', 'teams', 'roster', 'players', 'answers']) {
+    await expectNoRows(t)
+  }
+
+  const quiz = await client.from('quizzes').insert({ title: 'hack' })
+  report(
+    Boolean(quiz.error),
+    'quizzes nicht beschreibbar',
+    quiz.error?.message ?? 'Einfügen gelang!',
+  )
+
+  const answer = await client.from('answers').insert({
+    game_id: fakeId,
+    player_id: fakeId,
+    question_index: 0,
+    payload: {},
+  })
+  report(
+    Boolean(answer.error),
+    'answers nicht direkt beschreibbar',
+    answer.error?.message ?? 'Einfügen gelang!',
+  )
+
+  await expectRpcError(
+    'create_game',
+    { p_quiz_id: fakeId, p_mode: 'single', p_settings: {} },
+    /forbidden/,
+  )
+  await expectRpcError(
+    'start_phase',
+    { p_game_id: fakeId, p_status: 'question', p_index: 0, p_round: 1 },
+    /forbidden/,
+  )
+  await expectRpcError('apply_results', { p_game_id: fakeId, p_results: [] }, /forbidden/)
+  await expectRpcError(
+    'submit_answer',
+    { p_game_id: fakeId, p_question_index: 0, p_round: 1, p_payload: {} },
+    /not_in_game/,
+  )
+  await expectRpcError('join_game', { p_pin: '000000', p_nickname: 'Test' }, /game_not_found/)
+
+  await client.auth.signOut()
+}
+
+console.log(failed === 0 ? '\n✓ RLS-Prüfung bestanden' : `\n✗ ${failed} Prüfung(en) fehlgeschlagen`)
+process.exit(failed === 0 ? 0 : 1)

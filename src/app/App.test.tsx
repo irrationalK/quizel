@@ -1,10 +1,32 @@
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import type { Session } from '@supabase/supabase-js'
 import { afterEach, describe, expect, it } from 'vitest'
-import { App } from './App'
+import { App, AppRoutes } from './App'
+import { AuthContext, type AuthState } from './auth/AuthContext'
 
 afterEach(() => {
   window.location.hash = ''
 })
+
+function renderAt(path: string, auth: Partial<AuthState>) {
+  const value: AuthState = {
+    configured: true,
+    loading: false,
+    session: null,
+    isTeacher: false,
+    ...auth,
+  }
+  return render(
+    <AuthContext.Provider value={value}>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </AuthContext.Provider>,
+  )
+}
+
+const teacherSession = { user: { email: 'l@example.org', is_anonymous: false } } as Session
 
 describe('Routing', () => {
   it('zeigt auf der Startseite die PIN-Eingabe', () => {
@@ -13,16 +35,45 @@ describe('Routing', () => {
     expect(screen.getByLabelText('Spiel-PIN')).toBeTruthy()
   })
 
-  it('zeigt den Style-Guide unter #/styleguide', () => {
-    window.location.hash = '#/styleguide'
-    render(<App />)
-    expect(screen.getAllByRole('heading', { level: 1 })[0].textContent).toBe('Styleguide')
-    expect(screen.getByText('nicht konfiguriert')).toBeTruthy()
-  })
-
   it('zeigt eine Fehlerseite für unbekannte Routen', () => {
     window.location.hash = '#/gibt-es-nicht'
     render(<App />)
     expect(screen.getByText('Seite nicht gefunden')).toBeTruthy()
+  })
+})
+
+describe('Geschützte Seiten', () => {
+  it('leitet ohne Anmeldung zum Login um', () => {
+    renderAt('/host', {})
+    expect(screen.getByRole('heading', { name: 'Anmelden' })).toBeTruthy()
+  })
+
+  it('leitet anonyme SuS zum Login um', () => {
+    renderAt('/styleguide', {
+      session: { user: { is_anonymous: true } } as Session,
+      isTeacher: false,
+    })
+    expect(screen.getByRole('heading', { name: 'Anmelden' })).toBeTruthy()
+  })
+
+  it('zeigt der Lehrkraft den Style-Guide', () => {
+    renderAt('/styleguide', { session: teacherSession, isTeacher: true })
+    expect(screen.getAllByRole('heading', { level: 1 })[0].textContent).toBe('Styleguide')
+  })
+
+  it('zeigt der Lehrkraft die Bibliothek und den Abmelde-Button', () => {
+    renderAt('/host', { session: teacherSession, isTeacher: true })
+    expect(screen.getByText('Quiz-Bibliothek')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Abmelden' })).toBeTruthy()
+  })
+
+  it('schickt angemeldete Lehrkräfte vom Login zur Bibliothek', () => {
+    renderAt('/login', { session: teacherSession, isTeacher: true })
+    expect(screen.getByText('Quiz-Bibliothek')).toBeTruthy()
+  })
+
+  it('meldet fehlende Konfiguration', () => {
+    renderAt('/host', { configured: false })
+    expect(screen.getByText('Anmeldung nicht verfügbar')).toBeTruthy()
   })
 })

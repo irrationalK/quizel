@@ -1,0 +1,113 @@
+import type { AuthError, Session } from '@supabase/supabase-js'
+import { requireSupabase, supabase } from './supabase'
+
+/** Lehrkraft = angemeldet und nicht anonym (SuS nutzen Anonymous Sign-In). */
+export function isTeacherSession(session: Session | null): boolean {
+  return Boolean(session && !session.user.is_anonymous)
+}
+
+/** Übersetzt Fehler von Supabase Auth in verständliche deutsche Texte. */
+export function authErrorMessage(error: Pick<AuthError, 'code' | 'message' | 'status'>): string {
+  switch (error.code) {
+    case 'invalid_credentials':
+      return 'E-Mail oder Passwort ist falsch.'
+    case 'email_not_confirmed':
+      return 'Die E-Mail-Adresse ist noch nicht bestätigt.'
+    case 'over_request_rate_limit':
+    case 'over_email_send_rate_limit':
+      return 'Zu viele Versuche. Bitte in ein paar Minuten erneut probieren.'
+    case 'weak_password':
+      return 'Das Passwort ist zu schwach. Bitte mindestens 8 Zeichen verwenden.'
+    case 'same_password':
+      return 'Das neue Passwort muss sich vom bisherigen unterscheiden.'
+    case 'session_not_found':
+    case 'session_expired':
+      return 'Die Sitzung ist abgelaufen. Bitte erneut anmelden.'
+    case 'anonymous_provider_disabled':
+      return 'Anonyme Anmeldung ist im Supabase-Projekt nicht aktiviert.'
+  }
+  if (error.status === 0 || /fetch/i.test(error.message)) {
+    return 'Keine Verbindung zum Server. Bitte Internetverbindung prüfen.'
+  }
+  return 'Das hat nicht geklappt. Bitte noch einmal versuchen.'
+}
+
+export class AuthFailure extends Error {}
+
+function fail(error: AuthError): never {
+  throw new AuthFailure(authErrorMessage(error))
+}
+
+export async function signInTeacher(email: string, password: string): Promise<void> {
+  const { error } = await requireSupabase().auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  })
+  if (error) fail(error)
+}
+
+export async function signOut(): Promise<void> {
+  const { error } = await requireSupabase().auth.signOut()
+  if (error) fail(error)
+}
+
+/** Adresse, auf die der Link aus der „Passwort vergessen“-Mail zurückführt. */
+export function authRedirectUrl(): string {
+  return window.location.origin + window.location.pathname
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { error } = await requireSupabase().auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: authRedirectUrl(),
+  })
+  if (error) fail(error)
+}
+
+export async function updatePassword(password: string): Promise<void> {
+  const { error } = await requireSupabase().auth.updateUser({ password })
+  if (error) fail(error)
+}
+
+/** SuS: bestehende Sitzung nutzen oder anonym anmelden (Wiedereinstieg nach Neuladen). */
+export async function ensureAnonymousSession(): Promise<Session> {
+  const client = requireSupabase()
+  const { data } = await client.auth.getSession()
+  if (data.session) return data.session
+  const { data: signedIn, error } = await client.auth.signInAnonymously()
+  if (error) fail(error)
+  if (!signedIn.session) throw new AuthFailure('Anmeldung fehlgeschlagen.')
+  return signedIn.session
+}
+
+export const AUTH_ERROR_KEY = 'quizel-auth-error'
+
+/**
+ * Verarbeitet Rückleitungen von Supabase Auth (z. B. Link aus „Passwort vergessen“).
+ * Supabase hängt Token bzw. Fehler an den #-Teil der Adresse – den nutzt aber auch der
+ * HashRouter. Deshalb wird das VOR dem Start des Routers erledigt.
+ */
+export async function handleAuthRedirect(): Promise<void> {
+  const hash = window.location.hash
+  if (!/(access_token|error_description|error_code)=/.test(hash)) return
+
+  const params = new URLSearchParams(hash.replace(/^#\/?/, ''))
+  const base = window.location.pathname + window.location.search
+
+  const errorText = params.get('error_description')
+  if (errorText) {
+    const expired = params.get('error_code') === 'otp_expired'
+    sessionStorage.setItem(
+      AUTH_ERROR_KEY,
+      expired
+        ? 'Der Link ist abgelaufen oder wurde schon benutzt. Bitte einen neuen anfordern.'
+        : 'Der Link ist ungültig. Bitte einen neuen anfordern.',
+    )
+    window.history.replaceState(null, '', base + '#/login')
+    return
+  }
+
+  // supabase-js liest die Token selbst aus der Adresse und legt die Sitzung an.
+  if (supabase) await supabase.auth.getSession()
+  const target = params.get('type') === 'recovery' ? '#/login/neues-passwort' : '#/host'
+  window.history.replaceState(null, '', base + target)
+}

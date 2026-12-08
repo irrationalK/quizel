@@ -21,3 +21,10 @@
   width: 100%;
   padding: var(--s5) var(--s4) var(--s7);
 }
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  font-weight: 700;
+}

@@ -1,0 +1,58 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import type { Session } from '@supabase/supabase-js'
+import { AUTH_ERROR_KEY, authErrorMessage, handleAuthRedirect, isTeacherSession } from './auth'
+
+describe('isTeacherSession', () => {
+  it('erkennt Lehrkraft und anonyme SuS', () => {
+    expect(isTeacherSession(null)).toBe(false)
+    expect(isTeacherSession({ user: { is_anonymous: true } } as Session)).toBe(false)
+    expect(isTeacherSession({ user: { is_anonymous: false } } as Session)).toBe(true)
+  })
+})
+
+describe('authErrorMessage', () => {
+  it('übersetzt bekannte Fehler', () => {
+    expect(authErrorMessage({ code: 'invalid_credentials', message: '', status: 400 })).toBe(
+      'E-Mail oder Passwort ist falsch.',
+    )
+  })
+
+  it('erkennt fehlende Verbindung', () => {
+    expect(authErrorMessage({ code: undefined, message: 'Failed to fetch', status: 0 })).toMatch(
+      /Keine Verbindung/,
+    )
+  })
+
+  it('liefert sonst einen allgemeinen Text', () => {
+    expect(authErrorMessage({ code: 'unexpected', message: 'x', status: 500 })).toMatch(
+      /nicht geklappt/,
+    )
+  })
+})
+
+describe('handleAuthRedirect', () => {
+  afterEach(() => {
+    window.location.hash = ''
+    sessionStorage.clear()
+  })
+
+  it('lässt normale Routen unverändert', async () => {
+    window.location.hash = '#/styleguide'
+    await handleAuthRedirect()
+    expect(window.location.hash).toBe('#/styleguide')
+  })
+
+  it('leitet abgelaufene Links mit Hinweis zum Login', async () => {
+    window.location.hash =
+      '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid'
+    await handleAuthRedirect()
+    expect(window.location.hash).toBe('#/login')
+    expect(sessionStorage.getItem(AUTH_ERROR_KEY)).toMatch(/abgelaufen/)
+  })
+
+  it('führt Passwort-Links zur Seite „Neues Passwort“', async () => {
+    window.location.hash = '#access_token=abc&refresh_token=def&type=recovery'
+    await handleAuthRedirect()
+    expect(window.location.hash).toBe('#/login/neues-passwort')
+  })
+})
