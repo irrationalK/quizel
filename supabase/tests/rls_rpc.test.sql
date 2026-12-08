@@ -7,6 +7,7 @@
 \set s2 '''aaaaaaaa-0000-0000-0000-000000000002'''
 \set s3 '''aaaaaaaa-0000-0000-0000-000000000003'''
 \set s4 '''aaaaaaaa-0000-0000-0000-000000000004'''
+\set t3 '''33333333-3333-3333-3333-333333333333'''
 
 -- ---------------------------------------------------------------------------
 -- Vorbereitung: Konten
@@ -15,7 +16,26 @@ select tests.admin();
 insert into auth.users (id, email, is_anonymous) values
   (:t1, 'lehrkraft1@example.org', false),
   (:t2, 'lehrkraft2@example.org', false),
-  (:s1, null, true), (:s2, null, true), (:s3, null, true), (:s4, null, true);
+  (:s1, null, true), (:s2, null, true), (:s3, null, true), (:s4, null, true),
+  (:t3, 'selbst-registriert@example.org', false);
+-- Freigeschaltete Lehrkräfte (t3 hat sich selbst registriert und ist NICHT freigeschaltet)
+insert into private.teachers (user_id) values (:t1), (:t2);
+
+-- ---------------------------------------------------------------------------
+-- Freigabeliste
+-- ---------------------------------------------------------------------------
+select tests.login(:t1, false);
+select tests.ok(public.is_teacher(), 'Freigeschaltete Lehrkraft wird erkannt');
+select tests.fails('select * from private.teachers', '%permission denied%',
+  'Freigabeliste ist nicht direkt lesbar');
+select tests.login(:t3, false);
+select tests.ok(not public.is_teacher(), 'Selbst registriertes Konto ist keine Lehrkraft');
+select tests.fails('insert into public.quizzes (title) values (''x'')', '%row-level security%',
+  'Selbst registriertes Konto kann keine Quizze anlegen');
+select tests.fails('insert into private.teachers (user_id) values (auth.uid())', '%permission denied%',
+  'Niemand kann sich selbst freischalten');
+select tests.login(:s1, true);
+select tests.ok(not public.is_teacher(), 'Anonyme SuS sind keine Lehrkraft');
 
 -- ---------------------------------------------------------------------------
 -- Quizze
@@ -61,6 +81,10 @@ select tests.fails(format('select public.create_game(%L, ''single'', ''{}'')', :
 select tests.login(:t2, false);
 select tests.fails(format('select public.create_game(%L, ''single'', ''{}'')', :'quiz1'),
   'quiz_not_found', 'Fremdes Quiz kann nicht gestartet werden');
+
+select tests.login(:t3, false);
+select tests.fails(format('select public.create_game(%L, ''single'', ''{}'')', :'quiz1'),
+  'forbidden', 'Nicht freigeschaltetes Konto kann kein Spiel erstellen');
 
 select tests.login(:t1, false);
 select tests.fails(format('select public.create_game(%L, ''solo'', ''{}'')', :'quiz1'),

@@ -6,7 +6,7 @@ import { useAuth } from './auth/AuthContext'
 import styles from './Layout.module.css'
 
 export function Layout() {
-  const { isTeacher } = useAuth()
+  const { isTeacher, signedIn } = useAuth()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
 
@@ -30,9 +30,9 @@ export function Layout() {
         >
           <Logo />
         </Link>
-        {isTeacher && (
+        {signedIn && (
           <nav className={styles.nav} aria-label="Lehrkraft">
-            <Link to="/host">Bibliothek</Link>
+            {isTeacher && <Link to="/host">Bibliothek</Link>}
             <Button tone="paper" size="sm" onClick={onSignOut} disabled={busy}>
               Abmelden
             </Button>

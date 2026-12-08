@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../app/auth/AuthContext'
+import { NotTeacherNotice } from '../app/auth/NotTeacherNotice'
 import page from '../app/Page.module.css'
 import { AUTH_ERROR_KEY, AuthFailure, requestPasswordReset, signInTeacher } from '../lib/auth'
 import { Button, Card, Input, ResultBadge } from '../ui'
@@ -15,7 +16,7 @@ function takeRedirectError(): string | undefined {
 
 /** Anmeldung der Lehrkraft mit E-Mail und Passwort. */
 export function LoginPage() {
-  const { configured, isTeacher } = useAuth()
+  const { configured, loading, signedIn, isTeacher } = useAuth()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/host'
 
@@ -27,6 +28,9 @@ export function LoginPage() {
 
   if (isTeacher) {
     return <Navigate to={from} replace />
+  }
+  if (signedIn && !loading) {
+    return <NotTeacherNotice />
   }
 
   async function run(action: () => Promise<void>) {

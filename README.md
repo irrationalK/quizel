@@ -30,11 +30,20 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
 ### Einrichtung (einmalig)
 
 1. **Authentication → Sign In / Providers**
-   - „Allow new users to sign up“: **aus** (Konten nur manuell)
+   - „Allow new users to sign up“: **an** (Supabase zählt anonyme Anmeldungen als Registrierung)
    - „Allow anonymous sign-ins“: **an** (für SuS)
-   - Provider „Email“: an
+   - Provider „Email“: an, „Confirm email“: **an**
 2. **Authentication → Users → Add user → Create new user**: Konto der Lehrkraft anlegen
-   („Auto Confirm User“ anhaken).
+   („Auto Confirm User“ anhaken) und anschließend im SQL-Editor **freischalten**:
+
+   ```sql
+   insert into private.teachers (user_id, note)
+   select id, email from auth.users where email = 'lehrkraft@example.org';
+   ```
+
+   Nur freigeschaltete Konten gelten als Lehrkraft. Selbst registrierte Konten sehen
+   „Nicht freigeschaltet“ und können weder Quizze noch Spiele anlegen.
+
 3. **Authentication → URL Configuration**
    - Site URL: `https://irrationalk.github.io/quizel/`
    - Redirect URLs: `https://irrationalk.github.io/quizel/` (für lokale Entwicklung zusätzlich
