@@ -1,0 +1,23 @@
+.sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s1) var(--s3);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: var(--tone, var(--yellow));
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  transform: rotate(var(--rotate, -2deg));
+  justify-self: start;
+  align-self: start;
+}
+
+.lg {
+  padding: var(--s2) var(--s4);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}

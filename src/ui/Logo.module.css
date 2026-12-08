@@ -1,0 +1,20 @@
+.logo {
+  display: inline-block;
+  padding: var(--s1) var(--s3);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--yellow);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  transform: rotate(-2deg);
+}
+
+.dot {
+  color: var(--red);
+  -webkit-text-stroke: 1px var(--ink);
+}

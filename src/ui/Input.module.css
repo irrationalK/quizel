@@ -1,0 +1,71 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.label {
+  font-weight: 700;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--s2) var(--s3);
+  /* mind. 16px, sonst zoomt iOS Safari beim Fokussieren */
+  font: inherit;
+  font-size: max(16px, var(--fs-md));
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  transition: box-shadow var(--dur) var(--ease-spring);
+}
+
+.input::placeholder {
+  color: var(--muted);
+}
+
+.input:focus,
+.input:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.input:disabled {
+  color: var(--muted);
+  background: var(--sand);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: max(16px, var(--fs-xl));
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+
+.invalid {
+  box-shadow: var(--shadow-sm);
+  background: var(--red-soft);
+}
+
+.invalid:focus {
+  box-shadow: var(--shadow-focus);
+}
+
+.hint {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.error {
+  align-self: flex-start;
+  padding: var(--s1) var(--s2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  background: var(--red-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}

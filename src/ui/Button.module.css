@@ -1,0 +1,63 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: var(--touch);
+  padding: var(--s2) var(--s5);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  background: var(--tone, var(--yellow));
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur) var(--ease-spring),
+    box-shadow var(--dur) var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .button:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+/* Eindrück-Effekt */
+.button:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: var(--shadow-pressed);
+}
+
+.button:disabled {
+  color: var(--muted);
+  background: var(--sand);
+  box-shadow: var(--shadow-pressed);
+  transform: translate(3px, 3px);
+  cursor: not-allowed;
+}
+
+.lg {
+  min-height: 64px;
+  padding: var(--s3) var(--s6);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.sm {
+  min-height: 40px;
+  padding: var(--s1) var(--s4);
+  font-size: var(--fs-sm);
+}
+
+.block {
+  display: flex;
+  width: 100%;
+}
