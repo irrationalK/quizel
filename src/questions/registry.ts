@@ -1,0 +1,17 @@
+import type { QuestionType } from '../core/types'
+import { mcModule } from './mc'
+import { truefalseModule } from './truefalse'
+import type { QuestionModule } from './types'
+
+/**
+ * Aufgabentypen mit Oberfläche. Die reine Logik steht in logicRegistry.ts
+ * (ohne React, z. B. für Tests und Simulation).
+ */
+export const QUESTION_MODULES: Partial<Record<QuestionType, QuestionModule>> = {
+  mc: mcModule as unknown as QuestionModule,
+  truefalse: truefalseModule as unknown as QuestionModule,
+}
+
+export function getModule(type: QuestionType): QuestionModule | null {
+  return QUESTION_MODULES[type] ?? null
+}

@@ -79,14 +79,18 @@ export function resolveSettings(partial: PartialSettings | undefined | null): Ga
   return s
 }
 
-/** Standard beim Einrichten eines Spiels mit voller Anonymität: Punkte aus (6.5) */
+/**
+ * Anonymität wählen. Beim Wechsel auf „full“ gehen die Punkte standardmäßig aus (6.5).
+ * Gibt die Wahl der Lehrkraft unaufgelöst zurück – Abhängigkeiten löst resolveSettings auf,
+ * damit z. B. „Schnelligkeit“ nach Aus- und Einschalten der Punkte erhalten bleibt.
+ */
 export function settingsForAnonymity(
   current: GameSettings,
   anonymity: GameSettings['anonymity'],
 ): GameSettings {
   const next = { ...current, anonymity }
   if (anonymity === 'full' && current.anonymity !== 'full') next.scoring = false
-  return resolveSettings(next)
+  return next
 }
 
 /** Namen am Beamer zeigen? */

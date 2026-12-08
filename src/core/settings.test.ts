@@ -40,6 +40,13 @@ describe('settingsForAnonymity', () => {
     expect(settingsForAnonymity(DEFAULT_SETTINGS, 'full').scoring).toBe(false)
     expect(settingsForAnonymity(DEFAULT_SETTINGS, 'beamer').scoring).toBe(true)
   })
+
+  it('behält die übrigen Wahlen, damit sie beim Wieder-Einschalten zurückkommen', () => {
+    const anon = settingsForAnonymity(DEFAULT_SETTINGS, 'full')
+    expect(anon.speedPoints).toBe(true)
+    expect(resolveSettings(anon).speedPoints).toBe(false)
+    expect(resolveSettings({ ...anon, scoring: true }).speedPoints).toBe(true)
+  })
 })
 
 describe('settingsSchema', () => {

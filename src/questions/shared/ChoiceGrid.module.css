@@ -1,0 +1,19 @@
+/* Raster für Antwortflächen (Gerät und Beamer) */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));
+  gap: var(--s4);
+}
+
+.compact {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.submit {
+  margin-top: var(--s4);
+}
+
+.hint {
+  color: var(--muted);
+  margin: 0 0 var(--s3);
+}

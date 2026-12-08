@@ -1,0 +1,127 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it } from 'vitest'
+import { parseQuizFile } from '../../core/quizSchema'
+import type { PartialSettings } from '../../core/settings'
+import { LocalGameServer } from '../../lib/localBackend'
+import { HostGame } from './HostGamePage'
+
+const parsed = parseQuizFile({
+  format: 'quizel',
+  version: 1,
+  title: 'Test',
+  questions: [
+    {
+      id: 'q1',
+      type: 'mc',
+      prompt: 'Welche Zahl ist gerade?',
+      options: [
+        { id: 'a', text: 'drei', correct: false },
+        { id: 'b', text: 'vier', correct: true },
+      ],
+      explanation: 'Vier ist durch zwei teilbar.',
+    },
+    { id: 'q2', type: 'truefalse', prompt: 'Eins ist prim.', correct: false },
+  ],
+})
+if (!parsed.ok) throw new Error(parsed.errors.join())
+const questions = parsed.value.questions
+
+async function setup(settings: PartialSettings, offsetMs = 0) {
+  const server = new LocalGameServer()
+  const quizId = server.addQuiz('Testquiz', questions.length)
+  const { gameId, pin } = await server.host.createGame(quizId, settings)
+  render(
+    <MemoryRouter>
+      <HostGame
+        backend={server.host}
+        gameId={gameId}
+        loadQuestions={async () => questions}
+        offsetMs={offsetMs}
+      />
+    </MemoryRouter>,
+  )
+  await screen.findByText('Warte auf Mitspielende …')
+  const anna = server.player('u-anna')
+  const ben = server.player('u-ben')
+  await act(async () => {
+    await anna.joinGame(pin, 'Anna')
+    await ben.joinGame(pin, 'Ben')
+  })
+  return { server, gameId, pin, anna, ben }
+}
+
+/** Klick inkl. der folgenden asynchronen Zustandsänderungen */
+async function click(el: HTMLElement) {
+  await act(async () => {
+    fireEvent.click(el)
+  })
+}
+
+describe('HostGame (Beamer-Ansicht)', () => {
+  it('spielt ein Quiz von der Lobby bis zum Podium', async () => {
+    const { gameId, anna, ben, pin } = await setup({ speedPoints: false })
+
+    expect(await screen.findByText('2 sind dabei')).toBeTruthy()
+    expect(screen.getByText('Anna')).toBeTruthy()
+    expect(screen.getByText(pin.slice(0, 3) + ' ' + pin.slice(3))).toBeTruthy()
+
+    await click(screen.getByRole('button', { name: 'Start' }))
+    expect(await screen.findByText('Welche Zahl ist gerade?')).toBeTruthy()
+    expect(screen.getByText('0 / 2')).toBeTruthy()
+
+    // Beide antworten → Frage schließt automatisch
+    await act(async () => {
+      await anna.submitAnswer(gameId, 0, 1, { selected: ['b'] })
+      await ben.submitAnswer(gameId, 0, 1, { selected: ['a'] })
+    })
+    await click(await screen.findByRole('button', { name: 'Auflösen' }))
+    expect(await screen.findByText('50 % richtig')).toBeTruthy()
+    expect(screen.getByText('✓ richtig')).toBeTruthy()
+    expect(screen.getByText('Vier ist durch zwei teilbar.')).toBeTruthy()
+
+    await click(screen.getByRole('button', { name: 'Rangliste' }))
+    expect(await screen.findByText('Zwischenstand')).toBeTruthy()
+    expect(screen.getByText('1.000')).toBeTruthy()
+
+    await click(screen.getByRole('button', { name: 'Nächste Frage' }))
+    expect(await screen.findByText('Eins ist prim.')).toBeTruthy()
+    await click(screen.getByRole('button', { name: 'Zeit beenden' }))
+    await click(await screen.findByRole('button', { name: 'Auflösen' }))
+    await click(await screen.findByRole('button', { name: 'Zum Podium' }))
+    expect(await screen.findByText('Podium')).toBeTruthy()
+    expect(screen.getByText('1.000 Punkte')).toBeTruthy()
+  })
+
+  it('zeigt bei Anonymität keine Namen und ohne Punkte kein Podium', async () => {
+    const { gameId, anna } = await setup({ anonymity: 'full', scoring: false })
+
+    expect(await screen.findByText('Mitspielende')).toBeTruthy()
+    expect(screen.getByText('2')).toBeTruthy()
+    expect(screen.queryByText('Anna')).toBeNull()
+    expect(screen.getByText('anonym')).toBeTruthy()
+    expect(screen.getByText('ohne Punkte')).toBeTruthy()
+
+    await click(screen.getByRole('button', { name: 'Start' }))
+    await act(async () => {
+      await anna.submitAnswer(gameId, 0, 1, { selected: ['b'] })
+    })
+    await click(screen.getByRole('button', { name: 'Zeit beenden' }))
+    await click(await screen.findByRole('button', { name: 'Auflösen' }))
+    // ohne Punkte keine Rangliste: direkt zur nächsten Frage
+    await click(await screen.findByRole('button', { name: 'Nächste Frage' }))
+    await click(await screen.findByRole('button', { name: 'Zeit beenden' }))
+    await click(await screen.findByRole('button', { name: 'Auflösen' }))
+    await click(await screen.findByRole('button', { name: 'Quiz beenden' }))
+    expect(await screen.findByText('Das Quiz ist beendet')).toBeTruthy()
+    expect(screen.queryByText('Podium')).toBeNull()
+  })
+
+  it('schließt die Frage, wenn die Zeit abgelaufen ist', async () => {
+    // Host-Uhr 7 s voraus: 5 s Zeitlimit + 1 s Toleranz sind sofort vorbei
+    await setup({ defaultTimeLimit: 5 }, 7000)
+    await click(await screen.findByRole('button', { name: 'Start' }))
+    await screen.findByText('Welche Zahl ist gerade?')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Auflösen' })).toBeTruthy())
+  })
+})

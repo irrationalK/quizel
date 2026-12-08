@@ -1,5 +1,5 @@
+import { lazy, Suspense, type ReactNode } from 'react'
 import { HashRouter, Route, Routes } from 'react-router-dom'
-import { HostLibraryPage } from '../host/HostLibraryPage'
 import { LoginPage } from '../host/LoginPage'
 import { NewPasswordPage } from '../host/NewPasswordPage'
 import { HomePage } from '../player/HomePage'
@@ -8,7 +8,29 @@ import { AuthProvider } from './auth/AuthProvider'
 import { RequireTeacher } from './auth/RequireTeacher'
 import { Layout } from './Layout'
 import { NotFoundPage } from './NotFoundPage'
-import { StyleguidePage } from './styleguide/StyleguidePage'
+import page from './Page.module.css'
+
+// Seiten der Lehrkraft erst bei Bedarf laden – SuS-Handys laden so weniger
+const HostLibraryPage = lazy(() =>
+  import('../host/HostLibraryPage').then((m) => ({ default: m.HostLibraryPage })),
+)
+const GameSetupPage = lazy(() =>
+  import('../host/setup/GameSetupPage').then((m) => ({ default: m.GameSetupPage })),
+)
+const HostGamePage = lazy(() =>
+  import('../host/game/HostGamePage').then((m) => ({ default: m.HostGamePage })),
+)
+const StyleguidePage = lazy(() =>
+  import('./styleguide/StyleguidePage').then((m) => ({ default: m.StyleguidePage })),
+)
+
+function Teacher({ children }: { children: ReactNode }) {
+  return (
+    <RequireTeacher>
+      <Suspense fallback={<p className={page.muted}>Lade …</p>}>{children}</Suspense>
+    </RequireTeacher>
+  )
+}
 
 export function App() {
   return (
@@ -23,6 +45,15 @@ export function App() {
 export function AppRoutes() {
   return (
     <Routes>
+      {/* Beamer-Ansicht ohne Kopfzeile, füllt den ganzen Bildschirm */}
+      <Route
+        path="host/game/:id"
+        element={
+          <Teacher>
+            <HostGamePage />
+          </Teacher>
+        }
+      />
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="join/:pin" element={<JoinPage />} />
@@ -31,17 +62,25 @@ export function AppRoutes() {
         <Route
           path="host"
           element={
-            <RequireTeacher>
+            <Teacher>
               <HostLibraryPage />
-            </RequireTeacher>
+            </Teacher>
+          }
+        />
+        <Route
+          path="host/quiz/:id/start"
+          element={
+            <Teacher>
+              <GameSetupPage />
+            </Teacher>
           }
         />
         <Route
           path="styleguide"
           element={
-            <RequireTeacher>
+            <Teacher>
               <StyleguidePage />
-            </RequireTeacher>
+            </Teacher>
           }
         />
         <Route path="*" element={<NotFoundPage />} />

@@ -1,19 +1,178 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import page from '../app/Page.module.css'
-import { Card, Sticker } from '../ui'
-import { useAuth } from '../app/auth/AuthContext'
+import { toQuizFile } from '../core/quizSchema'
+import { deleteQuiz, getQuiz, listQuizzes, type QuizSummary } from '../lib/quizzes'
+import { Button, Card, Input } from '../ui'
+import { downloadFile, slugify } from './library/download'
+import { filterQuizzes } from './library/filterQuizzes'
+import { ImportCard } from './library/ImportCard'
+import styles from './library/Library.module.css'
 
-/** Quiz-Bibliothek – folgt in Etappe 2. */
+const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' })
+
+/** Quiz-Bibliothek der Lehrkraft (#/host). */
 export function HostLibraryPage() {
-  const { session } = useAuth()
+  const navigate = useNavigate()
+  const [quizzes, setQuizzes] = useState<QuizSummary[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    try {
+      setQuizzes(await listQuizzes())
+      setError(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Die Quizze konnten nicht geladen werden.')
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    listQuizzes().then(
+      (list) => active && setQuizzes(list),
+      (e: unknown) =>
+        active &&
+        setError(e instanceof Error ? e.message : 'Die Quizze konnten nicht geladen werden.'),
+    )
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function onExport(id: string) {
+    setBusyId(id)
+    try {
+      const quiz = await getQuiz(id)
+      const file = toQuizFile(quiz)
+      downloadFile(`${slugify(quiz.title)}.quizel.json`, JSON.stringify(file, null, 2))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Export fehlgeschlagen.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function onDelete(q: QuizSummary) {
+    if (!window.confirm(`„${q.title}“ wirklich löschen? Das lässt sich nicht rückgängig machen.`)) {
+      return
+    }
+    setBusyId(q.id)
+    try {
+      await deleteQuiz(q.id)
+      setNotice(`„${q.title}“ wurde gelöscht.`)
+      await load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Löschen fehlgeschlagen.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const visible = quizzes ? filterQuizzes(quizzes, query) : []
+
   return (
-    <div className={page.narrow}>
-      <Card pop className={page.stack}>
-        <Sticker tone="green">angemeldet</Sticker>
-        <h2>Quiz-Bibliothek</h2>
-        <p className={page.muted}>
-          Angemeldet als {session?.user.email}. Die Bibliothek folgt in Etappe 2.
-        </p>
-      </Card>
+    <div className={page.wide}>
+      <div className={styles.toolbar}>
+        <h1>Quiz-Bibliothek</h1>
+        <div className={styles.search}>
+          <Input
+            label="Suchen"
+            type="search"
+            placeholder="Titel oder Tag, z. B. EF"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {error && (
+        <div role="alert" className={styles.errors}>
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div role="status" className={styles.status}>
+          {notice}
+        </div>
+      )}
+
+      {quizzes === null && !error && <p className={page.muted}>Lade Quizze …</p>}
+      {quizzes?.length === 0 && (
+        <p className={page.muted}>Noch keine Quizze. Importiere unten eine JSON-Datei.</p>
+      )}
+      {quizzes && quizzes.length > 0 && visible.length === 0 && (
+        <p className={page.muted}>Kein Quiz passt zu „{query}“.</p>
+      )}
+
+      <ul className={styles.list}>
+        {visible.map((q) => (
+          <li key={q.id}>
+            <Card className={styles.quiz}>
+              <h3>{q.title}</h3>
+              {q.description && <p className={styles.meta}>{q.description}</p>}
+              <p className={styles.meta}>
+                {q.questionCount} {q.questionCount === 1 ? 'Frage' : 'Fragen'} · geändert am{' '}
+                {dateFormat.format(new Date(q.updatedAt))}
+              </p>
+              {q.tags.length > 0 && (
+                <div className={styles.tags}>
+                  {q.tags.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className={styles.tag}
+                      title={`Nach „${t}“ suchen`}
+                      onClick={() => setQuery(t)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className={styles.actions}>
+                <Button
+                  tone="green"
+                  disabled={q.questionCount === 0}
+                  onClick={() => navigate(`/host/quiz/${q.id}/start`)}
+                >
+                  Spiel starten
+                </Button>
+                <Button
+                  tone="paper"
+                  size="sm"
+                  disabled={busyId === q.id}
+                  onClick={() => void onExport(q.id)}
+                >
+                  Exportieren
+                </Button>
+                <Button
+                  tone="red-soft"
+                  size="sm"
+                  disabled={busyId === q.id}
+                  onClick={() => void onDelete(q)}
+                >
+                  Löschen
+                </Button>
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ul>
+
+      <ImportCard
+        onImported={() => {
+          setNotice('Das Quiz wurde importiert.')
+          setQuery('')
+          void load()
+        }}
+      />
+      <p className={page.muted}>
+        Ein Beispiel-Quiz liegt im Repository unter <code>quizzes/examples/</code>. Zur{' '}
+        <Link to="/styleguide">Style-Guide-Seite</Link>.
+      </p>
     </div>
   )
 }
