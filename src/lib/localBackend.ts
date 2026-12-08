@@ -4,6 +4,7 @@
  */
 import {
   BackendError,
+  cleanNickname,
   type AnswerResult,
   type AnswerRow,
   type GameRow,
@@ -92,6 +93,25 @@ export class LocalGameServer {
       const g = this.requireGame(gameId)
       g.settings = settings
       this.emitGame(g)
+    },
+
+    kickPlayer: async (gameId, playerId) => {
+      const p = this.players.get(playerId)
+      if (!p || p.gameId !== gameId) throw new BackendError('forbidden')
+      this.kick(playerId)
+    },
+
+    renamePlayer: async (gameId, playerId, nickname) => {
+      const p = this.players.get(playerId)
+      if (!p || p.gameId !== gameId) throw new BackendError('forbidden')
+      const name = cleanNickname(nickname)
+      if (!name) throw new BackendError('nickname_invalid')
+      const taken = [...this.players.values()].some(
+        (o) => o.gameId === gameId && o.id !== playerId && o.nickname === name,
+      )
+      if (taken) throw new BackendError('nickname_taken')
+      p.nickname = name
+      this.emit(this.playerListeners, gameId)
     },
 
     listPlayers: async (gameId) =>
@@ -225,7 +245,8 @@ export class LocalGameServer {
 
       getGame: async (gameId) => {
         const p = myPlayer(gameId)
-        if (!p || p.kicked) throw new BackendError('not_in_game')
+        if (!p) throw new BackendError('not_in_game')
+        if (p.kicked) throw new BackendError('kicked')
         return this.copy(this.requireGame(gameId))
       },
 

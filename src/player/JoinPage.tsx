@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import page from '../app/Page.module.css'
-import type { LobbyInfo, PlayerBackend } from '../core/backend'
+import { NICKNAME_MAX, NICKNAME_MIN, type LobbyInfo, type PlayerBackend } from '../core/backend'
+import { generateNickname } from '../core/names'
 import { createPlayerBackend } from '../lib/gameBackend'
 import { isSupabaseConfigured } from '../lib/supabase'
 import { Button, Card, Input, Sticker } from '../ui'
 
-const NAME_MIN = 2
-const NAME_MAX = 20
+const NAME_MIN = NICKNAME_MIN
+const NAME_MAX = NICKNAME_MAX
 
 /** Ziel des QR-Codes (#/join/:pin): Spiel suchen und beitreten. */
 export function JoinPage() {
@@ -114,19 +115,32 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
         ) : (
           <form onSubmit={join} noValidate className={page.stack}>
             {info.nicknameMode === 'free' ? (
-              <Input
-                label="Dein Spitzname"
-                hint="Kein echter Name nötig – 2 bis 20 Zeichen."
-                autoComplete="off"
-                autoCapitalize="words"
-                maxLength={NAME_MAX}
-                value={nickname}
-                error={error}
-                onChange={(e) => {
-                  setNickname(e.target.value)
-                  setError(undefined)
-                }}
-              />
+              <>
+                <Input
+                  label="Dein Spitzname"
+                  hint="Kein echter Name nötig – 2 bis 20 Zeichen."
+                  autoComplete="off"
+                  autoCapitalize="words"
+                  maxLength={NAME_MAX}
+                  value={nickname}
+                  error={error}
+                  onChange={(e) => {
+                    setNickname(e.target.value)
+                    setError(undefined)
+                  }}
+                />
+                <Button
+                  tone="paper"
+                  size="sm"
+                  className={page.start}
+                  onClick={() => {
+                    setNickname(generateNickname(() => false).nickname)
+                    setError(undefined)
+                  }}
+                >
+                  Zufallsname vorschlagen
+                </Button>
+              </>
             ) : (
               <>
                 <p>Du bekommst einen Zufallsnamen, z. B. „Schlauer Igel“.</p>

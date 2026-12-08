@@ -7,6 +7,7 @@ import { Button, Card, Input } from '../ui'
 import { downloadFile, slugify } from './library/download'
 import { filterQuizzes } from './library/filterQuizzes'
 import { ImportCard } from './library/ImportCard'
+import { RunningGames } from './library/RunningGames'
 import styles from './library/Library.module.css'
 
 const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' })
@@ -87,6 +88,8 @@ export function HostLibraryPage() {
           />
         </div>
       </div>
+
+      <RunningGames />
 
       {error && (
         <div role="alert" className={styles.errors}>

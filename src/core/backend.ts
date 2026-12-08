@@ -103,6 +103,10 @@ export interface HostBackend {
   createGame(quizId: string, settings: PartialSettings): Promise<{ gameId: string; pin: string }>
   getGame(gameId: string): Promise<GameRow>
   updateSettings(gameId: string, settings: PartialSettings): Promise<void>
+  /** Spieler entfernen (kann nicht wieder beitreten) */
+  kickPlayer(gameId: string, playerId: string): Promise<void>
+  /** Spieler umbenennen (2–20 Zeichen, eindeutig im Spiel) */
+  renamePlayer(gameId: string, playerId: string, nickname: string): Promise<void>
   listPlayers(gameId: string): Promise<PlayerRow[]>
   listAnswers(gameId: string, index: number, round: number): Promise<AnswerRow[]>
   startPhase(gameId: string, change: PhaseChange): Promise<GameRow>
@@ -131,6 +135,15 @@ export interface PlayerBackend {
 }
 
 /** Fehler mit Schlüssel aus den RPCs (z. B. 'nickname_taken') */
+export const NICKNAME_MIN = 2
+export const NICKNAME_MAX = 20
+
+/** Spitzname bereinigen (Leerzeichen zusammenfassen) und prüfen; null = ungültig */
+export function cleanNickname(name: string): string | null {
+  const clean = name.replace(/\s+/g, ' ').trim()
+  return clean.length >= NICKNAME_MIN && clean.length <= NICKNAME_MAX ? clean : null
+}
+
 export class BackendError extends Error {
   readonly code: string
   constructor(code: string, message?: string) {

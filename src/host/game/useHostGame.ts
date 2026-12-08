@@ -31,6 +31,8 @@ export type HostGameState = {
   advance(): void
   skip(): void
   updateSettings(settings: PartialSettings): Promise<void>
+  kickPlayer(playerId: string): Promise<void>
+  renamePlayer(playerId: string, nickname: string): Promise<void>
 }
 
 /**
@@ -49,9 +51,9 @@ export function useHostGame({
   const [players, setPlayers] = useState<PlayerRow[]>([])
   // Anzahl gehört zu einer Phase (Frage:Runde) – sonst gilt der Zähler der vorigen Frage
   // kurz weiter und die neue Frage würde sofort als „alle haben geantwortet“ geschlossen
-  const [answerTally, setAnswerTally] = useState<{ key: string; count: number }>({
+  const [answerTally, setAnswerTally] = useState<{ key: string; playerIds: string[] }>({
     key: '',
-    count: 0,
+    playerIds: [],
   })
   const [error, setError] = useState<string | null>(null)
   /** Fehler beim Nachladen von Spielern/Antworten (z. B. fehlende Rechte) */
@@ -80,13 +82,13 @@ export function useHostGame({
 
   const refreshAnswers = useCallback(async () => {
     const g = gameRef.current
-    if (!g || g.currentIndex < 0) return setAnswerTally({ key: '', count: 0 })
+    if (!g || g.currentIndex < 0) return setAnswerTally({ key: '', playerIds: [] })
     const key = `${g.currentIndex}:${g.round}`
     try {
       const answers = await backend.listAnswers(gameId, g.currentIndex, g.round)
       // nur übernehmen, wenn die Phase inzwischen nicht gewechselt hat
       if (gameRef.current && `${gameRef.current.currentIndex}:${gameRef.current.round}` === key) {
-        setAnswerTally({ key, count: answers.length })
+        setAnswerTally({ key, playerIds: answers.map((a) => a.playerId) })
       }
     } catch (e) {
       setSyncError(`Antworten: ${e instanceof Error ? e.message : String(e)}`)
@@ -134,7 +136,12 @@ export function useHostGame({
 
   // Neue Frage/Runde → Zähler neu einlesen
   const phaseKey = game ? `${game.currentIndex}:${game.round}` : ''
-  const answerCount = answerTally.key === phaseKey ? answerTally.count : 0
+  // nur Antworten aktiver (nicht entfernter) Spieler zählen
+  const activeIds = new Set(players.filter((p) => !p.kicked).map((p) => p.id))
+  const answerCount =
+    answerTally.key === phaseKey
+      ? answerTally.playerIds.filter((id) => activeIds.has(id)).length
+      : 0
   useEffect(() => {
     void refreshAnswers()
   }, [phaseKey, refreshAnswers])
@@ -193,7 +200,25 @@ export function useHostGame({
     [backend, gameId, acceptGame],
   )
 
+  const kickPlayer = useCallback(
+    async (playerId: string) => {
+      await backend.kickPlayer(gameId, playerId)
+      await refreshPlayers()
+    },
+    [backend, gameId, refreshPlayers],
+  )
+
+  const renamePlayer = useCallback(
+    async (playerId: string, nickname: string) => {
+      await backend.renamePlayer(gameId, playerId, nickname)
+      await refreshPlayers()
+    },
+    [backend, gameId, refreshPlayers],
+  )
+
   return {
+    kickPlayer,
+    renamePlayer,
     game,
     questions,
     players,

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { PlayerBackend } from '../../core/backend'
 import { resolveSettings } from '../../core/settings'
 import { createPlayerBackend } from '../../lib/gameBackend'
-import { measureClockOffset } from '../../lib/serverTime'
+import { useClockOffset } from '../../lib/useClockOffset'
 import { Card } from '../../ui'
 import {
   AnsweredWait,
@@ -21,13 +21,7 @@ import { usePlayerGame } from './usePlayerGame'
 export function PlayPage() {
   const { gameId = '' } = useParams()
   const backend = useMemo(() => createPlayerBackend(), [])
-  const [offsetMs, setOffset] = useState(0)
-  useEffect(() => {
-    measureClockOffset().then(
-      (m) => setOffset(m.offsetMs),
-      () => undefined,
-    )
-  }, [])
+  const offsetMs = useClockOffset()
   return <PlayGame backend={backend} gameId={gameId} offsetMs={offsetMs} />
 }
 

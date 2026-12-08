@@ -84,6 +84,13 @@ export async function ensureAnonymousSession(): Promise<Session> {
   const { data } = await client.auth.getSession()
   if (data.session) return data.session
   const { data: signedIn, error } = await client.auth.signInAnonymously()
+  if (error?.code === 'over_request_rate_limit' || error?.status === 429) {
+    // Supabase begrenzt anonyme Anmeldungen je IP – im Schul-WLAN teilen sich alle eine IP
+    throw new AuthFailure(
+      'Gerade melden sich zu viele Geräte an. Bitte in einer Minute noch einmal versuchen. ' +
+        '(Für die Lehrkraft: Grenze in Supabase unter Authentication → Rate Limits erhöhen.)',
+    )
+  }
   if (error) fail(error)
   if (!signedIn.session) throw new AuthFailure('Anmeldung fehlgeschlagen.')
   return signedIn.session

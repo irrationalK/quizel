@@ -51,6 +51,9 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
 4. **Migrationen einspielen**: alle Dateien aus `supabase/migrations/` in Reihenfolge der Dateinamen,
    die noch nicht eingespielt sind (SQL-Editor oder `supabase db push`). Bestehende Migrationen
    werden nie geändert, nur neue ergänzt.
+5. **Authentication → Rate Limits**: „Rate limit for anonymous users“ (Standard 30 pro Stunde
+   und IP-Adresse) auf z. B. **300** erhöhen. Im Schul-WLAN teilen sich meist alle Handys eine
+   IP-Adresse – sonst scheitert der Beitritt ab dem 31. Gerät (auch beim Simulationsskript).
 
 ### Tests
 

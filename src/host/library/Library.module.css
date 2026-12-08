@@ -101,3 +101,32 @@
   border-radius: var(--radius-sm);
   background: var(--green-soft);
 }
+
+.running {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+}
+
+.running li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.running li > span:first-child {
+  display: grid;
+  gap: var(--s1);
+}
+
+.running .actions {
+  margin-top: 0;
+}
