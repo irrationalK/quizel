@@ -9,6 +9,9 @@ import { getLogicFor } from '../../questions/logicRegistry'
 /** Nach Ablauf noch so lange auf Antworten warten (submit_answer erlaubt +1 s Toleranz). */
 export const CLOSE_GRACE_MS = 1000
 
+/** Nachladen als Rückfall zu Realtime (Lobby und laufende Frage) */
+export const POLL_MS = 4000
+
 type Options = {
   backend: HostBackend
   gameId: string
@@ -46,6 +49,8 @@ export function useHostGame({
   const [players, setPlayers] = useState<PlayerRow[]>([])
   const [answerCount, setAnswerCount] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  /** Fehler beim Nachladen von Spielern/Antworten (z. B. fehlende Rechte) */
+  const [syncError, setSyncError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const gameRef = useRef<GameRow | null>(null)
@@ -62,8 +67,9 @@ export function useHostGame({
   const refreshPlayers = useCallback(async () => {
     try {
       setPlayers(await backend.listPlayers(gameId))
-    } catch {
-      /* nächster Versuch beim nächsten Ereignis */
+      setSyncError(null)
+    } catch (e) {
+      setSyncError(`Spielerliste: ${e instanceof Error ? e.message : String(e)}`)
     }
   }, [backend, gameId])
 
@@ -73,8 +79,8 @@ export function useHostGame({
     try {
       const answers = await backend.listAnswers(gameId, g.currentIndex, g.round)
       setAnswerCount(answers.length)
-    } catch {
-      /* siehe oben */
+    } catch (e) {
+      setSyncError(`Antworten: ${e instanceof Error ? e.message : String(e)}`)
     }
   }, [backend, gameId])
 
@@ -105,6 +111,17 @@ export function useHostGame({
       unsubs.forEach((u) => u())
     }
   }, [backend, gameId, loadQuestions, acceptGame, refreshPlayers, refreshAnswers])
+
+  // Rückfall, falls Realtime-Ereignisse ausbleiben (z. B. Schul-WLAN): regelmäßig nachladen
+  const polling = game?.status === 'lobby' || game?.status === 'question'
+  useEffect(() => {
+    if (!polling) return
+    const t = setInterval(() => {
+      void refreshPlayers()
+      void refreshAnswers()
+    }, POLL_MS)
+    return () => clearInterval(t)
+  }, [polling, refreshPlayers, refreshAnswers])
 
   // Neue Frage/Runde → Zähler neu einlesen
   const phaseKey = game ? `${game.currentIndex}:${game.round}` : ''
@@ -171,7 +188,7 @@ export function useHostGame({
     questions,
     players,
     answerCount,
-    error,
+    error: error ?? syncError,
     busy,
     advance: () => void run(advance),
     skip: () => void run(skip),
