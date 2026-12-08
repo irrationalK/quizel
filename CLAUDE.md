@@ -1,0 +1,800 @@
+# CLAUDE.md – Quizel: Live-Quiz für den Matheunterricht
+
+> Arbeitstitel: **Quizel** (Seitentitel, Logo-Schriftzug und Paketname `quizel`). Ein endgültiger Name kann später folgen.
+> Diese Datei ist die verbindliche Spezifikation. Lies sie zu Beginn jeder Sitzung.
+> Halte den Abschnitt **„Projektstatus“** am Ende immer aktuell.
+
+---
+
+## 1. Ziel des Projekts
+
+Ein eigenes Live-Quiz-System für den Unterricht, im Ablauf vergleichbar mit bekannten Quiz-Apps:
+Die Lehrkraft startet ein Quiz am Beamer, die Schülerinnen und Schüler (SuS) treten per QR-Code
+mit dem Smartphone bei und beantworten die Fragen live.
+
+Besonderheiten gegenüber bestehenden Tools:
+
+- **Mathe-taugliche Aufgabentypen** (Formeln, Funktionsgraphen, Punkte anpinnen, Zahleneingabe mit Brüchen, Zuordnen von Term ↔ Graph …).
+- **Einzel- und Teammodus**, Teams wahlweise frei wählbar, zufällig, nach vorbereiteter Liste oder von Hand zugeteilt.
+- **Diagnose statt nur Punkte**: Falsche Antwortoptionen können typische Fehler abbilden und eine Rückmeldung tragen; Auswertung nach Themen (Tags).
+- **Datensparsam** (keine Schüler-Accounts, nur Spitznamen/Kürzel, EU-Server, automatische Löschung).
+- **Wiederverwendbar** für den gesamten Unterricht, nicht nur für eine Stunde.
+
+**Wichtig:** Name, Logo, Farbschema, Sounds und Gestaltung bekannter Quiz-Produkte werden **nicht** kopiert. Das Tool bekommt eine eigene Gestaltung.
+
+---
+
+## 2. Technik-Stack (festgelegt)
+
+| Bereich | Technik |
+|---|---|
+| Frontend | Vite + React + TypeScript |
+| Routing | React Router mit **HashRouter** (wegen GitHub Pages) |
+| Styling | **CSS Modules** + globale Design-Tokens als CSS-Variablen (`src/styles/tokens.css`), siehe Abschnitt 5.3 |
+| Schriften | Lokal eingebunden über `@fontsource` (**kein** Laden von Google-Servern – Datenschutz) |
+| Backend | **Supabase** (Region **Frankfurt / eu-central-1**): Postgres, Realtime, Auth, Storage |
+| Hosting | GitHub Pages, Deployment per GitHub Actions |
+| Validierung | `zod` (Quiz-Format, Editor, Import) |
+| Formeln | `katex` (Inline `$…$`, Block `$$…$$`) |
+| Graphen | `jsxgraph` (Funktionsgraphen, Punkte, Schieberegler, Anpinnen) |
+| Term-Auswertung | `mathjs` (Terme sicher auswerten, **niemals `eval`**) |
+| Drag & Drop | `@dnd-kit` (touchfähig) |
+| QR-Code | `qrcode` (wird im Browser erzeugt, kein externer Dienst) |
+| Tests | `vitest` (Unit), `playwright` (E2E), eigenes Simulationsskript (Last) |
+
+Neue Abhängigkeiten nur nach Rückfrage.
+
+---
+
+## 3. Architektur
+
+### 3.1 Grundprinzip: Host-autoritativ
+
+- Der **Host** ist der Lehrer-Rechner, der am Beamer hängt (Lehrer- und Beamer-Ansicht sind derselbe Browser-Tab).
+- Nur der Host kennt die **Lösungen** (Quizze sind nur für die Besitzerin/den Besitzer lesbar).
+- Der Host schreibt den **öffentlichen Teil** der aktuellen Frage (ohne Lösung) in die Spiel-Zeile `games.public_question`.
+- SuS-Geräte lesen nur `games` (Spielzustand) und ihre eigenen Zeilen.
+- SuS senden Antworten **nur über die RPC-Funktion `submit_answer`** (prüft Zeitfenster, Runde, Spieler).
+- Beim Auflösen holt der Host alle Antworten, **prüft sie mit den Prüf-Modulen** (siehe Aufgabentypen), berechnet Punkte und schreibt die Ergebnisse über die RPC `apply_results` zurück.
+- So kann niemand über die Browser-Konsole Lösungen lesen oder Punkte manipulieren.
+
+### 3.2 Echtzeit
+
+- SuS und Host abonnieren per Supabase Realtime (`postgres_changes`) die Zeile ihres Spiels in `games`.
+- Der Host abonniert zusätzlich neue Zeilen in `answers` und `players` seines Spiels (Live-Zähler „x von y haben geantwortet“, Lobby).
+- Bei (Wieder-)Verbindung liest jeder Client den **aktuellen Zustand per Abfrage** neu ein – der Zustand liegt immer in der Datenbank, nie nur im Client.
+
+### 3.2a Spiellogik unabhängig von Supabase
+
+- Ablauf, Punkteberechnung und Prüfung liegen als **reine Funktionen** in `src/core/` (`gameState.ts` als Reducer, `scoring.ts`, Prüf-Module der Aufgabentypen).
+- Supabase ist nur die Transportschicht (`src/lib/gameBackend.ts`). Eine zweite Implementierung `localBackend.ts` hält alles im Speicher.
+- Dadurch funktioniert der **Testmodus** (Abschnitt 7.5) ohne Datenbank, und die Logik ist gut testbar.
+
+### 3.3 Zeit
+
+- Alle Zeitpunkte kommen von der Datenbank (`now()`), nie von den Geräten.
+- `games.phase_started_at` und `games.phase_ends_at` setzt die RPC `start_phase`.
+- Clients bestimmen ihre Uhrabweichung einmalig über die RPC `server_now()` und zeigen den Countdown damit korrigiert an.
+- `submit_answer` akzeptiert Antworten bis `phase_ends_at + 1 Sekunde` (Toleranz für Netzlatenz) und speichert `response_ms` (serverseitig berechnet).
+
+### 3.4 Anmeldung
+
+- **Lehrkraft:** Supabase Auth mit **E-Mail + Passwort** (inkl. „Passwort vergessen“ per E-Mail). Neue Registrierungen in Supabase deaktivieren, Konten nur manuell anlegen.
+- **SuS:** Supabase **Anonymous Sign-In**. Die Sitzung liegt im Browser-Speicher, dadurch funktioniert der Wiedereinstieg nach Neuladen / gesperrtem Bildschirm automatisch.
+
+---
+
+## 4. Datenmodell (Supabase / Postgres)
+
+Alle Änderungen am Schema **nur über neue Migrationsdateien** in `supabase/migrations/`. Bestehende Migrationen nie verändern.
+
+```sql
+-- Quizze (gehören der Lehrkraft)
+quizzes (
+  id uuid pk default gen_random_uuid(),
+  owner_id uuid not null references auth.users,
+  title text not null,
+  description text,
+  tags text[] default '{}',           -- z. B. {'EF','ganzrationale Funktionen'}
+  settings jsonb not null default '{}', -- Standard-Spieleinstellungen (siehe 6.3)
+  questions jsonb not null default '[]',-- Array von Fragen (Format siehe Abschnitt 7)
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+)
+
+-- Vorbereitete Team-Listen (z. B. pro Kurs wiederverwendbar)
+team_presets (
+  id uuid pk, owner_id uuid not null,
+  name text not null,                  -- z. B. 'EF Mathe – Häuser'
+  teams jsonb not null                 -- [{ "name": "...", "color": "#...", "icon": "...", "members": ["AB","CD"] }]
+)                                      -- members = Kürzel, KEINE Klarnamen
+
+-- Spiele (eine Durchführung eines Quiz)
+games (
+  id uuid pk, owner_id uuid not null,
+  quiz_id uuid references quizzes on delete set null,
+  quiz_title text not null,            -- Kopie, falls das Quiz später gelöscht wird
+  pin text not null,                   -- 6 Ziffern, eindeutig unter aktiven Spielen
+  mode text not null check (mode in ('single','team')),
+  settings jsonb not null,             -- Einstellungen dieses Spiels (siehe 6.3)
+  status text not null check (status in ('lobby','question','closed','reveal','leaderboard','finished')),
+  current_index int default -1,
+  round int default 1,                 -- 2 = Neuabstimmung (Peer Instruction)
+  question_count int not null,
+  public_question jsonb,               -- aktuelle Frage OHNE Lösung
+  reveal jsonb,                        -- Lösung + Statistik, erst ab Status 'reveal'
+  distribution jsonb,                  -- Antwortverteilung ohne Lösung (für 'closed')
+  leaderboard jsonb,                   -- Top-Liste Spieler bzw. Teams
+  phase_started_at timestamptz,
+  phase_ends_at timestamptz,
+  created_at timestamptz default now(),
+  expires_at timestamptz default now() + interval '14 days'
+)
+
+teams (
+  id uuid pk, game_id uuid references games on delete cascade,
+  name text, color text, icon text, sort int,
+  score numeric default 0
+)
+
+roster (                               -- nur bei Team-Zuteilung 'roster'
+  game_id uuid references games on delete cascade,
+  code text,                           -- Kürzel
+  team_id uuid references teams on delete cascade,
+  primary key (game_id, code)
+)
+
+players (
+  id uuid pk, game_id uuid references games on delete cascade,
+  user_id uuid not null,               -- anonyme Auth-ID
+  nickname text not null,
+  team_id uuid references teams,
+  score numeric default 0,
+  kicked boolean default false,
+  joined_at timestamptz default now(),
+  last_seen timestamptz default now(),
+  unique (game_id, user_id),
+  unique (game_id, nickname)
+)
+
+answers (
+  id uuid pk, game_id uuid references games on delete cascade,
+  player_id uuid references players on delete cascade,
+  question_index int not null,
+  round int not null default 1,
+  payload jsonb not null,              -- Antwort, Format je Aufgabentyp
+  confidence int,                      -- 1–3, falls Sicherheitsabfrage aktiv
+  response_ms int,                     -- serverseitig berechnet
+  created_at timestamptz default now(),
+  -- vom Host beim Auflösen gesetzt:
+  correctness numeric,                 -- 0..1 (Teilpunkte möglich)
+  points numeric,
+  feedback text,                       -- z. B. Rückmeldung zur gewählten falschen Option
+  unique (game_id, player_id, question_index, round)
+)
+```
+
+### 4.1 Row Level Security (RLS) – auf allen Tabellen aktiv
+
+| Tabelle | Lehrkraft (Besitzer) | SuS (anonym) |
+|---|---|---|
+| quizzes, team_presets | alles | nichts |
+| games | alles (eigene) | lesen, wenn eigener Spieler im Spiel und nicht gekickt |
+| teams | alles | lesen im eigenen Spiel |
+| roster | alles | nichts (Kürzel-Liste nur über `lookup_game`) |
+| players | alles im eigenen Spiel | eigene Zeile lesen |
+| answers | alles im eigenen Spiel | eigene Zeilen lesen; Schreiben **nur über RPC** |
+
+### 4.2 RPC-Funktionen (`security definer`, Eingaben streng prüfen)
+
+| Funktion | Aufrufer | Zweck |
+|---|---|---|
+| `server_now()` | alle | Serverzeit für Countdown-Korrektur |
+| `lookup_game(pin)` | alle | Lobby-Infos: Modus, Team-Zuteilungsart, Teamnamen, ggf. Kürzel-Liste, Spitznamen-Modus. Nur bei Status ≠ 'finished'. |
+| `join_game(pin, nickname, code?, team_id?)` | SuS | Spieler anlegen bzw. bestehenden Spieler (gleiche `user_id`) zurückgeben; Team je nach Zuteilungsart setzen; Namen prüfen (Länge, Sperrliste, Eindeutigkeit). |
+| `submit_answer(game_id, question_index, round, payload, confidence?)` | SuS | Nur wenn Status 'question', Index/Runde aktuell, Zeit nicht abgelaufen, Spieler nicht gekickt. Einmal pro Runde. |
+| `start_phase(game_id, status, index, round, duration_s?)` | Host | Status wechseln, Zeitstempel serverseitig setzen |
+| `apply_results(game_id, results jsonb)` | Host | Ergebnisse (correctness, points, feedback) in `answers` schreiben, Punkte von Spielern/Teams aktualisieren – in einer Transaktion |
+| `create_game(quiz_id, mode, settings, team_setup)` | Host | Spiel mit eindeutiger PIN, Teams und ggf. Roster anlegen |
+
+### 4.3 Aufräumen
+
+- Spiele haben `expires_at` (Standard 14 Tage). Ein `pg_cron`-Job löscht abgelaufene Spiele täglich (alle abhängigen Daten per `on delete cascade`).
+- Die Lehrkraft kann ein Spiel jederzeit manuell löschen (nach optionalem CSV-Export).
+
+---
+
+## 5. Ansichten und Routen
+
+| Route | Ansicht |
+|---|---|
+| `#/` | Startseite für SuS: PIN eingeben |
+| `#/join/:pin` | Ziel des QR-Codes: Beitritt (Spitzname bzw. Kürzel/Team wählen) |
+| `#/play/:gameId` | SuS-Spielansicht |
+| `#/login` | Login Lehrkraft |
+| `#/host` | Quiz-Bibliothek (Liste, Suche nach Tags, Import, Neues Quiz) |
+| `#/host/quiz/:id` | Quiz-Editor mit Live-Vorschau |
+| `#/host/quiz/:id/start` | Spiel einrichten: Modus, Einstellungen, Teams |
+| `#/host/game/:id` | Host-/Beamer-Ansicht während des Spiels |
+| `#/host/game/:id/results` | Auswertung nach dem Spiel |
+| `#/host/teams` | Team-Listen verwalten |
+| `#/host/games` | Vergangene Spiele (Auswertung, Export, Löschen) |
+
+### 5.1 Beamer-/Host-Ansicht (16:9, aus 8 m Entfernung lesbar)
+
+- **Lobby:** großer QR-Code, PIN, Beitritts-URL, Liste/Kacheln der beigetretenen SuS (nach Team gruppiert), Drag & Drop zum Umsortieren, Spieler entfernen/umbenennen, Button „Start“.
+- **Frage:** Aufgabentext (KaTeX), ggf. Graph/Bild, Countdown, Zähler „x / y geantwortet“, Buttons „Zeit beenden“, „Überspringen“.
+- **Geschlossen (`closed`):** Antwortverteilung **ohne** Markierung der Lösung. Buttons „Auflösen“ und (falls erlaubt) „Neu abstimmen“.
+- **Auflösung:** richtige Antwort, Verteilung (bei Neuabstimmung: Runde 1 vs. Runde 2), Erklärung.
+- **Rangliste:** Top 5 Spieler bzw. alle Teams. Kann pro Spiel ausgeschaltet werden.
+- **Ende:** Podium (Top 3 bzw. Teams).
+- Tastaturkürzel: `Leertaste` = weiter, `R` = neu abstimmen, `F` = Vollbild.
+
+### 5.2 SuS-Ansicht (Smartphone, Hochformat, mobile first)
+
+- Beitreten → Warten in der Lobby („Du bist in Team …“).
+- Frage: Aufgabentext wird **auch auf dem Handy** angezeigt (Einstellung: „nur am Beamer“ möglich), Antwortbereich, große Touch-Flächen (mind. 48 px), möglichst kein Scrollen.
+- Nach Abgabe: „Antwort gespeichert – warte auf die anderen“.
+- Auflösung: richtig/teilweise/falsch, Punkte, ggf. Rückmeldung zur gewählten Option.
+- Rangliste: eigene Platzierung bzw. Team-Platzierung.
+- Ende: persönliche Zusammenfassung, **nach Tags gruppiert** (z. B. „Symmetrie: 2/3 richtig“).
+- Bei Verbindungsabbruch: dezenter Hinweis „Verbindung wird wiederhergestellt …“, danach automatisch weiter.
+
+### 5.3 Designsystem: „Soft Brutalism“
+
+**Leitidee:** Klare, sichtbare Umrandungen, markante Boxen, harte Versatzschatten, reduzierte Palette aus **matten Pastelltönen**. Modern und leicht technisch, aber freundlich („soft“ durch abgerundete Ecken, weiches Schwarz und Pastell statt Neon). Hintergrund mit dezentem **Punkteraster** – erinnert an Kästchenpapier.
+
+**Design-Tokens** (`src/styles/tokens.css`, alle Komponenten nutzen ausschließlich diese Variablen):
+
+```css
+:root {
+  /* Grundfarben – pastell, matt */
+  --yellow: #F5D77A;  --yellow-soft: #FBEDBF;
+  --red:    #EE9A8F;  --red-soft:    #F9D3CD;
+  --blue:   #93C3E6;  --blue-soft:   #D3E7F5;
+  --green:  #A3D69C;  --green-soft:  #D6EFD2;
+
+  /* Neutrale */
+  --ink:   #1F1F1F;   /* Linien und Text – weiches Schwarz */
+  --paper: #FFFBF3;   /* Seitenhintergrund – warmes Off-White */
+  --sand:  #F1ECE1;   /* ruhige Flächen, deaktiviert */
+  --muted: #6B665E;   /* Sekundärtext */
+
+  /* Bedeutung */
+  --correct: var(--green);
+  --wrong:   var(--red);
+  --focus:   var(--blue);
+
+  /* Linien, Ecken, Schatten */
+  --line: 2.5px solid var(--ink);
+  --line-strong: 3px solid var(--ink);       /* Beamer */
+  --radius: 12px;  --radius-sm: 8px;  --radius-pill: 999px;
+  --shadow: 4px 4px 0 var(--ink);            /* harter Versatz, keine Unschärfe */
+  --shadow-lg: 6px 6px 0 var(--ink);
+  --shadow-pressed: 1px 1px 0 var(--ink);
+
+  /* Abstände (4er-Raster) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+
+  /* Schrift */
+  --font-sans: 'Lexend', system-ui, sans-serif;      /* auf Lesbarkeit optimiert */
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace; /* PIN, Codes */
+}
+```
+
+**Kontrast:** `--ink` auf allen Pastelltönen erfüllt WCAG AA deutlich. Text immer in `--ink`, nie weiß auf Pastell.
+
+**Komponenten-Regeln:**
+
+| Element | Gestaltung |
+|---|---|
+| Karte/Box | Füllung Pastell oder `--paper`, `--line`, `--radius`, `--shadow` |
+| Button | wie Karte; Hover: `translate(-1px,-1px)` + `--shadow-lg`; Gedrückt: `translate(3px,3px)` + `--shadow-pressed` („Eindrück-Effekt“) |
+| Eingabefeld | `--paper`, `--line`, `--radius-sm`; Fokus: Versatzschatten in `--focus` |
+| Sticker/Badge | kleine Box, leicht gedreht (−3° bis 3°), z. B. für „Neu abstimmen“, Team-Namen, Punkte |
+| Hervorhebung | Markierung hinter Wörtern (Pastellstreifen unter der unteren Texthälfte), sparsam |
+| Überschriften | Lexend 700–800, groß, eng gesetzt |
+| Hintergrund | `--paper` mit Punkteraster (`radial-gradient`, 1 px Punkte in `--ink` mit ca. 12 % Deckkraft, Abstand 20 px) |
+| Richtig/Falsch | Farbe **plus** Symbol ✓ / ✗ und Text, nie nur Farbe |
+
+**Antwortoptionen:** immer **Farbe + Form + Buchstabe** (farbenblind-tauglich):
+A = Rot + Dreieck, B = Blau + Raute, C = Gelb + Kreis, D = Grün + Quadrat; bei 5–6 Optionen die `-soft`-Töne mit Stern und Sechseck.
+
+**Beamer:** gleiche Tokens, aber `--line-strong`, Schriftgrößen per `clamp()` an die Bildschirmbreite gekoppelt, aus 8 m lesbar.
+
+**Bewegung:** kurz und federnd (≤ 250 ms), z. B. Karten „ploppen“ auf; `prefers-reduced-motion` respektieren.
+
+**Illustrationen:** eigene Strichzeichnungen im selben Stil (Linie in `--ink`, Pastellfüllung). Keine Grafiken aus fremden Designs übernehmen.
+
+**Weiteres:**
+- Sounds/Musik nur am Beamer, abschaltbar (Standard: aus).
+- Alle Texte der Oberfläche auf **Deutsch**, SuS werden geduzt.
+- Eine **Style-Guide-Seite** `#/styleguide` (nur für die Lehrkraft) zeigt alle Komponenten und Farben – dient als Referenz und zum Testen.
+
+### 5.4 Tier-Piktogramme (Teams und Avatare)
+
+- Eigene SVG-Piktogramme im Ordner `src/ui/animals/`, einheitlicher Stil: **süß und einfach**, frontaler Kopf, Kontur 2,5 px in `--ink` mit runden Enden, Pastellfüllung, Punktaugen, kleine Wangen-Bäckchen. `viewBox="0 0 64 64"`, als React-Komponenten mit Farbe als Prop.
+- Selbst gezeichnet (keine fremden Icon-Sets, keine bekannten Figuren).
+
+| Nr. | Standard-Team | Tier | Farbe |
+|---|---|---|---|
+| 1 | Füchse | Fuchs | `--red` |
+| 2 | Wale | Wal | `--blue` |
+| 3 | Küken | Küken | `--yellow` |
+| 4 | Frösche | Frosch | `--green` |
+| 5 | Igel | Igel | `--red-soft` |
+| 6 | Eulen | Eule | `--blue-soft` |
+| 7 | Pandas | Panda | `--yellow-soft` |
+| 8 | Katzen | Katze | `--green-soft` |
+
+- Höchstens 8 Teams. Namen, Farbe und Tier sind pro Spiel änderbar.
+- **Zufallsnamen** für SuS: freundliches Adjektiv + Tier aus derselben Liste, z. B. „Schlauer Igel“, „Flinke Eule“. Der Avatar ist das passende Tier.
+
+---
+
+## 6. Spielablauf
+
+### 6.1 Zustände
+
+```
+lobby → question → closed → reveal → leaderboard → question (nächste) … → finished
+                     │
+                     └─(Neu abstimmen)→ question (round 2) → closed → reveal …
+```
+
+- `question → closed`: Zeit abgelaufen, alle haben geantwortet oder Host beendet.
+- `closed → reveal`: Host prüft Antworten, schreibt Ergebnisse (`apply_results`), setzt `reveal`.
+- `reveal → leaderboard`: nur wenn Rangliste aktiv, sonst direkt zur nächsten Frage.
+- Aufgabentyp `slide` (Infofolie) hat keinen Antwortteil: nur `question`, dann weiter.
+- Der Host kann nach Neuladen an jeder Stelle weitermachen.
+
+### 6.2 Punkte
+
+- Grundpunkte pro Frage: `points` (Standard 1000).
+- `correctness` ∈ [0, 1] kommt vom Prüf-Modul des Aufgabentyps (Teilpunkte möglich).
+- **Schnelligkeit** (falls aktiv): `punkte = grundpunkte × correctness × (1 − 0,5 × response_ms / zeitlimit_ms)`.
+- **Ohne Schnelligkeit:** `punkte = grundpunkte × correctness`.
+- **Sicherheitsabfrage** (`confidence`):
+  - `off`: keine Abfrage.
+  - `ask`: SuS geben nach der Antwort sicher/unsicher/geraten an (1–3). Nur für die Auswertung, keine Auswirkung auf Punkte.
+  - `stake`: Einsatz 1–3. Richtig: × (Einsatz / 2) → 0,5 / 1 / 1,5. Falsch: − Grundpunkte × (Einsatz − 1) / 4 → 0 / −0,25 / −0,5. Einsatz 1 ist risikofrei.
+- **Neuabstimmung:** `revote_scoring` = `last` (nur Runde 2 zählt, Standard) oder `both` (beide Runden je zur Hälfte).
+- Punkte werden immer **auf ganze Zahlen gerundet**; Gesamtpunkte nie negativ.
+- Ist `scoring` ausgeschaltet (siehe 6.3), werden keine Punkte berechnet oder angezeigt; die Prüfung (`correctness`) läuft trotzdem für Rückmeldung und Auswertung.
+
+### 6.3 Spiel-Einstellungen (`settings`)
+
+```ts
+type GameSettings = {
+  scoring: boolean;              // Punkte an/aus, Standard true
+  anonymity: 'off' | 'beamer' | 'full'; // Standard 'off', siehe 6.5
+  speedPoints: boolean;          // Standard true (im Unterricht oft aus)
+  defaultTimeLimit: number;      // Sekunden, Standard 30
+  showQuestionOnDevice: boolean; // Standard true
+  showLeaderboard: 'every' | 'end' | 'never'; // Standard 'every'
+  allowRevote: boolean;          // Neuabstimmung erlauben, Standard false
+  revoteScoring: 'last' | 'both';
+  confidence: 'off' | 'ask' | 'stake';
+  allowLateJoin: boolean;        // Standard true
+  nicknameMode: 'free' | 'generated' | 'roster'; // 'generated' = Zufallsnamen
+  shuffleOptions: boolean;       // Antwortreihenfolge pro Gerät mischen
+  // nur Teammodus:
+  teamAssignment: 'choose' | 'random' | 'roster' | 'manual';
+  teamScoring: 'avg' | 'sum';    // Standard 'avg' (fair bei ungleich großen Teams)
+};
+```
+
+### 6.4 Teammodus
+
+| Zuteilung | Verhalten |
+|---|---|
+| `choose` | SuS wählen beim Beitreten ein Team. |
+| `random` | Automatisch dem aktuell kleinsten Team zugeordnet. |
+| `roster` | Lehrkraft wählt eine `team_preset`-Liste. SuS wählen beim Beitreten ihr Kürzel aus einer Liste und landen automatisch im richtigen Team. Bereits vergebene Kürzel sind ausgegraut. Spitzname = Kürzel. |
+| `manual` | SuS treten ohne Team bei, Lehrkraft verteilt sie in der Lobby per Drag & Drop. |
+
+- In allen Varianten kann die Lehrkraft in der Lobby per Drag & Drop umsortieren.
+- Teampunkte: Durchschnitt (`avg`) oder Summe (`sum`) der Spielerpunkte.
+- Teamnamen, -farben und -tiere sind frei wählbar; Standard siehe 5.4 (**keine** geschützten Namen aus Büchern/Filmen).
+- *Später (nicht v1):* gemeinsame Teamantwort (ein Ergebnis pro Team, Einigung nötig).
+
+### 6.5 Punkte und Anonymität
+
+Zwei unabhängige Schalter beim Starten eines Spiels (und jederzeit in der Lobby änderbar):
+
+**Punkte (`scoring`)**
+- `true`: Punkte, Rangliste und Podium wie gewohnt.
+- `false`: **keine Punkte, keine Rangliste, kein Podium.** SuS sehen nach der Auflösung nur richtig/teilweise/falsch und ggf. die Rückmeldung. Am Beamer nur Verteilung und Lösung. Geeignet für Diagnose, Wiederholung, Peer Instruction. `speedPoints`, `confidence: 'stake'` und `showLeaderboard` sind dann ausgegraut.
+
+**Anonymität (`anonymity`)**
+
+| Stufe | Beamer | Lehrkraft-Auswertung | Beitritt |
+|---|---|---|---|
+| `off` | Namen in Lobby, Rangliste, Podium | personenbezogen | Spitzname, Zufallsname oder Kürzel |
+| `beamer` | **keine Namen** – Lobby zeigt nur Anzahl bzw. Tier-Avatare, Rangliste nur Teams oder ausgeblendet | personenbezogen (nur für die Lehrkraft) | wie `off` |
+| `full` | keine Namen | **nur zusammengefasst** (Verteilungen, Anteile, Diagnose nach Tags), keine Einzelzeilen, kein CSV pro Person | ohne Namen: SuS erhalten automatisch einen Zufallsnamen + Tier, `roster`-Zuteilung nicht möglich |
+
+- In `full` ist `scoring` standardmäßig aus (kann für Teampunkte eingeschaltet werden; Einzelrangliste bleibt verborgen).
+- SuS sehen ihre **eigenen** Ergebnisse und die persönliche Zusammenfassung in jeder Stufe.
+- Am Beamer wird die aktive Stufe dezent angezeigt (Sticker „anonym“), damit SuS wissen, dass ihre Antworten nicht öffentlich erscheinen.
+
+---
+
+## 7. Aufgabentypen
+
+### 7.1 Gemeinsame Felder jeder Frage
+
+```ts
+type BaseQuestion = {
+  id: string;                 // stabil, z. B. nanoid
+  type: QuestionType;
+  prompt: string;             // Aufgabentext: Markdown-light + KaTeX ($…$); KEIN HTML
+  media?: GraphSpec | ImageSpec; // optional: Graph oder Bild zur Aufgabe
+  timeLimit?: number;         // Sekunden, sonst Spiel-Standard
+  points?: number;            // Grundpunkte, Standard 1000
+  tags?: string[];            // Themen, z. B. ['Symmetrie'] → Auswertung
+  explanation?: string;       // wird bei der Auflösung gezeigt (KaTeX erlaubt)
+};
+
+type QuestionType =
+  | 'mc' | 'truefalse' | 'order' | 'pin'
+  | 'number' | 'match' | 'categorize' | 'slider' | 'finderror'
+  | 'poll' | 'slide';
+```
+
+### 7.2 Gemeinsame Bausteine
+
+```ts
+// Funktionsgraph, gezeichnet mit JSXGraph; Terme in mathjs-Syntax
+type GraphSpec = {
+  kind: 'graph';
+  viewport: [xmin: number, xmax: number, ymin: number, ymax: number];
+  grid?: boolean;             // Standard true
+  functions: { term: string; color?: string; label?: string; domain?: [number, number] }[];
+  points?: { x: number; y: number; label?: string }[]; // zusätzlich eingezeichnete Punkte
+};
+
+type ImageSpec = { kind: 'image'; src: string; alt: string }; // src = Supabase Storage URL
+
+// Inhalt, der Text ODER Graph sein kann (für Zuordnen/Kategorien)
+type Content = { text?: string; graph?: GraphSpec };
+```
+
+### 7.3 Die Typen im Einzelnen
+
+Jeder Typ ist ein **eigenes Modul** in `src/questions/<typ>/` mit:
+`schema.ts` (zod), `PlayerView.tsx`, `HostView.tsx`, `RevealView.tsx`, `EditorForm.tsx`,
+`publicPart.ts` (entfernt die Lösung für `public_question`), `check.ts` (Prüfung), `check.test.ts`.
+Registrierung zentral in `src/questions/registry.ts`. Neue Typen dürfen nichts außerhalb ihres Ordners und der Registry ändern müssen.
+
+**1. `mc` – Multiple Choice**
+```ts
+{ type: 'mc', multi: boolean, partial?: boolean,
+  options: { id: string; text: string; correct: boolean; feedback?: string }[] } // 2–6 Optionen
+```
+- Antwort: `{ selected: string[] }`
+- Prüfung: Einzelwahl = 0/1. Mehrfachwahl mit `partial`: (richtig gewählte − falsch gewählte) / Anzahl richtige, mindestens 0; ohne `partial`: alles oder nichts.
+- `feedback` der gewählten falschen Option wird dem SuS bei der Auflösung angezeigt (Diagnose typischer Fehler).
+
+**2. `truefalse` – Richtig oder falsch**
+```ts
+{ type: 'truefalse', correct: boolean, feedbackWrong?: string }
+```
+- Antwort: `{ value: boolean }`
+
+**3. `order` – Puzzle (Reihenfolge)**
+```ts
+{ type: 'order', items: { id: string; text: string }[], partial?: boolean } // in richtiger Reihenfolge gespeichert
+```
+- Gerät zeigt die Elemente gemischt; Sortieren per Drag & Drop **und** Pfeil-Buttons (Barrierefreiheit).
+- Antwort: `{ order: string[] }`
+- Prüfung: alles oder nichts; mit `partial`: Anteil der Elemente an richtiger Position.
+
+**4. `pin` – Antwort anpinnen**
+```ts
+{ type: 'pin',
+  board: GraphSpec | ImageSpec,
+  targets: { x: number; y: number; dx: number; dy: number; label?: string }[], // Toleranz-Ellipse
+  maxPins: number,             // wie viele Pins gesetzt werden dürfen
+  showPinCount?: boolean }     // Hinweis „Setze 2 Punkte“
+```
+- Bei `graph` sind x/y Koordinaten im Koordinatensystem; bei `image` relative Werte 0..1.
+- Pins setzen per Tippen, verschieben per Ziehen, entfernen per erneutem Tippen.
+- Am Handy: Zoom-Lupe beim Setzen bzw. ausreichend große Darstellung.
+- Antwort: `{ pins: { x: number; y: number }[] }`
+- Prüfung: Jedes Ziel wird höchstens einem Pin zugeordnet (nächster Pin innerhalb der Ellipse, gierig nach Abstand). correctness = (getroffene Ziele − überzählige falsche Pins) / Anzahl Ziele, mindestens 0.
+- Beispiel: Alle Hoch- und Tiefpunkte von $f(x)=x^4-2x^2$ anpinnen.
+
+**5. `number` – Zahleneingabe**
+```ts
+{ type: 'number',
+  fields: { label: string; kind: 'number' | 'point' }[], // z. B. [{label:'x₁'},{label:'x₂'}] oder [{label:'H', kind:'point'}]
+  solution: (number | [number, number])[],
+  tolerance?: number,          // absolute Toleranz, Standard 0.01
+  unordered?: boolean,         // Reihenfolge egal (z. B. Nullstellen)
+  allowNone?: boolean }        // Button „keine Lösung“ (z. B. negative Diskriminante)
+```
+- Eingabe akzeptiert: Komma oder Punkt, Brüche `3/4`, Minuszeichen (auch Unicode-Minus), Leerzeichen; Punkte als `(2|0)`, `(2;0)`, `2|0`.
+- Eigene, getestete Parser-Funktion in `src/core/parseNumber.ts` (umfangreiche Unit-Tests).
+- Am Handy: eigene Bildschirm-Tastatur mit Ziffern, `,`, `/`, `−`, `|` (vermeidet Tastatur-Chaos).
+- Antwort: `{ values: (number | [number, number])[] }` oder `{ none: true }`
+- Prüfung: Anteil korrekt gefüllter Felder (bei `unordered` als Multimenge verglichen).
+
+**6. `match` – Zuordnen**
+```ts
+{ type: 'match', pairs: { left: Content; right: Content }[], partial?: boolean } // 2–6 Paare
+```
+- Bedienung touchfreundlich: links antippen, dann rechts antippen (Linie wird gezeichnet); kein Freihand-Ziehen nötig.
+- Antwort: `{ pairs: [leftIndex, rightIndex][] }`
+- Prüfung: Anteil richtiger Paare (bzw. alles oder nichts).
+- Beispiel: Funktionsterm ↔ Graph, Term ↔ Grenzverhalten.
+
+**7. `categorize` – In Kategorien sortieren**
+```ts
+{ type: 'categorize',
+  categories: { id: string; label: string }[],      // 2–4
+  items: { id: string; content: Content; category: string }[] } // 3–8
+```
+- Bedienung: Element antippen, dann Kategorie antippen (alternativ Drag & Drop).
+- Antwort: `{ assignment: Record<itemId, categoryId> }`
+- Prüfung: Anteil richtig einsortierter Elemente.
+- Beispiel: Funktionen nach „achsensymmetrisch / punktsymmetrisch / keine Symmetrie“.
+
+**8. `slider` – Schieberegler**
+```ts
+{ type: 'slider', min: number, max: number, step: number,
+  solution: number, tolerance: number,
+  liveGraph?: GraphSpec & { parameter: string } } // Term enthält den Parameter, z. B. 'a*x^3 - 2*x'
+```
+- Optional zeigt das Gerät live den Graphen zum eingestellten Wert (Zielpunkte über `points`).
+- Antwort: `{ value: number }`
+- Prüfung: 1 innerhalb der Toleranz, sonst optional linear abfallend bis 0 bei doppelter Toleranz.
+- Beispiel: „Stelle $a$ so ein, dass der Graph durch $P(2\mid 4)$ verläuft.“
+
+**9. `finderror` – Fehler finden**
+```ts
+{ type: 'finderror',
+  lines: { text: string; feedback?: string }[],  // Rechnung Zeile für Zeile (KaTeX)
+  errorLine: number }                              // Index der ersten fehlerhaften Zeile
+```
+- Bedienung: fehlerhafte Zeile antippen.
+- Antwort: `{ line: number }`
+- Prüfung: 0/1; `feedback` der getippten Zeile wird angezeigt.
+- Beispiel: Fehler in einer Nullstellenberechnung mit Ausklammern (x = 0 vergessen).
+
+**10. `poll` – Umfrage / Stimmungsbild**
+```ts
+{ type: 'poll', options: { id: string; text: string }[], multi?: boolean }
+```
+- Keine richtige Antwort, keine Punkte. Ergebnis als Verteilung am Beamer.
+- Beispiel: Selbsteinschätzung „Wie sicher fühlst du dich bei Symmetrie?“
+
+**11. `slide` – Infofolie**
+```ts
+{ type: 'slide', title?: string } // prompt = Inhalt, media optional
+```
+- Keine Antwort; für Zwischenüberschriften, Merksätze, Erklärungen.
+
+### 7.4 Didaktischer Nutzen (Begründung für die Typenwahl)
+
+| Typ | Mathematischer Mehrwert | Beispiel ganzrationale Funktionen |
+|---|---|---|
+| mc | Schnelle Überprüfung; Distraktoren mit Rückmeldung decken **typische Fehlvorstellungen** auf | Grenzverhalten von $-2x^5+x^2$ |
+| truefalse | Aussagen beurteilen, Begriffe sichern | „Jede Funktion 3. Grades hat 3 Nullstellen.“ |
+| order | Lösungsverfahren strukturieren | Schritte der Nullstellenberechnung ordnen |
+| pin | **Graphisches Ablesen** statt Raten; Verknüpfung Begriff ↔ Darstellung | Hoch-/Tiefpunkte, Nullstellen, y-Achsenabschnitt anpinnen |
+| number | Echtes Rechnen statt Auswählen; Brüche und Punkte möglich | Nullstellen von $x^3-4x$ |
+| match | **Darstellungswechsel** Term ↔ Graph | Vier Terme vier Graphen zuordnen |
+| categorize | Klassifizieren nach Eigenschaften, Begründen fördern | Nach Symmetrie sortieren |
+| slider | Parameter-Einfluss erkunden, funktionales Denken | Streckfaktor $a$ einstellen |
+| finderror | Fehleranalyse, kritisches Prüfen von Rechnungen | Fehler in pq-Formel-Rechnung |
+| poll | Selbsteinschätzung, Metakognition, Peer Instruction | Sicherheit vor der Klausur |
+| slide | Strukturierung, Merksätze | Merkkasten Grenzverhalten |
+
+### 7.5 Live-Vorschau und Testmodus (im Editor)
+
+- **Vorschau:** Neben dem Editor wird die aktuelle Frage live gerendert; umschaltbar zwischen Beamer-Ansicht (16:9) und Handy-Ansicht (375 × 812). Änderungen erscheinen sofort.
+- **Testmodus:** Startet das Quiz komplett im Browser über `localBackend.ts` (keine Datenbank, keine PIN, nichts wird gespeichert).
+  - Beamer- und Handy-Ansicht nebeneinander; die Lehrkraft beantwortet selbst als SuS.
+  - **Simulierte Mitspieler:** Anzahl (0–30) und Trefferquote (z. B. 60 %) einstellbar. Sie antworten zufällig verteilt über das Zeitfenster, Fehlantworten bevorzugt mit Distraktoren, damit Verteilung, Neuabstimmung, Rangliste und Podium realistisch aussehen.
+  - Alle Spiel-Einstellungen (Teams, Punkte aus, Anonymität …) lassen sich im Testmodus ausprobieren.
+  - Springen zu einer beliebigen Frage, Zeit anhalten.
+- Zweck: Fragen prüfen (Lösung, Toleranzen, Pin-Ziele, Darstellung am Handy), bevor sie im Unterricht laufen.
+
+---
+
+## 8. Quiz-Dateiformat (Import/Export)
+
+```json
+{
+  "format": "quizel",
+  "version": 1,
+  "title": "Ganzrationale Funktionen – Wiederholung",
+  "description": "EF, vor der Klausur",
+  "tags": ["EF", "ganzrationale Funktionen"],
+  "settings": { "speedPoints": false, "defaultTimeLimit": 45 },
+  "questions": [
+    {
+      "id": "q1",
+      "type": "mc",
+      "prompt": "Wie verhält sich $f(x)=-2x^5+x^2$ für $x \\to +\\infty$?",
+      "multi": false,
+      "tags": ["Grenzverhalten"],
+      "options": [
+        { "id": "a", "text": "$f(x) \\to +\\infty$", "correct": false,
+          "feedback": "Achte auf das Vorzeichen des Leitkoeffizienten." },
+        { "id": "b", "text": "$f(x) \\to -\\infty$", "correct": true },
+        { "id": "c", "text": "$f(x) \\to 0$", "correct": false,
+          "feedback": "Bei ganzrationalen Funktionen (Grad ≥ 1) gehen die Werte nie gegen 0." }
+      ],
+      "explanation": "Entscheidend ist der Summand mit dem höchsten Exponenten: $-2x^5$."
+    },
+    {
+      "id": "q2",
+      "type": "pin",
+      "prompt": "Setze alle Extrempunkte von $f(x)=x^4-2x^2$.",
+      "tags": ["charakteristische Punkte"],
+      "board": { "kind": "graph", "viewport": [-3, 3, -2, 4],
+                 "functions": [{ "term": "x^4 - 2*x^2" }] },
+      "targets": [
+        { "x": -1, "y": -1, "dx": 0.25, "dy": 0.3 },
+        { "x":  0, "y":  0, "dx": 0.25, "dy": 0.3 },
+        { "x":  1, "y": -1, "dx": 0.25, "dy": 0.3 }
+      ],
+      "maxPins": 4
+    }
+  ]
+}
+```
+
+- Import validiert mit zod und zeigt **verständliche deutsche Fehlermeldungen** (Frage-Nr., Feld, Problem).
+- Export erzeugt genau dieses Format (Quizze können so auch mit einer KI erstellt und importiert werden).
+- Beispiel-Quizze für jeden Aufgabentyp liegen in `quizzes/examples/`.
+
+---
+
+## 9. Auswertung
+
+- Pro Spiel: Tabelle Spieler × Fragen (correctness, Punkte, Zeit, Sicherheit).
+- Pro Frage: Verteilung, Anteil richtig, häufigste falsche Option (mit Feedback-Text = typischer Fehler).
+- Pro Tag/Thema: Anteil richtig im Kurs → „Diagnose-Übersicht“ (Ampel).
+- Bei Sicherheitsabfrage: Matrix richtig/falsch × sicher/unsicher („falsch und sicher“ = Fehlvorstellung, hervorheben).
+- Export als CSV (Trennzeichen `;`, UTF-8 mit BOM für Excel).
+- Bei `anonymity: 'full'` nur zusammengefasste Auswertung und zusammengefasster Export (siehe 6.5).
+
+---
+
+## 10. Datenschutz und Sicherheit
+
+- Supabase-Projekt in der Region **Frankfurt**.
+- Von SuS werden nur gespeichert: Spitzname/Kürzel, Team, Antworten, Zeitstempel. Keine Klarnamen erforderlich, keine E-Mail, keine IP-Speicherung durch die App.
+- Spitznamen: Länge 2–20 Zeichen, einfache Sperrliste, Lehrkraft kann umbenennen/entfernen. Option „Zufallsnamen“ (z. B. „Schlauer Igel“).
+- Automatische Löschung nach 14 Tagen (siehe 4.3).
+- Anonymitätsstufen für sensible Abfragen (siehe 6.5).
+- Schriften und alle Bibliotheken werden mit der App ausgeliefert; **keine externen CDNs**, keine Tracking- oder Analyse-Dienste.
+- Im Frontend **nur** die öffentliche Supabase-URL und der `anon`-Schlüssel. Der `service_role`-Schlüssel kommt **nie** ins Repository oder ins Frontend.
+- Lösungen gelangen nie auf SuS-Geräte, bevor aufgelöst wird (`publicPart.ts` je Typ + Test).
+- Texte werden nie als HTML gerendert (nur Markdown-light + KaTeX, sauber escaped).
+
+---
+
+## 11. Projektstruktur
+
+```
+/
+├─ CLAUDE.md
+├─ README.md                    # Einrichtung, Deployment, Bedienung (kurz)
+├─ .github/workflows/deploy.yml # Build + Deploy auf GitHub Pages
+├─ supabase/
+│  ├─ migrations/               # nur neue Dateien hinzufügen
+│  └─ seed.sql
+├─ quizzes/examples/            # Beispiel-Quizze (JSON)
+├─ scripts/simulate-players.ts  # Lasttest: N simulierte SuS treten bei und antworten
+├─ src/
+│  ├─ styles/                   # tokens.css, global.css (Punkteraster, Schriften)
+│  ├─ app/                      # Router, Layout, Auth-Kontext
+│  ├─ host/                     # Bibliothek, Editor, Spiel einrichten, Host-Ansicht, Auswertung
+│  ├─ player/                   # Beitritt, Spielansicht
+│  ├─ questions/
+│  │  ├─ registry.ts
+│  │  ├─ mc/ truefalse/ order/ pin/ number/ match/ categorize/ slider/ finderror/ poll/ slide/
+│  ├─ core/                     # types.ts, scoring.ts, parseNumber.ts, gameState.ts, quizSchema.ts
+│  ├─ math/                     # <MathText/> (KaTeX), <Graph/> (JSXGraph), Term-Auswertung (mathjs)
+│  ├─ lib/                      # supabase.ts, gameBackend.ts, localBackend.ts
+│  └─ ui/                       # gemeinsame Komponenten (Button, Card, Sticker …), animals/
+└─ tests/e2e/                   # Playwright
+```
+
+---
+
+## 12. Tests
+
+- **Unit (vitest):** Jedes `check.ts` und jedes `publicPart.ts`, `parseNumber.ts`, `scoring.ts`. Grenzfälle ausdrücklich testen (z. B. `"0,5"`, `"1/2"`, `"−3"`, `"(2|0)"`, ungeordnete Nullstellen, doppelte Werte, Pins am Toleranzrand, überzählige Pins).
+- **RLS-Tests:** Skript, das als anonymer SuS prüft, dass `quizzes`, fremde `answers` und `roster` nicht lesbar sind und `answers` nicht direkt beschreibbar ist.
+- **E2E (Playwright):** Host + 3 SuS spielen ein Quiz mit allen Aufgabentypen komplett durch.
+- **Last (`npm run simulate -- --pin 123456 --players 30`):** 30 simulierte SuS treten bei und antworten zufällig; keine Fehler, Zähler und Punkte stimmen.
+- **Manuelle Checkliste** (in README): iPhone Safari, Android Chrome, Tablet; Bildschirm sperren und entsperren mitten in einer Frage; Seite neu laden; Schul-WLAN.
+
+---
+
+## 13. Etappen (Reihenfolge einhalten)
+
+Jede Etappe endet mit: Tests grün, manuell geprüft, Git-Commit, Status in dieser Datei aktualisiert.
+
+**Etappe 0 – Einrichtung**
+Vite/React/TS, Lint/Format, vitest, Supabase-Client, HashRouter, GitHub-Actions-Deployment.
+Design-Tokens, Schriften, Grundkomponenten (Button, Card, Input, Sticker), Punkteraster und Style-Guide-Seite.
+*Fertig, wenn:* Die App ist auf GitHub Pages erreichbar, kann `server_now()` abfragen, und `#/styleguide` zeigt alle Grundkomponenten im Soft-Brutalism-Stil.
+
+**Etappe 1 – Datenmodell und Anmeldung**
+Migrationen (Abschnitt 4), RLS, RPCs, Login Lehrkraft, anonyme Anmeldung SuS, Aufräum-Job.
+*Fertig, wenn:* RLS-Tests grün; Lehrkraft kann sich anmelden.
+
+**Etappe 2 – Grundversion Einzelmodus**
+JSON-Import, Bibliothek, Spiel erstellen, Lobby mit QR/PIN, Beitritt, Typen `mc` und `truefalse`, vollständiger Ablauf bis Podium, SuS-Ansichten. Schalter `scoring` und `anonymity` (6.5). Spiellogik als reine Funktionen (3.2a).
+*Fertig, wenn:* Ein Quiz läuft mit 3 echten Geräten fehlerfrei von Lobby bis Podium – mit und ohne Punkte, in allen drei Anonymitätsstufen.
+
+**Etappe 3 – Robustheit**
+Wiedereinstieg (SuS und Host), Zeitsynchronisation, späte Beitritte, Spieler entfernen/umbenennen, Zufallsnamen, Simulationsskript.
+*Fertig, wenn:* Simulation mit 30 Spielern fehlerfrei; Neuladen mitten in einer Frage funktioniert auf beiden Seiten.
+
+**Etappe 4 – Mathe-Grundlagen und erste Mathe-Typen**
+`<MathText/>`, `<Graph/>`, `number` (inkl. Punkte, „keine Lösung“, eigene Tastatur), `pin` (Graph und Bild), `order`.
+*Fertig, wenn:* Beispiel-Quiz mit diesen Typen läuft auf iPhone und Android gut bedienbar.
+
+**Etappe 5 – Teammodus**
+Team-Listen, vier Zuteilungsarten, Drag & Drop in der Lobby, Teampunkte, Team-Rangliste und -Podium, Tier-Piktogramme und Zufallsnamen (5.4).
+*Fertig, wenn:* 4 Teams à 6 (Simulation) mit `roster`-Zuteilung laufen korrekt.
+
+**Etappe 6 – Weitere Aufgabentypen und Peer Instruction**
+`match`, `categorize`, `slider`, `finderror`, `poll`, `slide`; Status `closed` mit Neuabstimmung; Sicherheitsabfrage/Einsatz.
+*Fertig, wenn:* Alle 11 Typen im E2E-Test; Neuabstimmung zeigt Runde 1 vs. 2.
+
+**Etappe 7 – Editor und Auswertung**
+Editor im Browser mit Live-Vorschau und Testmodus inkl. simulierter Mitspieler (7.5), Bild-Upload, Duplizieren/Sortieren von Fragen, Auswertungsseite (Abschnitt 9), CSV-Export, Spiele löschen.
+*Fertig, wenn:* Ein neues Quiz lässt sich ohne JSON komplett im Browser erstellen.
+
+**Etappe 8 – später, NICHT jetzt bauen:** Zusatzmodul „Bushaltestelle“ für Übungsphasen (SuS melden fertige Aufgaben, finden Vergleichspartner, Punkte für Teams). Die Architektur (Spiele, Teams, Spieler, Punkte) so anlegen, dass dieses Modul später darauf aufbauen kann.
+
+---
+
+## 14. Arbeitsregeln für Claude Code
+
+1. Immer nur die **aktuelle Etappe** bearbeiten. Vor größeren Schritten einen kurzen Plan vorlegen und auf Freigabe warten.
+2. Kleine, nachvollziehbare Änderungen; nach jeder Funktion Tests laufen lassen.
+3. Code und Bezeichner auf Englisch, UI-Texte auf Deutsch, Kommentare kurz (Deutsch oder Englisch).
+4. Keine neuen Abhängigkeiten ohne Rückfrage (außer den in Abschnitt 2 genannten).
+5. Schema nur über neue Migrationen ändern. Keine Geheimnisse ins Repository.
+6. Neue Aufgabentypen ausschließlich über das Modulsystem in `src/questions/`.
+7. Bei Unklarheiten in dieser Spezifikation nachfragen statt raten.
+8. Nach Abschluss einer Etappe: „Projektstatus“ unten aktualisieren und Commit mit aussagekräftiger Nachricht.
+
+---
+
+## 15. Offene Entscheidungen
+
+- [ ] Endgültiger Projektname (Arbeitstitel: Quizel)
+
+Entschieden:
+- [x] Stil: Soft Brutalism mit matten Pastelltönen Gelb, Rot, Blau, Grün (5.3)
+- [x] Styling: CSS Modules
+- [x] Login Lehrkraft: E-Mail + Passwort
+- [x] Standard-Teams: süße Tier-Piktogramme (5.4)
+- [x] Testmodus mit simulierten Mitspielern im Editor (7.5)
+- [x] Punkte an/aus und drei Anonymitätsstufen (6.5)
+
+---
+
+## 16. Projektstatus
+
+| Etappe | Status | Notizen |
+|---|---|---|
+| 0 Einrichtung | in Prüfung | Vite 8/React 19/TS 7, oxlint statt ESLint, Prettier, vitest; Tokens, Grundkomponenten, `#/styleguide`; Migration `server_now()`; Deploy-Workflow. Offen: Migration einspielen, Pages aktivieren, Live-Check `server_now()`. Antwortoptionen E/F: `--red-soft` + Stern, `--blue-soft` + Sechseck. |
+| 1 Datenmodell & Anmeldung | offen | |
+| 2 Grundversion Einzelmodus | offen | |
+| 3 Robustheit | offen | |
+| 4 Mathe-Typen I | offen | |
+| 5 Teammodus | offen | |
+| 6 Weitere Typen & Peer Instruction | offen | |
+| 7 Editor & Auswertung | offen | |
+| 8 Bushaltestelle (später) | zurückgestellt | |
