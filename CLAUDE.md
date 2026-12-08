@@ -789,7 +789,7 @@ Entschieden:
 
 | Etappe | Status | Notizen |
 |---|---|---|
-| 0 Einrichtung | in Prüfung | Vite 8/React 19/TS 7, oxlint statt ESLint, Prettier, vitest; Tokens, Grundkomponenten, `#/styleguide`; Migration `server_now()`; Deploy-Workflow. Offen: Migration einspielen, Pages aktivieren, Live-Check `server_now()`. Antwortoptionen E/F: `--red-soft` + Stern, `--blue-soft` + Sechseck. |
+| 0 Einrichtung | fertig (2026-12-08) | Vite 8/React 19/TS 7, oxlint statt ESLint, Prettier, vitest; Tokens, Grundkomponenten, `#/styleguide`; Migration `server_now()` eingespielt und live geprüft; Deploy auf GitHub Pages läuft. Antwortoptionen E/F: `--red-soft` + Stern, `--blue-soft` + Sechseck. |
 | 1 Datenmodell & Anmeldung | offen | |
 | 2 Grundversion Einzelmodus | offen | |
 | 3 Robustheit | offen | |
