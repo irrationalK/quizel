@@ -254,9 +254,8 @@ export function createHostBackend(): HostBackend {
   }
 }
 
-export function createPlayerBackend(): PlayerBackend {
-  const client = requireSupabase()
-
+/** SuS-Zugang; `client` nur für den Lasttest (eigene Sitzung je simuliertem Gerät) */
+export function createPlayerBackend(client: SupabaseClient = requireSupabase()): PlayerBackend {
   const getMyPlayer = async (gameId: string) => {
     const { data: session } = await client.auth.getSession()
     const uid = session.session?.user.id
@@ -301,7 +300,7 @@ export function createPlayerBackend(): PlayerBackend {
     },
 
     async joinGame(pin, nickname): Promise<JoinResult> {
-      await ensureAnonymousSession()
+      await ensureAnonymousSession(client)
       const data = check(await client.rpc('join_game', { p_pin: pin, p_nickname: nickname })) as Row
       return {
         playerId: data.player_id,

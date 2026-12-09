@@ -21,4 +21,5 @@ export const truefalseLogic: QuestionLogic<TruefalseQuestion, TruefalsePublic, T
   hasAnswer: true,
   scored: true,
   sampleAnswer: (q, correct) => ({ value: correct ? q.correct : !q.correct }),
+  randomAnswer: (_data, random) => ({ value: random() < 0.5 }),
 }

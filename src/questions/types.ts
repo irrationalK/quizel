@@ -35,6 +35,8 @@ export type QuestionLogic<Q extends BaseQuestion = BaseQuestion, D = unknown, A 
   scored: boolean
   /** Für simulierte Mitspieler: eine richtige bzw. falsche Antwort erzeugen */
   sampleAnswer(q: Q, correct: boolean, random: () => number): A
+  /** Für den Lasttest: zufällige Antwort nur aus den öffentlichen Daten (ohne Lösung) */
+  randomAnswer(data: D, random: () => number): A
 }
 
 export type PlayerViewProps<D, A> = {

@@ -1,0 +1,40 @@
+name: Lasttest (simulierte Spieler)
+
+# Manuell starten, während am Beamer ein Spiel in der Lobby wartet:
+# Actions → „Lasttest (simulierte Spieler)“ → Run workflow → PIN eintragen.
+# Die simulierten SuS treten bei; die Lehrkraft spielt das Quiz am Beamer durch.
+on:
+  workflow_dispatch:
+    inputs:
+      pin:
+        description: 'PIN des Spiels (6 Ziffern)'
+        required: true
+      players:
+        description: 'Anzahl simulierter Spieler'
+        default: '30'
+      answer_rate:
+        description: 'Anteil, der antwortet (0 bis 1)'
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Eingaben nur über Umgebungsvariablen weitergeben (keine Shell-Ersetzung)
+      - run: npm run simulate -- --pin "$PIN" --players "$PLAYERS" --answer-rate "$ANSWER_RATE"
+        env:
+          PIN: ${{ inputs.pin }}
+          PLAYERS: ${{ inputs.players }}
+          ANSWER_RATE: ${{ inputs.answer_rate }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
