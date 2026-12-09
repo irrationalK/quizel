@@ -98,4 +98,17 @@ export type Leaderboard = {
   final: boolean
   /** nur am Ende: Tags je Frage für die persönliche Zusammenfassung */
   questionTags?: (string[] | null)[]
+  /** nur Teammodus: alle Teams nach Platz (Teamnamen sind nie anonym) */
+  teams?: TeamLeaderboardEntry[]
+}
+
+export type TeamLeaderboardEntry = {
+  teamId: string
+  rank: number
+  name: string
+  color: string | null
+  icon: string | null
+  score: number
+  /** aktive Mitglieder */
+  size: number
 }

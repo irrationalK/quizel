@@ -364,6 +364,37 @@ div.media {
   background: var(--red);
 }
 
+/* Team-Rangliste: Zeilen in Teamfarbe (siehe style) */
+.teamRanking li:first-child {
+  box-shadow: var(--shadow-lg);
+}
+
+.teamSize {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+.podiumRest {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s3);
+}
+
+.podiumRest li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s4);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-md);
+}
+
 /* Steuerleiste */
 .controls {
   display: flex;

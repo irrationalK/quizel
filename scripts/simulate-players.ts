@@ -5,6 +5,7 @@
  *
  *   npm run simulate -- --pin 123456 --players 30
  *
+ * Auch Teamspiele: „SuS wählen“ (zufälliges Team) und Team-Listen (nächstes freies Kürzel).
  * Optionen: --pin (Pflicht), --players (Standard 30), --answer-rate 0.9 (Anteil, der antwortet)
  * Liest VITE_SUPABASE_URL und VITE_SUPABASE_ANON_KEY aus .env.local bzw. der Umgebung.
  * Nur öffentliche URL und anon-Schlüssel – wie ein Handy.

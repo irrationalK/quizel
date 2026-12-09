@@ -200,19 +200,47 @@ export function RevealPlay({
   )
 }
 
+/** Platz des eigenen Teams (Teammodus) */
+function TeamPlace({ game, me }: { game: GameRow; me: PlayerRow }) {
+  const teams = game.leaderboard?.teams
+  if (!teams?.length) return null
+  const entry = teams.find((t) => t.teamId === me.teamId)
+  if (!entry) {
+    return <p className={styles.muted}>Du bist in keinem Team und sammelst keine Teampunkte.</p>
+  }
+  return (
+    <div
+      className={styles.teamPlace}
+      style={{ ['--team' as string]: `var(--${entry.color ?? 'sand'})` }}
+    >
+      {entry.icon && <Animal kind={entry.icon} color="var(--paper)" size={48} />}
+      <span>
+        Team <strong>{entry.name}</strong>
+      </span>
+      <p className={styles.rank}>
+        Platz {entry.rank}
+        <span> von {teams.length}</span>
+      </p>
+      <span>{points(entry.score)}</span>
+    </div>
+  )
+}
+
 export function RankPlay({ game, me }: { game: GameRow; me: PlayerRow }) {
   const board = game.leaderboard
   const rank = board?.ranks[me.id]
+  const teamMode = !!board?.teams?.length
   return (
     <div className={styles.center}>
       <h2>Zwischenstand</h2>
+      <TeamPlace game={game} me={me} />
       {rank ? (
-        <p className={styles.rank}>
-          Platz {rank}
+        <p className={teamMode ? styles.muted : styles.rank}>
+          {teamMode ? 'Du: ' : ''}Platz {rank}
           <span> von {board?.playerCount}</span>
         </p>
       ) : null}
-      <Sticker tone="green" size="lg">
+      <Sticker tone="green" size="lg" style={{ alignSelf: 'center' }}>
         {points(me.score)}
       </Sticker>
     </div>
@@ -239,10 +267,11 @@ export function FinishedPlay({
         <Sticker tone="yellow" size="lg">
           geschafft!
         </Sticker>
+        {settings.scoring && <TeamPlace game={game} me={me} />}
         {settings.scoring && rank ? (
           <>
-            <p className={styles.rank}>
-              Platz {rank}
+            <p className={board?.teams?.length ? styles.muted : styles.rank}>
+              {board?.teams?.length ? 'Du: ' : ''}Platz {rank}
               <span> von {board?.playerCount}</span>
             </p>
             <p className={styles.points}>{points(me.score)}</p>

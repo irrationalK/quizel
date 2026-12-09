@@ -205,3 +205,15 @@ div.media {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
+
+/* Platz des eigenen Teams */
+.teamPlace {
+  display: grid;
+  justify-items: center;
+  gap: var(--s1);
+  padding: var(--s3) var(--s5);
+  background: var(--team);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}

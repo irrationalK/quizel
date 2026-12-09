@@ -18,6 +18,7 @@ import {
   type Unsubscribe,
 } from '../core/backend'
 import { generateNickname } from '../core/names'
+import { teamScore } from '../core/scoring'
 import { resolveSettings, type PartialSettings } from '../core/settings'
 import {
   CODE_MAX,
@@ -201,6 +202,15 @@ export class LocalGameServer {
           .filter((a) => a.playerId === p.id)
           .reduce((s, a) => s + (a.points ?? 0), 0)
         p.score = Math.max(0, sum)
+      }
+      // Teampunkte wie apply_results (Durchschnitt bzw. Summe aktiver Mitglieder)
+      const g = this.games.get(gameId)
+      const scoring = g ? resolveSettings(g.settings).teamScoring : 'avg'
+      for (const t of this.teamsOf(gameId)) {
+        const members = [...this.players.values()]
+          .filter((p) => p.teamId === t.id && !p.kicked)
+          .map((p) => p.score)
+        t.score = teamScore(members, scoring)
       }
       this.emit(this.playerListeners, gameId)
     },

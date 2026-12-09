@@ -6,9 +6,10 @@ import type {
   HostBackend,
   PhaseChange,
   PlayerRow,
+  TeamRow,
 } from './backend'
 import { nextPhase, skipPhase, timeLimitFor, type Phase } from './gameFlow'
-import { buildLeaderboard, computePoints, DEFAULT_POINTS } from './scoring'
+import { buildLeaderboard, buildTeamBoard, computePoints, DEFAULT_POINTS } from './scoring'
 import { resolveSettings, showNamesOnBeamer, type GameSettings } from './settings'
 import type { BaseQuestion, Distribution, PublicQuestion, RevealInfo } from './types'
 
@@ -109,8 +110,10 @@ export function leaderboardFor(
   final: boolean,
   questions?: readonly BaseQuestion[],
   logicFor?: LogicFor,
+  teams?: readonly TeamRow[],
 ) {
   const board = buildLeaderboard(players, { showNames: showNamesOnBeamer(settings), final })
+  if (teams && teams.length > 0) board.teams = buildTeamBoard(teams, players, settings.teamScoring)
   if (final && questions && logicFor) {
     board.questionTags = questions.map((q) => (logicFor(q).scored ? (q.tags ?? []) : null))
   }
@@ -156,19 +159,33 @@ export async function goToPhase(ctx: HostContext, target: Phase): Promise<GameRo
       break
     }
     case 'leaderboard': {
-      const players = await backend.listPlayers(game.id)
-      change.fields = { leaderboard: leaderboardFor(players, settings, false) }
+      const [players, teams] = await Promise.all([
+        backend.listPlayers(game.id),
+        teamsOf(backend, game),
+      ])
+      change.fields = {
+        leaderboard: leaderboardFor(players, settings, false, undefined, undefined, teams),
+      }
       break
     }
     case 'finished': {
-      const players = await backend.listPlayers(game.id)
-      change.fields = { leaderboard: leaderboardFor(players, settings, true, questions, logicFor) }
+      const [players, teams] = await Promise.all([
+        backend.listPlayers(game.id),
+        teamsOf(backend, game),
+      ])
+      change.fields = {
+        leaderboard: leaderboardFor(players, settings, true, questions, logicFor, teams),
+      }
       break
     }
     case 'lobby':
       break
   }
   return backend.startPhase(game.id, change)
+}
+
+function teamsOf(backend: HostBackend, game: GameRow): Promise<TeamRow[]> {
+  return game.mode === 'team' ? backend.listTeams(game.id) : Promise.resolve([])
 }
 
 function phaseOf(game: GameRow): Phase {
