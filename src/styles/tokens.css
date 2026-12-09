@@ -43,6 +43,8 @@
   --shadow-sm: 2px 2px 0 var(--ink); /* Sticker, kleine Elemente */
   --shadow-pressed: 1px 1px 0 var(--ink);
   --shadow-focus: 4px 4px 0 var(--focus);
+  /* aktives Eingabefeld (Text, Zahl, Auswahl): pastellgelber Versatzschatten */
+  --shadow-field: 4px 4px 0 var(--yellow-soft);
 
   /* Abstände (4er-Raster) */
   --s1: 4px;
@@ -82,6 +84,7 @@
   --shadow-sm: 3px 3px 0 var(--ink);
   --shadow-pressed: 2px 2px 0 var(--ink);
   --shadow-focus: 6px 6px 0 var(--focus);
+  --shadow-field: 6px 6px 0 var(--yellow-soft);
 
   --fs-sm: clamp(1rem, 1.2vw, 1.5rem);
   --fs-md: clamp(1.25rem, 1.6vw, 2rem);

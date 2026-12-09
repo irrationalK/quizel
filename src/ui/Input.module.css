@@ -30,7 +30,7 @@
 .input:focus,
 .input:focus-visible {
   outline: none;
-  box-shadow: var(--shadow-focus);
+  box-shadow: var(--shadow-field);
 }
 
 .input:disabled {
@@ -52,7 +52,7 @@
 }
 
 .invalid:focus {
-  box-shadow: var(--shadow-focus);
+  box-shadow: var(--shadow-field);
 }
 
 .hint {

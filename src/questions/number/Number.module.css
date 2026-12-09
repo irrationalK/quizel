@@ -47,7 +47,7 @@
 .input:focus,
 .active {
   outline: none;
-  box-shadow: 4px 4px 0 var(--yellow-soft);
+  box-shadow: var(--shadow-field);
 }
 
 .input:disabled {
