@@ -231,12 +231,15 @@ export function CorrectMark({
   radio,
   name,
   label,
+  text = ['richtig?', '✓ richtig'],
   onChange,
 }: {
   checked: boolean
   radio?: boolean
   name?: string
   label: string
+  /** sichtbarer Text [nicht gewählt, gewählt] */
+  text?: [string, string]
   onChange(checked: boolean): void
 }) {
   return (
@@ -247,7 +250,7 @@ export function CorrectMark({
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />
-      <span>{checked ? '✓ richtig' : 'richtig?'}</span>
+      <span>{checked ? text[1] : text[0]}</span>
       <span className={styles.srOnly}>{label}</span>
     </label>
   )

@@ -1,7 +1,8 @@
 import type { Media } from '../../core/types'
 import { GraphFields } from '../../questions/shared/editor/GraphFields'
 import { DEFAULT_GRAPH } from '../../questions/shared/editor/graphDefaults'
-import { Input, Segmented } from '../../ui'
+import { ImageFields } from '../../questions/shared/editor/ImageFields'
+import { Segmented } from '../../ui'
 
 type Kind = 'none' | 'graph' | 'image'
 
@@ -33,22 +34,7 @@ export function MediaFields({
         onChange={setKind}
       />
       {value?.kind === 'graph' && <GraphFields value={value} onChange={onChange} />}
-      {value?.kind === 'image' && (
-        <>
-          <Input
-            label="Bildadresse"
-            hint="Datei aus der App (z. B. examples/parabel-skizze.svg) oder aus Supabase Storage. Hochladen folgt."
-            value={value.src}
-            onChange={(e) => onChange({ ...value, src: e.target.value.trim() })}
-          />
-          <Input
-            label="Beschreibung (Alternativtext)"
-            hint="Was ist auf dem Bild zu sehen? Für Bildschirmleser."
-            value={value.alt}
-            onChange={(e) => onChange({ ...value, alt: e.target.value })}
-          />
-        </>
-      )}
+      {value?.kind === 'image' && <ImageFields value={value} onChange={onChange} />}
     </>
   )
 }

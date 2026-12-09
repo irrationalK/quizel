@@ -153,3 +153,22 @@
 .graphPreview {
   max-width: 260px;
 }
+
+.itemTitle {
+  margin: 0;
+  align-self: center;
+  font-size: var(--fs-md);
+}
+
+/* Paar beim Zuordnen: links | rechts */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--s4);
+  align-items: start;
+}
+
+/* Eintrag, der gerade auf dem Brett gewählt ist (Anpinnen) */
+.item[data-selected] {
+  background: var(--blue-soft);
+}

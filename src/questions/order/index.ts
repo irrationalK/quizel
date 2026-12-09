@@ -1,4 +1,5 @@
 import type { QuestionModule } from '../types'
+import { OrderEditorForm } from './EditorForm'
 import { OrderHostView } from './HostView'
 import { orderLogic } from './logic'
 import { OrderPlayerView } from './PlayerView'
@@ -9,5 +10,6 @@ export const orderModule: QuestionModule<OrderQuestion, OrderPublic, OrderAnswer
   ...orderLogic,
   PlayerView: OrderPlayerView,
   HostView: OrderHostView,
+  EditorForm: OrderEditorForm,
   RevealView: OrderRevealView,
 }

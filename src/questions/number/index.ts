@@ -1,4 +1,5 @@
 import type { QuestionModule } from '../types'
+import { NumberEditorForm } from './EditorForm'
 import { NumberHostView } from './HostView'
 import { numberLogic } from './logic'
 import { NumberPlayerView } from './PlayerView'
@@ -9,5 +10,6 @@ export const numberModule: QuestionModule<NumberQuestion, NumberPublic, NumberAn
   ...numberLogic,
   PlayerView: NumberPlayerView,
   HostView: NumberHostView,
+  EditorForm: NumberEditorForm,
   RevealView: NumberRevealView,
 }

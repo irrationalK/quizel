@@ -1,4 +1,5 @@
 import type { QuestionModule } from '../types'
+import { MatchEditorForm } from './EditorForm'
 import { MatchHostView } from './HostView'
 import { matchLogic } from './logic'
 import { MatchPlayerView } from './PlayerView'
@@ -9,5 +10,6 @@ export const matchModule: QuestionModule<MatchQuestion, MatchPublic, MatchAnswer
   ...matchLogic,
   PlayerView: MatchPlayerView,
   HostView: MatchHostView,
+  EditorForm: MatchEditorForm,
   RevealView: MatchRevealView,
 }

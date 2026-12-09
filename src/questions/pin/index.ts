@@ -1,4 +1,5 @@
 import type { QuestionModule } from '../types'
+import { PinEditorForm } from './EditorForm'
 import { PinHostView } from './HostView'
 import { pinLogic } from './logic'
 import { PinPlayerView } from './PlayerView'
@@ -9,5 +10,6 @@ export const pinModule: QuestionModule<PinQuestion, PinPublic, PinAnswer> = {
   ...pinLogic,
   PlayerView: PinPlayerView,
   HostView: PinHostView,
+  EditorForm: PinEditorForm,
   RevealView: PinRevealView,
 }
