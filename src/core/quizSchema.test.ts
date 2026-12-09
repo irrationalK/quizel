@@ -90,3 +90,45 @@ describe('parseQuizJson', () => {
     if (!r.ok) expect(r.errors[0]).toMatch(/kein gültiges JSON/)
   })
 })
+
+describe('Medien in Fragen', () => {
+  const withMedia = (media: unknown) => ({
+    ...valid,
+    questions: [{ id: 'q1', type: 'truefalse', prompt: 'A', correct: true, media }],
+  })
+  const graph = (term: string) => ({
+    kind: 'graph',
+    viewport: [-3, 3, -2, 4],
+    functions: [{ term }],
+  })
+
+  it('akzeptiert gültige Graphen', () => {
+    expect(parseQuizFile(withMedia(graph('x^4 - 2*x^2'))).ok).toBe(true)
+    expect(parseQuizFile(withMedia(graph('2 sin(x) + ln(x)'))).ok).toBe(true)
+  })
+
+  it('lehnt ungültige Terme mit deutscher Meldung ab', () => {
+    for (const term of ['x^', 'y + 1', 'import(1)', 'f(x)']) {
+      const r = parseQuizFile(withMedia(graph(term)))
+      expect(r.ok, term).toBe(false)
+      if (!r.ok) expect(r.errors.join(' ')).toContain('term')
+    }
+  })
+
+  it('lehnt einen verdrehten Ausschnitt ab', () => {
+    const r = parseQuizFile(withMedia({ ...graph('x'), viewport: [3, -3, -2, 4] }))
+    expect(r.ok).toBe(false)
+  })
+
+  it('erlaubt Bilder nur aus der App oder aus Supabase Storage', () => {
+    const image = (src: string) => withMedia({ kind: 'image', src, alt: 'Bild' })
+    expect(parseQuizFile(image('examples/parabel.png')).ok).toBe(true)
+    expect(
+      parseQuizFile(image('https://abcdefgh.supabase.co/storage/v1/object/public/images/q1.png'))
+        .ok,
+    ).toBe(true)
+    expect(parseQuizFile(image('https://example.org/bild.png')).ok).toBe(false)
+    expect(parseQuizFile(image('../geheim.png')).ok).toBe(false)
+    expect(parseQuizFile(image('javascript:alert(1)')).ok).toBe(false)
+  })
+})

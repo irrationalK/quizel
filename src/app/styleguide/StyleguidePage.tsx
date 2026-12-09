@@ -14,6 +14,8 @@ import {
   toneStyle,
   type Tone,
 } from '../../ui'
+import type { GraphSpec } from '../../core/types'
+import { Graph } from '../../math/Graph'
 import { ServerTimeCheck } from './ServerTimeCheck'
 import styles from './Styleguide.module.css'
 
@@ -251,6 +253,28 @@ export function StyleguidePage() {
           ))}
         </div>
       </section>
+
+      <section className={styles.section}>
+        <h2>Funktionsgraphen</h2>
+        <p className={styles.muted}>Handy (links) und Beamer (rechts, kräftigere Linien).</p>
+        <div className={styles.grid2}>
+          <Graph spec={SAMPLE_GRAPH} />
+          <Graph spec={SAMPLE_GRAPH} variant="beamer" />
+        </div>
+      </section>
     </div>
   )
+}
+
+const SAMPLE_GRAPH: GraphSpec = {
+  kind: 'graph',
+  viewport: [-3, 3, -2, 4],
+  functions: [
+    { term: 'x^4 - 2*x^2', label: 'f' },
+    { term: '0.5*x + 1', label: 'g', color: 'blau' },
+  ],
+  points: [
+    { x: -1, y: -1, label: 'T₁' },
+    { x: 1, y: -1, label: 'T₂' },
+  ],
 }

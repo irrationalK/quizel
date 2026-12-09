@@ -220,8 +220,13 @@
   max-height: 40vh;
   max-width: 100%;
   align-self: center;
-  border: var(--line);
+  border: var(--line-strong);
   border-radius: var(--radius);
+}
+
+/* Graphen: Breite aus der verfügbaren Höhe und dem Seitenverhältnis */
+div.media {
+  width: min(100%, calc(40vh * var(--aspect)));
 }
 
 .explanation {
