@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import {
   ANSWER_STYLES,
   AnswerTile,
@@ -14,8 +14,6 @@ import {
   toneStyle,
   type Tone,
 } from '../../ui'
-import type { GraphSpec } from '../../core/types'
-import { Graph } from '../../math/Graph'
 import { ServerTimeCheck } from './ServerTimeCheck'
 import styles from './Styleguide.module.css'
 
@@ -257,24 +255,13 @@ export function StyleguidePage() {
       <section className={styles.section}>
         <h2>Funktionsgraphen</h2>
         <p className={styles.muted}>Handy (links) und Beamer (rechts, kräftigere Linien).</p>
-        <div className={styles.grid2}>
-          <Graph spec={SAMPLE_GRAPH} />
-          <Graph spec={SAMPLE_GRAPH} variant="beamer" />
-        </div>
+        <Suspense fallback={<p className={styles.muted}>Graphen werden geladen …</p>}>
+          <GraphSamples />
+        </Suspense>
       </section>
     </div>
   )
 }
 
-const SAMPLE_GRAPH: GraphSpec = {
-  kind: 'graph',
-  viewport: [-3, 3, -2, 4],
-  functions: [
-    { term: 'x^4 - 2*x^2', label: 'f' },
-    { term: '0.5*x + 1', label: 'g', color: 'blau' },
-  ],
-  points: [
-    { x: -1, y: -1, label: 'T₁' },
-    { x: 1, y: -1, label: 'T₂' },
-  ],
-}
+// Graphen erst bei Bedarf laden (mathjs/JSXGraph sind groß)
+const GraphSamples = lazy(() => import('./GraphSamples'))
