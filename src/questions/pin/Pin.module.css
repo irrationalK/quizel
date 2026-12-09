@@ -1,0 +1,214 @@
+.wrap {
+  display: grid;
+  gap: var(--s3);
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+}
+
+.notice {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+/* Bild-Brett: Ebene liegt genau über dem Bild */
+.imageFrame {
+  position: relative;
+  justify-self: center;
+  max-width: 100%;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.imageFrame img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+}
+
+.imageBeamer {
+  border: var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.imageBeamer img {
+  max-height: 58vh;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.interactive {
+  touch-action: none;
+  cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.target {
+  fill: var(--green-soft);
+  fill-opacity: 0.75;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.pin {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  display: grid;
+  place-items: center;
+  background: var(--yellow);
+  border: var(--line);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.dragging {
+  transform: scale(1.25);
+}
+
+.hit {
+  background: var(--correct);
+}
+
+.miss {
+  background: var(--wrong);
+}
+
+/* Pin-Wolke am Beamer */
+.dot {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  opacity: 0.85;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.dotHit {
+  background: var(--correct);
+}
+
+.dotMiss {
+  background: var(--sand);
+}
+
+.crossX,
+.crossY {
+  position: absolute;
+  pointer-events: none;
+  border-color: var(--ink);
+  border-style: dashed;
+  opacity: 0.6;
+}
+
+.crossX {
+  left: 0;
+  right: 0;
+  border-width: 1.5px 0 0;
+}
+
+.crossY {
+  top: 0;
+  bottom: 0;
+  border-width: 0 0 0 1.5px;
+}
+
+.readout {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 22px));
+  padding: 2px var(--s2);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.readoutBelow {
+  transform: translate(-50%, 22px);
+}
+
+/* Am Handy weiter weg vom Finger */
+@media (pointer: coarse) {
+  .readout {
+    transform: translate(-50%, calc(-100% - 48px));
+  }
+  .readoutBelow {
+    transform: translate(-50%, 48px);
+  }
+}
+
+.targetLabel {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0 var(--s1);
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  margin: 0;
+  font-weight: 700;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.swatch {
+  width: 1em;
+  height: 1em;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s3);
+}
+
+/* Beamer: Brett neben dem Text */
+.boardBeamer {
+  width: min(100%, calc(58vh * var(--aspect)));
+  justify-self: center;
+}
+
+.boardDevice {
+  width: 100%;
+}

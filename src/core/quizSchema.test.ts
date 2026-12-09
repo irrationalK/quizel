@@ -47,11 +47,11 @@ describe('parseQuizFile', () => {
   })
 
   it('meldet noch nicht unterstützte Aufgabentypen verständlich', () => {
-    const r = parseQuizFile({ ...valid, questions: [{ id: 'x', type: 'pin', prompt: '' }] })
+    const r = parseQuizFile({ ...valid, questions: [{ id: 'x', type: 'slider', prompt: '' }] })
     expect(r.ok).toBe(false)
     if (!r.ok)
       expect(r.errors[0]).toBe(
-        'Frage 1: Der Aufgabentyp „pin“ (Anpinnen) wird noch nicht unterstützt.',
+        'Frage 1: Der Aufgabentyp „slider“ (Schieberegler) wird noch nicht unterstützt.',
       )
   })
 

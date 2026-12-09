@@ -1,6 +1,7 @@
 import type { BaseQuestion, QuestionType } from '../core/types'
 import { mcLogic } from './mc/logic'
 import { numberLogic } from './number/logic'
+import { pinLogic } from './pin/logic'
 import { truefalseLogic } from './truefalse/logic'
 import type { QuestionLogic } from './types'
 
@@ -12,6 +13,7 @@ export const QUESTION_LOGIC: Partial<Record<QuestionType, QuestionLogic>> = {
   mc: mcLogic as unknown as QuestionLogic,
   truefalse: truefalseLogic as unknown as QuestionLogic,
   number: numberLogic as unknown as QuestionLogic,
+  pin: pinLogic as unknown as QuestionLogic,
 }
 
 export function getLogic(type: QuestionType): QuestionLogic {
