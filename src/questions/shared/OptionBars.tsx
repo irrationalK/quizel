@@ -7,9 +7,13 @@ export type BarOption = {
   key: string
   /** Position für Buchstabe; ohne Angabe kein Buchstabe (z. B. Zahleneingaben) */
   index?: number
+  /** eigene Markierung statt Buchstabe (z. B. Zeilennummer) */
+  marker?: string
   text: string
   /** nur bei der Auflösung gesetzt */
   correct?: boolean
+  /** Text der Markierung „✓ …“ (Standard: richtig) */
+  correctLabel?: string
   /** teilweise richtig (nur bei der Auflösung) */
   partial?: boolean
   /** eigene Wahl (am Gerät) */
@@ -30,7 +34,12 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
   return (
     <ul className={styles.list}>
       {options.map((o) => {
-        const a = o.index === undefined ? null : answerStyle(o.index)
+        const a =
+          o.marker !== undefined
+            ? { letter: o.marker, tone: 'yellow-soft' as const }
+            : o.index === undefined
+              ? null
+              : answerStyle(o.index)
         const n = counts[o.key] ?? 0
         const dim = reveal && !o.correct && !o.partial
         return (
@@ -48,7 +57,9 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
             )}
             <span className={styles.label}>
               <MathText text={o.text} />
-              {reveal && o.correct && <span className={styles.correct}>✓ richtig</span>}
+              {reveal && o.correct && (
+                <span className={styles.correct}>✓ {o.correctLabel ?? 'richtig'}</span>
+              )}
               {reveal && !o.correct && o.partial && (
                 <span className={styles.partial}>teilweise</span>
               )}

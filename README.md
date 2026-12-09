@@ -88,7 +88,8 @@ Lokal werden die Sitzungen in `.simulate-sessions.json` gemerkt und wiederverwen
 
 1. Als Lehrkraft unter `#/login` anmelden → Bibliothek (`#/host`).
 2. Quiz importieren: JSON-Datei im Quizel-Format auswählen oder einfügen
-   (Beispiel: `quizzes/examples/grundversion-mc-truefalse.json`).
+   (Beispiele: `quizzes/examples/grundversion-mc-truefalse.json`, `ganzrationale-funktionen.json`,
+   `infofolie-umfrage-fehler.json`).
 3. „Spiel starten“ → Einstellungen wählen (Punkte, Anonymität, Zeit …) → „Spiel erstellen“.
 4. Beamer-Ansicht: QR-Code und PIN zeigen, mit „Start“ bzw. **Leertaste** weiter, **F** = Vollbild.
 

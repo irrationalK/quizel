@@ -131,6 +131,18 @@ export function QuestionView({
 }) {
   const mod = getModule(question.type)
   const closed = game.status === 'closed'
+  if (mod && !mod.hasAnswer) {
+    // Infofolie: Titel, Inhalt und Medien – ohne Countdown und Zähler
+    return (
+      <div className={styles.question}>
+        <mod.HostView question={question} data={question.data} distribution={null} />
+        <div className={question.media ? styles.withMedia : styles.body}>
+          <Media q={question} />
+          <MathText block text={question.prompt} className={styles.prompt} />
+        </div>
+      </div>
+    )
+  }
   return (
     <div className={styles.question}>
       <div className={styles.promptRow}>

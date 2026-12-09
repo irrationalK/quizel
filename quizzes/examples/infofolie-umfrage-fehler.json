@@ -1,0 +1,78 @@
+{
+  "format": "quizel",
+  "version": 1,
+  "title": "Nullstellen – Merksatz, Fehler finden, Umfrage",
+  "description": "Beispiel für Infofolie, Fehler finden und Umfrage",
+  "tags": ["EF", "ganzrationale Funktionen", "Beispiel"],
+  "settings": { "speedPoints": false, "defaultTimeLimit": 60 },
+  "questions": [
+    {
+      "id": "s1",
+      "type": "slide",
+      "title": "Merksatz: Satz vom Nullprodukt",
+      "prompt": "Ein Produkt ist genau dann $0$, wenn **mindestens ein Faktor** $0$ ist.\n\n$$x(x^2 - 4) = 0 \\iff x = 0 \\text{ oder } x^2 = 4$$",
+      "media": {
+        "kind": "graph",
+        "viewport": [-3, 3, -4, 4],
+        "functions": [{ "term": "x^3 - 4*x" }],
+        "points": [
+          { "x": -2, "y": 0 },
+          { "x": 0, "y": 0 },
+          { "x": 2, "y": 0 }
+        ]
+      }
+    },
+    {
+      "id": "f1",
+      "type": "finderror",
+      "prompt": "Bestimme die Nullstellen von $f(x) = x^3 - 4x$. In welcher Zeile steckt der **erste** Fehler?",
+      "tags": ["Nullstellen"],
+      "lines": [
+        { "text": "$x^3 - 4x = 0$", "feedback": "Der Ansatz $f(x) = 0$ ist richtig." },
+        {
+          "text": "$x^2 - 4 = 0$",
+          "feedback": "Durch $x$ teilen ist hier nicht erlaubt: Dabei geht die Lösung $x = 0$ verloren."
+        },
+        { "text": "$x^2 = 4$" },
+        { "text": "$x_1 = -2,\\quad x_2 = 2$" }
+      ],
+      "errorLine": 1,
+      "explanation": "Richtig: ausklammern. $x(x^2-4)=0$ liefert $x_1=0$, $x_2=-2$, $x_3=2$."
+    },
+    {
+      "id": "f2",
+      "type": "finderror",
+      "prompt": "Löse $x^2 - 6x + 5 = 0$ mit der pq-Formel. Wo ist der erste Fehler?",
+      "tags": ["pq-Formel"],
+      "lines": [
+        { "text": "$p = -6,\\quad q = 5$" },
+        { "text": "$x_{1,2} = 3 \\pm \\sqrt{9 - 5}$" },
+        { "text": "$x_{1,2} = 3 \\pm \\sqrt{4}$" },
+        { "text": "$x_1 = 1,\\quad x_2 = 7$", "feedback": "$3 + 2 = 5$, nicht $7$." }
+      ],
+      "errorLine": 3
+    },
+    {
+      "id": "p1",
+      "type": "poll",
+      "prompt": "Wie sicher fühlst du dich beim Berechnen von Nullstellen?",
+      "options": [
+        { "id": "a", "text": "sehr sicher" },
+        { "id": "b", "text": "eher sicher" },
+        { "id": "c", "text": "eher unsicher" },
+        { "id": "d", "text": "unsicher" }
+      ]
+    },
+    {
+      "id": "p2",
+      "type": "poll",
+      "prompt": "Welche Verfahren möchtest du noch einmal üben?",
+      "multi": true,
+      "options": [
+        { "id": "a", "text": "Ausklammern" },
+        { "id": "b", "text": "pq-Formel" },
+        { "id": "c", "text": "Substitution" }
+      ]
+    }
+  ]
+}

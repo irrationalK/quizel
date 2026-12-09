@@ -1,0 +1,20 @@
+.title {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.player {
+  display: grid;
+  gap: var(--s3);
+  text-align: center;
+}
+
+.hint {
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  background: var(--blue-soft);
+  border: var(--line);
+  border-radius: var(--radius);
+}
