@@ -1,16 +1,40 @@
+.table {
+  --cols: 1;
+  display: grid;
+  gap: var(--s2);
+}
+
+/* gleiche Spalten für Kopf und alle Zeilen: Wahlen stehen untereinander */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(7em, 1.3fr) repeat(var(--cols), minmax(0, 1fr));
+  align-items: center;
+  column-gap: var(--s2);
+}
+
+.head {
+  padding: 0 var(--s4);
+}
+
+.colLabel {
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.9em;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
 .rows {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--s3);
+  gap: var(--s2);
 }
 
 .row {
-  display: grid;
-  grid-template-columns: minmax(6em, 1fr) 2fr;
-  align-items: center;
-  gap: var(--s4);
+  min-height: 3.2em;
   padding: var(--s2) var(--s4);
   background: var(--paper);
   border: var(--line);
@@ -19,63 +43,13 @@
 }
 
 .label {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
   min-width: 0;
 }
 
-.chips {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  padding: var(--s1) var(--s3);
-  background: var(--yellow-soft);
-  border: var(--line);
-  border-radius: var(--radius-pill);
-}
-
-.chipLabel {
-  font-weight: 700;
-}
-
-.correct {
-  background: var(--correct);
-}
-
-.dim {
-  opacity: 0.5;
-}
-
-.mine {
-  opacity: 1;
-  outline: 3px solid var(--blue);
-  outline-offset: 1px;
-}
-
-.mineTag {
-  font-size: 0.75em;
-}
-
-@media (max-width: 520px) {
-  .row {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Kennung und Inhalt nebeneinander */
-.label {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-}
-
 .label > span {
   width: auto;
   justify-items: start;
@@ -83,5 +57,114 @@
 
 /* Graphen in der Zählung klein halten */
 .label [role='img'] {
-  width: 9rem;
+  width: 8rem;
+}
+
+.cell {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* --share: Stimmen relativ zur stärksten Wahl der Zeile (0..1) */
+.chip {
+  --share: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s1);
+  padding: var(--s1) var(--s3);
+  font-size: calc(1em * (0.85 + 0.55 * var(--share)));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--yellow) calc(12% + 88% * var(--share)), var(--paper));
+  border: var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.percent {
+  font-size: 0.7em;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* meiste Stimmen: deutlich hervorgehoben */
+.top {
+  border: var(--line-strong);
+  box-shadow: var(--shadow);
+}
+
+/* keine Stimme: klein und blass */
+.zero {
+  font-size: 0.8em;
+  color: var(--muted);
+  background: transparent;
+  border-color: var(--muted);
+  border-style: dashed;
+  opacity: 0.5;
+}
+
+.correct {
+  background: var(--correct);
+}
+
+.correct.zero {
+  color: var(--ink);
+  border-color: var(--ink);
+  border-style: solid;
+  opacity: 1;
+}
+
+.mine {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.mineTag {
+  font-size: 0.7em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Handy: Element über den Zellen */
+@media (max-width: 520px) {
+  .grid {
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    row-gap: var(--s2);
+  }
+
+  .head > span:first-child {
+    display: none;
+  }
+
+  .head {
+    padding: 0 var(--s3);
+  }
+
+  .row {
+    padding: var(--s2) var(--s3);
+  }
+
+  .label {
+    grid-column: 1 / -1;
+  }
+
+  .colLabel {
+    font-size: 0.75em;
+  }
+
+  .chip {
+    padding: 2px var(--s3);
+    font-size: calc(1em * (0.85 + 0.3 * var(--share)));
+  }
 }
