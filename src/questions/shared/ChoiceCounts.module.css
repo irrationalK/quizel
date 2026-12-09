@@ -152,6 +152,17 @@
   border-radius: var(--radius-pill);
 }
 
+/* eigene richtige Wahl bei der Auflösung: grün umrandet */
+.mineRight {
+  outline-color: var(--green);
+}
+
+.mineTagRight {
+  padding: 0 var(--s2);
+  background: var(--green-soft);
+  border-radius: var(--radius-pill);
+}
+
 .mineTag {
   font-size: 0.7em;
   font-weight: 700;

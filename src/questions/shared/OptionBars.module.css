@@ -70,6 +70,15 @@
   background: var(--red);
 }
 
+/* eigene richtige Wahl bei der Auflösung */
+.mineRight {
+  background: var(--green-soft);
+}
+
+.mineTagRight {
+  background: var(--green);
+}
+
 .partial {
   background: var(--yellow);
 }
