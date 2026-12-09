@@ -296,6 +296,7 @@ export function createPlayerBackend(): PlayerBackend {
         anonymity: data.anonymity,
         joinable: data.joinable,
         alreadyJoined: data.already_joined,
+        kicked: Boolean(data.kicked),
       }
     },
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GameRow, HostBackend, PlayerRow } from '../../core/backend'
 import { remainingMs, parseServerTimestamp } from '../../core/clock'
 import { advance, skip } from '../../core/hostFlow'
+import { isOlderGame } from '../../core/gameOrder'
 import type { PartialSettings } from '../../core/settings'
 import type { BaseQuestion } from '../../core/types'
 import { getLogicFor } from '../../questions/logicRegistry'
@@ -67,6 +68,8 @@ export function useHostGame({
   const autoClosedRef = useRef<string | null>(null)
 
   const acceptGame = useCallback((g: GameRow) => {
+    // verspätete ältere Stände (Realtime/Nachladen) nicht übernehmen
+    if (isOlderGame(g, gameRef.current)) return
     gameRef.current = g
     setGame(g)
   }, [])

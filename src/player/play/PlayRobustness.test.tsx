@@ -84,14 +84,52 @@ describe('SuS-Robustheit', () => {
       await act(async () => {
         await server.host.kickPlayer(gameId, myId)
       })
-      // wird beim nächsten Nachladen erkannt
+      // wird beim nächsten Nachladen erkannt; nach Spielbeginn kein Neubeitritt
       expect(
         await screen.findByText(
-          'Du wurdest aus diesem Spiel entfernt.',
+          'Du wurdest entfernt',
           {},
           { timeout: PLAYER_POLL_MS_FOR_TESTS + 1500 },
         ),
       ).toBeTruthy()
+      expect(screen.queryByText('Zwei ist gerade.')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Mit neuem Namen beitreten' })).toBeNull()
+      // auch über den QR-Code geht es nicht zurück ins Spiel
+      expect(await me.joinGame(pin, 'Mia2').catch((e: Error) => e.message)).toBe(
+        'Du wurdest aus diesem Spiel entfernt.',
+      )
+    },
+    PLAYER_POLL_MS_FOR_TESTS + 4000,
+  )
+
+  it(
+    'in der Lobby Entfernte treten mit neuem Namen wieder bei',
+    async () => {
+      const server = new LocalGameServer()
+      const quizId = server.addQuiz('Testquiz', questions.length)
+      const { gameId, pin } = await server.host.createGame(quizId, {})
+      const me = renderJoin(server, pin, gameId)
+      fireEvent.change(await screen.findByLabelText('Dein Spitzname'), {
+        target: { value: 'Blödmann' },
+      })
+      await click(screen.getByRole('button', { name: 'Beitreten' }))
+      await screen.findByText(/Schau zum Beamer/)
+      const myId = (await me.getMyPlayer(gameId))!.id
+      await act(async () => {
+        await server.host.kickPlayer(gameId, myId)
+      })
+      const rejoin = await screen.findByRole(
+        'button',
+        { name: 'Mit neuem Namen beitreten' },
+        { timeout: PLAYER_POLL_MS_FOR_TESTS + 1500 },
+      )
+      await click(rejoin)
+      expect(await screen.findByText(/Wähle einen neuen Namen/)).toBeTruthy()
+      fireEvent.change(screen.getByLabelText('Dein Spitzname'), { target: { value: 'Mia' } })
+      await click(screen.getByRole('button', { name: 'Beitreten' }))
+      expect(await screen.findByText(/Schau zum Beamer/)).toBeTruthy()
+      const players = await server.host.listPlayers(gameId)
+      expect(players.map((p) => [p.nickname, p.kicked])).toEqual([['Mia', false]])
     },
     PLAYER_POLL_MS_FOR_TESTS + 4000,
   )

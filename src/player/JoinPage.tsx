@@ -6,6 +6,7 @@ import { generateNickname } from '../core/names'
 import { createPlayerBackend } from '../lib/gameBackend'
 import { isSupabaseConfigured } from '../lib/supabase'
 import { Button, Card, Input, Sticker } from '../ui'
+import { rememberPin } from './pinMemory'
 
 const NAME_MIN = NICKNAME_MIN
 const NAME_MAX = NICKNAME_MAX
@@ -43,6 +44,7 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
         if (!info) return setLookup({ state: 'missing' })
         if (info.alreadyJoined) {
           const joined = await backend.joinGame(pin, null)
+          rememberPin(joined.gameId, pin)
           if (active) navigate(`/play/${joined.gameId}`, { replace: true })
           return
         }
@@ -71,6 +73,7 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
     setError(undefined)
     try {
       const joined = await backend.joinGame(pin, free ? name : null)
+      rememberPin(joined.gameId, pin)
       navigate(`/play/${joined.gameId}`, { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Beitreten hat nicht geklappt.')
@@ -100,6 +103,18 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
 
   const { info } = lookup
   const unsupported = info.mode === 'team' || info.nicknameMode === 'roster'
+  // nach Spielbeginn entfernt: kein erneuter Beitritt
+  if (info.kicked && info.status !== 'lobby') {
+    return (
+      <div className={page.narrow}>
+        <Card tone="red-soft" pop className={page.stack}>
+          <h2>Du wurdest entfernt</h2>
+          <p>Die Lehrkraft hat dich aus diesem Spiel entfernt. Du kannst nicht mehr mitspielen.</p>
+        </Card>
+        <Link to="/">Zur Startseite</Link>
+      </div>
+    )
+  }
 
   return (
     <div className={page.narrow}>
@@ -108,6 +123,11 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
           PIN {pin}
         </Sticker>
         <h1>{info.title}</h1>
+        {info.kicked && (
+          <p role="status">
+            Du wurdest aus dem Spiel entfernt. Wähle einen neuen Namen, um wieder beizutreten.
+          </p>
+        )}
         {!info.joinable ? (
           <p>Das Spiel hat schon begonnen – späte Beitritte sind ausgeschaltet.</p>
         ) : unsupported ? (

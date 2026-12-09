@@ -7,6 +7,7 @@ import {
   type PlayerBackend,
   type PlayerRow,
 } from '../../core/backend'
+import { isOlderGame } from '../../core/gameOrder'
 
 /** Nachladen als Rückfall zu Realtime, solange das Spiel läuft */
 export const PLAYER_POLL_MS = 2500
@@ -17,6 +18,8 @@ export type PlayerGameState = {
   answers: AnswerRow[]
   /** Fehler, bei dem das Spiel nicht weitergeht (z. B. nicht im Spiel) */
   fatal: string | null
+  /** von der Lehrkraft entfernt – endgültig für diese Ansicht */
+  kicked: boolean
   /** vorübergehender Hinweis, z. B. „Die Zeit ist abgelaufen.“ */
   notice: string | null
   offline: boolean
@@ -35,6 +38,16 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
   const [me, setMe] = useState<PlayerRow | null>(null)
   const [answers, setAnswers] = useState<AnswerRow[]>([])
   const [fatal, setFatal] = useState<string | null>(null)
+  const [kicked, setKicked] = useState(false)
+  const kickedRef = useRef(false)
+  /** endgültige Fehler: entfernt bzw. nicht (mehr) im Spiel */
+  const fail = useCallback((code: string, message?: string) => {
+    if (code === 'kicked') {
+      kickedRef.current = true
+      setKicked(true)
+    }
+    setFatal(message ?? errorMessage(code))
+  }, [])
   const [notice, setNotice] = useState<string | null>(null)
   const [offline, setOffline] = useState(
     () => typeof navigator !== 'undefined' && !navigator.onLine,
@@ -54,8 +67,14 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
   }, [backend, gameId])
 
   const lastJson = useRef<string | null>(null)
+  const lastGame = useRef<GameRow | null>(null)
   const acceptGame = useCallback(
     (g: GameRow) => {
+      // nach dem Entfernen keine Spielzustände mehr übernehmen
+      if (kickedRef.current) return
+      // verspätete ältere Stände (Realtime/Nachladen) nicht übernehmen
+      if (isOlderGame(g, lastGame.current)) return
+      lastGame.current = g
       // unveränderte Zeile (z. B. beim Nachladen) nicht erneut setzen
       const json = JSON.stringify(g)
       if (json === lastJson.current) return
@@ -81,9 +100,12 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
       setLinkDown(false)
     } catch (e) {
       if (e instanceof BackendError && e.code === 'network') return setLinkDown(true)
-      setFatal(e instanceof Error ? e.message : errorMessage('unknown'))
+      fail(
+        e instanceof BackendError ? e.code : 'unknown',
+        e instanceof Error ? e.message : undefined,
+      )
     }
-  }, [backend, gameId, refreshMine, acceptGame])
+  }, [backend, gameId, refreshMine, acceptGame, fail])
 
   useEffect(() => {
     // erst nach dem Rendern einlesen (Zustand wird asynchron gesetzt)
@@ -129,14 +151,14 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
         (e: unknown) => {
           const code = e instanceof BackendError ? e.code : 'unknown'
           // entfernt bzw. nicht mehr im Spiel: endgültig
-          if (code === 'kicked' || code === 'not_in_game') setFatal(errorMessage(code))
+          if (code === 'kicked' || code === 'not_in_game') fail(code)
           // sonst: Server nicht erreichbar → Hinweis zeigen, weiter versuchen
           else setLinkDown(true)
         },
       )
     }, PLAYER_POLL_MS)
     return () => clearInterval(t)
-  }, [running, backend, gameId, acceptGame])
+  }, [running, backend, gameId, acceptGame, fail])
 
   const current =
     game && me
@@ -175,12 +197,13 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
       } catch (e) {
         const code = e instanceof BackendError ? e.code : 'unknown'
         if (code === 'already_answered') await refreshMine().catch(() => undefined)
+        else if (code === 'kicked' || code === 'not_in_game') fail(code)
         else setNotice(e instanceof Error ? e.message : errorMessage(code))
       } finally {
         setSubmitting(false)
       }
     },
-    [backend, game, me, submitting, refreshMine],
+    [backend, game, me, submitting, refreshMine, fail],
   )
 
   return {
@@ -188,6 +211,7 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
     me,
     answers,
     fatal,
+    kicked,
     notice,
     offline: offline || linkDown,
     submitting,

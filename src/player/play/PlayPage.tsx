@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { PlayerBackend } from '../../core/backend'
 import { resolveSettings } from '../../core/settings'
 import { createPlayerBackend } from '../../lib/gameBackend'
 import { useClockOffset } from '../../lib/useClockOffset'
-import { Card } from '../../ui'
+import { Button, Card } from '../../ui'
+import { recallPin } from '../pinMemory'
 import {
   AnsweredWait,
   ClosedWait,
@@ -15,7 +16,7 @@ import {
   RevealPlay,
 } from './PhaseViews'
 import styles from './Play.module.css'
-import { usePlayerGame } from './usePlayerGame'
+import { PLAYER_POLL_MS, usePlayerGame } from './usePlayerGame'
 
 /** SuS-Spielansicht (#/play/:gameId) */
 export function PlayPage() {
@@ -37,6 +38,9 @@ export function PlayGame({
   const state = usePlayerGame(backend, gameId)
   const { game, me } = state
 
+  if (state.kicked) {
+    return <KickedNotice backend={backend} gameId={gameId} pin={game?.pin ?? recallPin(gameId)} />
+  }
   if (state.fatal) {
     return (
       <div className={styles.shell}>
@@ -107,6 +111,63 @@ export function PlayGame({
       {game.status === 'finished' && (
         <FinishedPlay game={game} me={me} answers={state.answers} settings={settings} />
       )}
+    </div>
+  )
+}
+
+/**
+ * Hinweis nach dem Entfernen. Vor Spielbeginn darf man mit neuem Namen wieder beitreten
+ * (z. B. nach einem unpassenden Namen); danach bleibt die Ansicht hier stehen.
+ */
+function KickedNotice({
+  backend,
+  gameId,
+  pin,
+}: {
+  backend: PlayerBackend
+  gameId: string
+  pin: string | null
+}) {
+  const navigate = useNavigate()
+  const [canRejoin, setCanRejoin] = useState(false)
+
+  useEffect(() => {
+    if (!pin) return
+    let active = true
+    const check = () =>
+      backend.lookupGame(pin).then(
+        (info) => {
+          if (!active) return
+          setCanRejoin(
+            Boolean(info && info.gameId === gameId && info.kicked && info.status === 'lobby'),
+          )
+        },
+        () => undefined,
+      )
+    void check()
+    // Spielbeginn erkennen: danach ist kein Neubeitritt mehr möglich
+    const t = setInterval(check, PLAYER_POLL_MS)
+    return () => {
+      active = false
+      clearInterval(t)
+    }
+  }, [backend, gameId, pin])
+
+  return (
+    <div className={styles.shell}>
+      <Card tone="red-soft" className={styles.center}>
+        <h2>Du wurdest entfernt</h2>
+        <p>Die Lehrkraft hat dich aus diesem Spiel entfernt.</p>
+        {canRejoin && pin && (
+          <>
+            <p>Das Spiel hat noch nicht begonnen – du kannst mit einem neuen Namen beitreten.</p>
+            <Button tone="green" size="lg" block onClick={() => navigate(`/join/${pin}`)}>
+              Mit neuem Namen beitreten
+            </Button>
+          </>
+        )}
+      </Card>
+      <Link to="/">Zur Startseite</Link>
     </div>
   )
 }

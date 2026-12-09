@@ -198,7 +198,10 @@ select tests.fails(format('select public.submit_answer(%L, 0, 1, ''{}'')', :'gam
   'kicked', 'Entfernte SuS können nicht antworten');
 select tests.ok(tests.count('select * from public.games') = 0, 'Entfernte SuS sehen das Spiel nicht mehr');
 select tests.fails(format('select public.join_game(%L, ''Ben2'')', :'pin1'), 'kicked',
-  'Entfernte SuS können nicht erneut beitreten');
+  'Nach Spielbeginn entfernte SuS können nicht erneut beitreten');
+select tests.ok((public.lookup_game(:'pin1') ->> 'kicked')::boolean
+  and not (public.lookup_game(:'pin1') ->> 'already_joined')::boolean,
+  'lookup_game: entfernt, nicht „schon beigetreten“');
 
 -- Zeitfenster: 1 Sekunde Toleranz
 select tests.login(:s3, true);
@@ -272,6 +275,24 @@ select tests.ok((select max(c) - min(c) from (select count(*) c from public.play
   where p.game_id = :'game2' group by p.team_id) x) = 1 and
   (select count(distinct team_id) from public.players where game_id = :'game2') = 2,
   'Zufällige Zuteilung füllt das kleinste Team');
+
+-- Vor Spielbeginn entfernt: neu beitreten mit anderem Namen
+select tests.login(:t1, false);
+update public.players set kicked = true where game_id = :'game2' and nickname = 'Cleo';
+select tests.login(:s3, true);
+select tests.ok((public.lookup_game(:'pin2') ->> 'kicked')::boolean
+  and not (public.lookup_game(:'pin2') ->> 'already_joined')::boolean,
+  'lookup_game meldet Entfernung statt „schon beigetreten“');
+select tests.ok(not (public.join_game(:'pin2', 'Clea') ->> 'rejoined')::boolean,
+  'In der Lobby entfernte SuS treten mit neuem Namen neu bei');
+select tests.ok((public.lookup_game(:'pin2') ->> 'already_joined')::boolean
+  and not (public.lookup_game(:'pin2') ->> 'kicked')::boolean,
+  'Nach Neubeitritt gilt der Spieler wieder als beigetreten');
+select tests.admin();
+select tests.ok((select count(*) from public.players where game_id = :'game2'
+  and user_id = :s3) = 1
+  and (select nickname from public.players where game_id = :'game2' and user_id = :s3) = 'Clea',
+  'Alte Spielerzeile wird ersetzt');
 
 select tests.login(:t1, false);
 select r ->> 'pin' as pin3
