@@ -6,6 +6,9 @@ import { pinLogic } from './pin/logic'
 import { finderrorLogic } from './finderror/logic'
 import { pollLogic } from './poll/logic'
 import { slideLogic } from './slide/logic'
+import { categorizeLogic } from './categorize/logic'
+import { matchLogic } from './match/logic'
+import { sliderLogic } from './slider/logic'
 import { truefalseLogic } from './truefalse/logic'
 import type { QuestionLogic } from './types'
 
@@ -21,6 +24,9 @@ export const QUESTION_LOGIC: Partial<Record<QuestionType, QuestionLogic>> = {
   finderror: finderrorLogic as unknown as QuestionLogic,
   poll: pollLogic as unknown as QuestionLogic,
   slide: slideLogic as unknown as QuestionLogic,
+  categorize: categorizeLogic as unknown as QuestionLogic,
+  match: matchLogic as unknown as QuestionLogic,
+  slider: sliderLogic as unknown as QuestionLogic,
   order: orderLogic as unknown as QuestionLogic,
 }
 

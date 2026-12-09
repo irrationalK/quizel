@@ -1,0 +1,18 @@
+.content {
+  display: grid;
+  gap: var(--s1);
+  justify-items: center;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Reine Anzeige: JSXGraph darf keine Klicks abfangen (die Karte ist der Button). */
+.graph,
+.graph * {
+  pointer-events: none !important;
+}
+
+.graph {
+  /* Der Graph füllt die Breite seines Containers; ohne Breite (auto) bitte von außen setzen. */
+  max-width: min(100%, 240px);
+}

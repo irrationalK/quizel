@@ -1,0 +1,113 @@
+.hint {
+  margin: 0 0 var(--s3);
+  color: var(--muted);
+}
+
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--s6);
+  align-items: start;
+}
+
+.column {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+  position: relative;
+  z-index: 1;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--s2);
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+button.item:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: var(--shadow-pressed);
+}
+
+button.item:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button.item:disabled {
+  cursor: default;
+}
+
+.static {
+  cursor: default;
+}
+
+.selected {
+  background: var(--blue-soft);
+  box-shadow: var(--shadow-lg);
+}
+
+.paired {
+  background: var(--yellow-soft);
+}
+
+.marker {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.8em;
+  padding: 0 var(--s1);
+  background: var(--yellow);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  font-weight: 800;
+}
+
+.assigned {
+  grid-column: 1 / -1;
+  justify-self: end;
+  font-size: 0.8em;
+  font-weight: 700;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
+
+.lines line {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.submit {
+  margin-top: var(--s4);
+}
+
+@media (max-width: 420px) {
+  .board {
+    column-gap: var(--s4);
+  }
+}
