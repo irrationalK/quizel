@@ -15,7 +15,7 @@
   font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--ink);
-  background: var(--yellow);
+  background: var(--paper);
   border: var(--line);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
@@ -41,7 +41,7 @@
   box-shadow: var(--shadow-focus);
 }
 
-/* Rechenzeichen und Löschen: Blau als Akzent */
+/* Rechenzeichen und Löschen */
 .op {
-  background: var(--blue);
+  background: var(--yellow-soft);
 }
