@@ -2,7 +2,7 @@
   "format": "quizel",
   "version": 1,
   "title": "Ganzrationale Funktionen – Rechnen und Ablesen",
-  "description": "Beispiel für die Mathe-Aufgabentypen (Zahleneingabe, Anpinnen, Graphen)",
+  "description": "Beispiel für die Mathe-Aufgabentypen (Zahleneingabe, Anpinnen, Reihenfolge, Graphen)",
   "tags": ["EF", "ganzrationale Funktionen", "Beispiel"],
   "settings": {
     "speedPoints": false,
@@ -38,6 +38,36 @@
       "solution": [-2, 0, 2],
       "unordered": true,
       "explanation": "Ausklammern: $x(x^2-4)=0$, also $x=0$ oder $x^2=4$ – dabei $x=0$ nicht vergessen!"
+    },
+    {
+      "id": "nullstellen-schritte",
+      "type": "order",
+      "prompt": "Bringe die Schritte zur Berechnung der Nullstellen von $f(x)=x^3-4x$ in die richtige Reihenfolge.",
+      "tags": ["Nullstellen"],
+      "partial": true,
+      "items": [
+        {
+          "id": "null",
+          "text": "Ansatz: $x^3-4x=0$"
+        },
+        {
+          "id": "ausklammern",
+          "text": "Ausklammern: $x\\,(x^2-4)=0$"
+        },
+        {
+          "id": "nullprodukt",
+          "text": "Satz vom Nullprodukt: $x=0$ oder $x^2-4=0$"
+        },
+        {
+          "id": "wurzel",
+          "text": "$x^2=4$, also $x=-2$ oder $x=2$"
+        },
+        {
+          "id": "ergebnis",
+          "text": "Nullstellen: $x_1=-2$, $x_2=0$, $x_3=2$"
+        }
+      ],
+      "explanation": "Erst $f(x)=0$ setzen, dann $x$ ausklammern und den Satz vom Nullprodukt anwenden."
     },
     {
       "id": "funktionswert",
