@@ -36,7 +36,7 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
       {options.map((o) => {
         const a =
           o.marker !== undefined
-            ? { letter: o.marker, tone: 'yellow-soft' as const }
+            ? { letter: o.marker, tone: 'yellow' as const }
             : o.index === undefined
               ? null
               : answerStyle(o.index)
