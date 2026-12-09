@@ -1,0 +1,77 @@
+/* Animierte Rangliste: Zeilen liegen übereinander und werden per --pos verschoben */
+.ranking {
+  --row-h: 2.9em;
+  --row-gap: var(--s3);
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: min(100%, 40em);
+  font-size: var(--fs-lg);
+  /* Platz für die sichtbaren Zeilen plus Schatten */
+  height: calc(var(--rows) * (var(--row-h) + var(--row-gap)));
+}
+
+.row {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--row-h);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 2.5em 1fr auto auto;
+  align-items: center;
+  gap: var(--s4);
+  padding: 0 var(--s5);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transform: translateY(calc(var(--pos) * (var(--row-h) + var(--row-gap))));
+  transition:
+    transform 700ms var(--ease-spring),
+    opacity 400ms ease;
+}
+
+.lead {
+  background: var(--yellow);
+  box-shadow: var(--shadow-lg);
+}
+
+.hidden {
+  opacity: 0;
+}
+
+.rank {
+  font-weight: 800;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  text-align: left;
+  font-weight: 700;
+}
+
+.gain {
+  grid-column: 3;
+  font-size: var(--fs-md);
+  animation: appear var(--dur-pop) var(--ease-spring) both;
+}
+
+.score {
+  grid-column: 4;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

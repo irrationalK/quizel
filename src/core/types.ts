@@ -87,10 +87,13 @@ export type LeaderboardEntry = {
   nickname: string | null
   avatar: string | null
   score: number
+  /** Stand vor der letzten Frage (nur Zwischenstand, für die Animation) */
+  previousScore?: number
+  previousRank?: number
 }
 
 export type Leaderboard = {
-  /** Top-Liste für den Beamer (leer bei Anonymität) */
+  /** Top-Liste für den Beamer (leer bei Anonymität); im Zwischenstand evtl. mehr als 5 (siehe buildLeaderboard) */
   top: LeaderboardEntry[]
   /** Platz je Spieler-ID – jedes Gerät sieht so nur seine eigene Platzierung */
   ranks: Record<string, number>
@@ -111,4 +114,7 @@ export type TeamLeaderboardEntry = {
   score: number
   /** aktive Mitglieder */
   size: number
+  /** Stand vor der letzten Frage (nur Zwischenstand, für die Animation) */
+  previousScore?: number
+  previousRank?: number
 }

@@ -70,7 +70,7 @@ describe('Team-Rangliste am Beamer', () => {
     expect(screen.getByRole('heading', { name: 'Podium' })).toBeTruthy()
     expect(screen.getByText('Wale')).toBeTruthy()
     expect(screen.getByText('650 Punkte ⌀')).toBeTruthy()
-    const rest = screen.getByRole('list', { name: 'Weitere Teams' })
+    const rest = screen.getByRole('list', { name: 'Weitere Plätze' })
     expect(rest.textContent).toContain('Frösche')
   })
 

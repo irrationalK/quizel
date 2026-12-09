@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { GameRow, PlayerRow, TeamRow } from '../../core/backend'
 import type { GameSettings } from '../../core/settings'
 import { resolveSettings, showNamesOnBeamer } from '../../core/settings'
@@ -11,6 +12,7 @@ import { MathText } from '../../math/MathText'
 import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
 import { Animal, Card, Sticker } from '../../ui'
+import { AnimatedRanking, type RankingRow } from './AnimatedRanking'
 import { SettingsForm } from '../setup/SettingsForm'
 import { Countdown } from './Countdown'
 import styles from './HostGame.module.css'
@@ -187,55 +189,45 @@ export function RevealStage({ game, question }: { game: GameRow; question: Publi
   )
 }
 
-function Ranking({ board, limit }: { board: Leaderboard; limit: number }) {
-  return (
-    <ol className={styles.ranking}>
-      {board.top.slice(0, limit).map((e) => (
-        <li key={e.playerId} className="pop-in">
-          <span className={styles.rank}>{e.rank}.</span>
-          <span className={styles.rankName}>
-            <Animal kind={e.avatar} size="1.4em" />
-            {e.nickname}
-          </span>
-          <span className={styles.rankScore}>{e.score.toLocaleString('de-DE')}</span>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
 function teamColor(color: string | null) {
   return `var(--${color ?? 'sand'})`
 }
 
-/** Team-Rangliste: alle Teams, Zeile in Teamfarbe */
-function TeamRanking({
-  teams,
-  teamScoring,
-}: {
-  teams: TeamLeaderboardEntry[]
-  teamScoring: 'avg' | 'sum'
-}) {
-  return (
-    <ol className={`${styles.ranking} ${styles.teamRanking}`} aria-label="Team-Rangliste">
-      {teams.map((t) => (
-        <li key={t.teamId} className="pop-in" style={{ background: teamColor(t.color) }}>
-          <span className={styles.rank}>{t.rank}.</span>
-          <span className={styles.rankName}>
-            {t.icon && <Animal kind={t.icon} color="var(--paper)" size="1.4em" />}
-            {t.name}
-            <span className={styles.teamSize}>
-              {t.size} {t.size === 1 ? 'Person' : 'Personen'}
-            </span>
-          </span>
-          <span className={styles.rankScore}>
-            {t.score.toLocaleString('de-DE')}
-            {teamScoring === 'avg' && <span className={styles.teamSize}> ⌀</span>}
-          </span>
-        </li>
-      ))}
-    </ol>
-  )
+function teamRows(teams: TeamLeaderboardEntry[], teamScoring: 'avg' | 'sum'): RankingRow[] {
+  return teams.map((t) => ({
+    key: t.teamId,
+    rank: t.rank,
+    score: t.score,
+    previousRank: t.previousRank,
+    previousScore: t.previousScore,
+    background: teamColor(t.color),
+    label: (
+      <>
+        {t.icon && <Animal kind={t.icon} color="var(--paper)" size="1.4em" />}
+        {t.name}
+        <span className={styles.teamSize}>
+          {t.size} {t.size === 1 ? 'Person' : 'Personen'}
+        </span>
+      </>
+    ),
+    unit: teamScoring === 'avg' ? <span className={styles.teamSize}> ⌀</span> : null,
+  }))
+}
+
+function playerRows(board: Leaderboard): RankingRow[] {
+  return board.top.map((e) => ({
+    key: e.playerId,
+    rank: e.rank,
+    score: e.score,
+    previousRank: e.previousRank,
+    previousScore: e.previousScore,
+    label: (
+      <>
+        <Animal kind={e.avatar} size="1.4em" />
+        {e.nickname}
+      </>
+    ),
+  }))
 }
 
 export function LeaderboardStage({
@@ -249,7 +241,10 @@ export function LeaderboardStage({
     return (
       <div className={styles.center}>
         <h2>Zwischenstand</h2>
-        <TeamRanking teams={board.teams} teamScoring={settings.teamScoring} />
+        <AnimatedRanking
+          label="Team-Rangliste"
+          rows={teamRows(board.teams, settings.teamScoring)}
+        />
         {settings.teamScoring === 'avg' && (
           <p className={styles.note}>⌀ = Durchschnitt der Punkte im Team</p>
         )}
@@ -269,7 +264,7 @@ export function LeaderboardStage({
   return (
     <div className={styles.center}>
       <h2>Zwischenstand</h2>
-      <Ranking board={board} limit={5} />
+      <AnimatedRanking label="Rangliste" rows={playerRows(board)} limit={5} />
     </div>
   )
 }
@@ -285,7 +280,22 @@ export function FinishedStage({
 }) {
   const board = game.leaderboard
   if (settings.scoring && board?.teams && board.teams.length > 0) {
-    return <TeamPodium teams={board.teams} teamScoring={settings.teamScoring} />
+    const unit = settings.teamScoring === 'avg' ? 'Punkte ⌀' : 'Punkte'
+    return (
+      <Podium
+        entries={board.teams.map((t) => ({
+          key: t.teamId,
+          rank: t.rank,
+          name: t.name,
+          icon: t.icon ? <Animal kind={t.icon} color={teamColor(t.color)} size="2.6em" /> : null,
+          smallIcon: t.icon ? (
+            <Animal kind={t.icon} color={teamColor(t.color)} size="1.2em" />
+          ) : null,
+          score: `${t.score.toLocaleString('de-DE')} ${unit}`,
+          block: teamColor(t.color),
+        }))}
+      />
+    )
   }
   const podium = settings.scoring && showNamesOnBeamer(settings) && board && board.top.length > 0
   if (!podium) {
@@ -303,73 +313,80 @@ export function FinishedStage({
       </div>
     )
   }
-  const top = board.top.slice(0, 3)
-  // Reihenfolge auf dem Podium: 2 – 1 – 3; Höhe nach Stufe, Zahl nach Platz (Gleichstand möglich)
-  const slots = [
-    { entry: top[1], step: styles.place2 },
-    { entry: top[0], step: styles.place1 },
-    { entry: top[2], step: styles.place3 },
-  ]
   return (
-    <div className={styles.center}>
-      <h2>Podium</h2>
-      <div className={styles.podium}>
-        {slots.map(({ entry: e, step }) =>
-          e ? (
-            <div key={e.playerId} className={`${styles.step} ${step} pop-in`}>
-              <Animal kind={e.avatar} size="2.6em" />
-              <span className={styles.stepName}>{e.nickname}</span>
-              <span className={styles.stepScore}>{e.score.toLocaleString('de-DE')} Punkte</span>
-              <span className={styles.stepBlock}>{e.rank}</span>
-            </div>
-          ) : null,
-        )}
-      </div>
-    </div>
+    <Podium
+      entries={board.top.map((e) => ({
+        key: e.playerId,
+        rank: e.rank,
+        name: e.nickname ?? '',
+        icon: <Animal kind={e.avatar} size="2.6em" />,
+        smallIcon: <Animal kind={e.avatar} size="1.2em" />,
+        score: `${e.score.toLocaleString('de-DE')} Punkte`,
+      }))}
+    />
   )
 }
 
-/** Team-Podium: die ersten drei Teams, darunter die übrigen */
-function TeamPodium({
-  teams,
-  teamScoring,
-}: {
-  teams: TeamLeaderboardEntry[]
-  teamScoring: 'avg' | 'sum'
-}) {
+type PodiumEntry = {
+  key: string
+  rank: number
+  name: string
+  icon: ReactNode
+  smallIcon: ReactNode
+  score: string
+  /** Farbe der Stufe (Teams); sonst Gelb/Blau/Rot nach Stufe */
+  block?: string
+}
+
+/** Zeitpunkte der Einblendung: erst Platz 3, dann 2, dann 1, zum Schluss die übrigen */
+const PODIUM_DELAYS = { third: 400, second: 1600, first: 3000, rest: 4600 }
+
+/** Podium: die ersten drei nacheinander (3 – 2 – 1), danach die übrigen als Liste */
+function Podium({ entries }: { entries: PodiumEntry[] }) {
+  // Reihenfolge auf dem Podium: 2 – 1 – 3; Höhe nach Stufe, Zahl nach Platz (Gleichstand möglich)
   const slots = [
-    { entry: teams[1], step: styles.place2 },
-    { entry: teams[0], step: styles.place1 },
-    { entry: teams[2], step: styles.place3 },
+    { entry: entries[1], step: styles.place2, delay: PODIUM_DELAYS.second },
+    { entry: entries[0], step: styles.place1, delay: PODIUM_DELAYS.first },
+    { entry: entries[2], step: styles.place3, delay: PODIUM_DELAYS.third },
   ]
-  const rest = teams.slice(3)
-  const unit = teamScoring === 'avg' ? 'Punkte ⌀' : 'Punkte'
+  const rest = entries.slice(3)
   return (
     <div className={styles.center}>
       <h2>Podium</h2>
       <div className={styles.podium}>
-        {slots.map(({ entry: t, step }) =>
-          t ? (
-            <div key={t.teamId} className={`${styles.step} ${step} pop-in`}>
-              {t.icon && <Animal kind={t.icon} color={teamColor(t.color)} size="2.6em" />}
-              <span className={styles.stepName}>{t.name}</span>
-              <span className={styles.stepScore}>
-                {t.score.toLocaleString('de-DE')} {unit}
-              </span>
-              <span className={styles.stepBlock} style={{ background: teamColor(t.color) }}>
-                {t.rank}
+        {slots.map(({ entry: e, step, delay }) =>
+          e ? (
+            <div
+              key={e.key}
+              className={`${styles.step} ${step}`}
+              style={{ ['--delay' as string]: `${delay}ms` }}
+            >
+              <div className={styles.stepHead}>
+                {e.icon}
+                <span className={styles.stepName}>{e.name}</span>
+                <span className={styles.stepScore}>{e.score}</span>
+              </div>
+              <span
+                className={styles.stepBlock}
+                style={e.block ? { background: e.block } : undefined}
+              >
+                {e.rank}
               </span>
             </div>
           ) : null,
         )}
       </div>
       {rest.length > 0 && (
-        <ol className={styles.podiumRest} aria-label="Weitere Teams">
-          {rest.map((t) => (
-            <li key={t.teamId}>
-              <strong>{t.rank}.</strong>
-              {t.icon && <Animal kind={t.icon} color={teamColor(t.color)} size="1.2em" />}
-              {t.name} · {t.score.toLocaleString('de-DE')}
+        <ol
+          className={styles.podiumRest}
+          aria-label="Weitere Plätze"
+          style={{ ['--delay' as string]: `${PODIUM_DELAYS.rest}ms` }}
+        >
+          {rest.map((e) => (
+            <li key={e.key}>
+              <strong>{e.rank}.</strong>
+              {e.smallIcon}
+              {e.name} · {e.score}
             </li>
           ))}
         </ol>

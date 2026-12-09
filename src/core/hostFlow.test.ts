@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LocalGameServer } from '../lib/localBackend'
 import { getLogicFor } from '../questions/logicRegistry'
 import type { GameRow, PlayerBackend } from './backend'
-import { advance, skip } from './hostFlow'
+import { advance, previousScores, skip } from './hostFlow'
 import { parseQuizFile, type Question } from './quizSchema'
 import type { PartialSettings } from './settings'
 
@@ -102,6 +102,8 @@ describe('Kompletter Spielablauf (localBackend)', () => {
     expect(game.status).toBe('leaderboard')
     expect(game.leaderboard?.top.map((e) => e.nickname)).toEqual(['Anna', 'Ben', 'Cleo'])
     expect(game.leaderboard?.top.map((e) => e.score)).toEqual([1000, 667, 0])
+    // Stand vor der Frage (für die Animation): alle bei 0
+    expect(game.leaderboard?.top.map((e) => e.previousScore)).toEqual([0, 0, 0])
 
     await run.step()
     game = run.get()
@@ -163,5 +165,29 @@ describe('Beitritt (localBackend)', () => {
     const other = await env.server.host.createGame(env.quizId, {})
     await env.server.player('u2').joinGame(other.pin, 'Anna')
     await expect(env.server.player('u3').joinGame(other.pin, 'anna')).rejects.toThrow(/vergeben/)
+  })
+})
+
+describe('previousScores', () => {
+  const player = (id: string, score: number) => ({
+    id,
+    gameId: 'g',
+    nickname: id,
+    avatar: null,
+    teamId: null,
+    score,
+    kicked: false,
+    joinedAt: '',
+  })
+  const answer = (playerId: string, points: number) =>
+    ({ id: `${playerId}-${points}`, playerId, points }) as never
+
+  it('zieht die Punkte der aktuellen Frage (alle Runden) ab, nie negativ', () => {
+    expect(
+      previousScores(
+        [player('a', 1500), player('b', 300), player('c', 0)],
+        [answer('a', 500), answer('a', 250), answer('c', 0)],
+      ),
+    ).toEqual({ a: 750, b: 300, c: 0 })
   })
 })

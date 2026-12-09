@@ -9,7 +9,13 @@ import type {
   TeamRow,
 } from './backend'
 import { nextPhase, skipPhase, timeLimitFor, type Phase } from './gameFlow'
-import { buildLeaderboard, buildTeamBoard, computePoints, DEFAULT_POINTS } from './scoring'
+import {
+  buildLeaderboard,
+  buildTeamBoard,
+  computePoints,
+  DEFAULT_POINTS,
+  type PreviousScores,
+} from './scoring'
 import { resolveSettings, showNamesOnBeamer, type GameSettings } from './settings'
 import type { BaseQuestion, Distribution, PublicQuestion, RevealInfo } from './types'
 
@@ -111,13 +117,34 @@ export function leaderboardFor(
   questions?: readonly BaseQuestion[],
   logicFor?: LogicFor,
   teams?: readonly TeamRow[],
+  previous?: PreviousScores,
 ) {
-  const board = buildLeaderboard(players, { showNames: showNamesOnBeamer(settings), final })
-  if (teams && teams.length > 0) board.teams = buildTeamBoard(teams, players, settings.teamScoring)
+  const board = buildLeaderboard(players, {
+    showNames: showNamesOnBeamer(settings),
+    final,
+    previous,
+  })
+  if (teams && teams.length > 0) {
+    board.teams = buildTeamBoard(teams, players, settings.teamScoring, previous)
+  }
   if (final && questions && logicFor) {
     board.questionTags = questions.map((q) => (logicFor(q).scored ? (q.tags ?? []) : null))
   }
   return board
+}
+
+/**
+ * Punktestand vor der aktuellen Frage: Gesamtpunkte minus Punkte dieser Frage (alle Runden).
+ * Wie apply_results nie negativ. Ausnahme ohne genaue Rückrechnung: Wer durch einen Einsatz
+ * bei 0 gelandet ist, erscheint vorher mit dem verlorenen Betrag.
+ */
+export function previousScores(
+  players: readonly PlayerRow[],
+  answers: readonly AnswerRow[],
+): PreviousScores {
+  const gained: Record<string, number> = {}
+  for (const a of answers) gained[a.playerId] = (gained[a.playerId] ?? 0) + (a.points ?? 0)
+  return Object.fromEntries(players.map((p) => [p.id, Math.max(0, p.score - (gained[p.id] ?? 0))]))
 }
 
 type HostContext = {
@@ -159,12 +186,23 @@ export async function goToPhase(ctx: HostContext, target: Phase): Promise<GameRo
       break
     }
     case 'leaderboard': {
-      const [players, teams] = await Promise.all([
+      const rounds = Array.from({ length: Math.max(1, game.round) }, (_, i) => i + 1)
+      const [players, teams, answers] = await Promise.all([
         backend.listPlayers(game.id),
         teamsOf(backend, game),
+        Promise.all(rounds.map((r) => backend.listAnswers(game.id, target.index, r))),
       ])
+      const previous = previousScores(players, answers.flat())
       change.fields = {
-        leaderboard: leaderboardFor(players, settings, false, undefined, undefined, teams),
+        leaderboard: leaderboardFor(
+          players,
+          settings,
+          false,
+          undefined,
+          undefined,
+          teams,
+          previous,
+        ),
       }
       break
     }

@@ -94,7 +94,11 @@ describe('HostGame (Beamer-Ansicht)', () => {
 
     await click(screen.getByRole('button', { name: 'Rangliste' }))
     expect(await screen.findByText('Zwischenstand')).toBeTruthy()
-    expect(screen.getByText('1.000')).toBeTruthy()
+    // erst der alte Stand, dann „+1.000“ und Hochzählen
+    const ranking = screen.getByRole('list', { name: 'Rangliste' })
+    expect(ranking.textContent).not.toContain('1.000')
+    expect(await screen.findByText('+1.000', {}, { timeout: 3000 })).toBeTruthy()
+    expect(await screen.findByText('1.000', {}, { timeout: 3000 })).toBeTruthy()
 
     await click(screen.getByRole('button', { name: 'Nächste Frage' }))
     expect(await screen.findByText('Eins ist prim.')).toBeTruthy()
