@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ANSWER_STYLES, AnswerTile, Button, Input, ResultBadge, Sticker } from '.'
+import { ANSWER_STYLES, AnswerTile, Button, FitTitle, Input, ResultBadge, Sticker } from '.'
 
 describe('Button', () => {
   it('ist standardmäßig type="button" und klickbar', () => {
@@ -63,5 +63,14 @@ describe('ResultBadge', () => {
     const { container } = render(<ResultBadge kind="wrong" />)
     expect(screen.getByText('Falsch')).toBeTruthy()
     expect(container.querySelector('svg path')).toBeTruthy()
+  })
+})
+
+describe('FitTitle', () => {
+  it('rendert eine Überschrift mit dem Text', () => {
+    render(<FitTitle>Darstellungswechsel – Term, Graph, Parameter</FitTitle>)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Darstellungswechsel – Term, Graph, Parameter',
+    )
   })
 })

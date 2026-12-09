@@ -1,6 +1,14 @@
+import {
+  DndContext,
+  DragOverlay,
+  useDraggable,
+  useDroppable,
+  type DragEndEvent,
+} from '@dnd-kit/core'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Content } from '../../core/types'
 import { ContentView } from '../shared/ContentView'
+import { useTapOrDragSensors } from '../shared/dragSensors'
 import { rightLetter } from './letters'
 import styles from './Match.module.css'
 
@@ -19,6 +27,7 @@ export function MatchBoard({
   disabled = false,
   onLeft,
   onRight,
+  onConnect,
 }: {
   left: Content[]
   right: Content[]
@@ -29,6 +38,8 @@ export function MatchBoard({
   disabled?: boolean
   onLeft?(i: number): void
   onRight?(i: number): void
+  /** Verbindung per Drag & Drop (links → rechts, öffentlicher Index) */
+  onConnect?(left: number, right: number): void
 }) {
   const board = useRef<HTMLDivElement>(null)
   const leftRefs = useRef<(HTMLElement | null)[]>([])
@@ -67,56 +78,42 @@ export function MatchBoard({
 
   const interactive = !!onLeft
   const rightOf = new Map([...pairs].map(([l, r]) => [r, l]))
-  const item = (
-    side: 'left' | 'right',
-    index: number,
-    marker: string,
-    content: Content,
-    extra: ReactNode,
-    onClick?: () => void,
-  ) => {
+  const [dragging, setDragging] = useState<DragId | null>(null)
+  const sensors = useTapOrDragSensors()
+
+  const item = (side: Side, index: number, marker: string, content: Content, extra: ReactNode) => {
     const isSelected = selected?.side === side && selected.index === index
     const isPaired = side === 'left' ? pairs.has(index) : rightOf.has(index)
-    const className = [
-      styles.item,
-      !interactive && styles.static,
-      isSelected && styles.selected,
-      isPaired && !isSelected && styles.paired,
-    ]
-      .filter(Boolean)
-      .join(' ')
-    const body = (
-      <>
-        <span className={styles.marker} aria-hidden="true">
-          {marker}
-        </span>
-        <ContentView content={content} />
-        {extra}
-      </>
-    )
-    const ref = (el: HTMLElement | null) => {
-      ;(side === 'left' ? leftRefs : rightRefs).current[index] = el
-    }
-    return interactive ? (
-      <button
-        ref={ref}
-        type="button"
-        className={className}
-        aria-pressed={isSelected}
-        aria-label={`${side === 'left' ? 'Links' : 'Rechts'} ${marker}`}
+    return (
+      <MatchItem
+        side={side}
+        index={index}
+        marker={marker}
+        content={content}
+        extra={extra}
+        interactive={interactive}
         disabled={disabled}
-        onClick={onClick}
-      >
-        {body}
-      </button>
-    ) : (
-      <div ref={ref} className={className}>
-        {body}
-      </div>
+        selected={isSelected}
+        paired={isPaired}
+        dragging={dragging}
+        register={(el) => {
+          ;(side === 'left' ? leftRefs : rightRefs).current[index] = el
+        }}
+        onClick={() => (side === 'left' ? onLeft?.(index) : onRight?.(index))}
+      />
     )
   }
 
-  return (
+  function onDragEnd(e: DragEndEvent) {
+    setDragging(null)
+    const from = e.active.data.current as DragId | undefined
+    const to = e.over?.data.current as DragId | undefined
+    if (!from || !to || from.side === to.side) return
+    const [l, r] = from.side === 'left' ? [from.index, to.index] : [to.index, from.index]
+    onConnect?.(l, r)
+  }
+
+  const boardView = (
     <div ref={board} className={styles.board}>
       <svg className={styles.lines} aria-hidden="true">
         {lines.map((l) => (
@@ -134,16 +131,125 @@ export function MatchBoard({
               pairs.has(i) ? (
                 <span className={styles.assigned}>→ {rightLetter(pairs.get(i)!)}</span>
               ) : null,
-              () => onLeft?.(i),
             )}
           </li>
         ))}
       </ol>
       <ol className={styles.column} aria-label="Rechte Spalte">
         {rightOrder.map((r) => (
-          <li key={r}>{item('right', r, rightLetter(r), right[r], null, () => onRight?.(r))}</li>
+          <li key={r}>{item('right', r, rightLetter(r), right[r], null)}</li>
         ))}
       </ol>
     </div>
+  )
+  if (!interactive) return boardView
+  const active = dragging
+  return (
+    <DndContext
+      sensors={sensors}
+      onDragStart={(e) => setDragging((e.active.data.current as DragId) ?? null)}
+      onDragCancel={() => setDragging(null)}
+      onDragEnd={onDragEnd}
+    >
+      {boardView}
+      <DragOverlay dropAnimation={null}>
+        {active && (
+          <div className={`${styles.item} ${styles.overlay}`}>
+            <span className={styles.marker}>
+              {active.side === 'left' ? String(active.index + 1) : rightLetter(active.index)}
+            </span>
+            <ContentView content={(active.side === 'left' ? left : right)[active.index]} />
+          </div>
+        )}
+      </DragOverlay>
+    </DndContext>
+  )
+}
+
+type Side = 'left' | 'right'
+type DragId = { side: Side; index: number }
+
+/** Eine Karte: antippen, ziehen (auf die andere Seite) und Ziel zum Ablegen. */
+function MatchItem({
+  side,
+  index,
+  marker,
+  content,
+  extra,
+  interactive,
+  disabled,
+  selected,
+  paired,
+  dragging,
+  register,
+  onClick,
+}: {
+  side: Side
+  index: number
+  marker: string
+  content: Content
+  extra: ReactNode
+  interactive: boolean
+  disabled: boolean
+  selected: boolean
+  paired: boolean
+  dragging: DragId | null
+  register(el: HTMLElement | null): void
+  onClick(): void
+}) {
+  const id = `${side}-${index}`
+  const data: DragId = { side, index }
+  const drag = useDraggable({ id, data, disabled: !interactive || disabled })
+  // Ablegen nur auf der jeweils anderen Seite
+  const drop = useDroppable({
+    id,
+    data,
+    disabled: !interactive || disabled || !dragging || dragging.side === side,
+  })
+  const className = [
+    styles.item,
+    !interactive && styles.static,
+    selected && styles.selected,
+    paired && !selected && styles.paired,
+    drag.isDragging && styles.dragSource,
+    drop.isOver && styles.dropTarget,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const body = (
+    <>
+      <span className={styles.marker} aria-hidden="true">
+        {marker}
+      </span>
+      <ContentView content={content} />
+      {extra}
+    </>
+  )
+  const ref = (el: HTMLElement | null) => {
+    register(el)
+    drag.setNodeRef(el)
+    drop.setNodeRef(el)
+  }
+  if (!interactive) {
+    return (
+      <div ref={ref} className={className}>
+        {body}
+      </div>
+    )
+  }
+  // role/tabIndex von dnd-kit nicht übernehmen: es bleibt ein normaler Button
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={className}
+      aria-pressed={selected}
+      aria-label={`${side === 'left' ? 'Links' : 'Rechts'} ${marker}`}
+      disabled={disabled}
+      onClick={onClick}
+      {...drag.listeners}
+    >
+      {body}
+    </button>
   )
 }

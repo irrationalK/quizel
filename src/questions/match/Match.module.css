@@ -36,6 +36,10 @@
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   cursor: pointer;
+  /* lange Berührung zum Ziehen: kein Kontextmenü, keine Textauswahl */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   transition:
     transform 120ms ease,
     box-shadow 120ms ease;
@@ -110,4 +114,24 @@ button.item:disabled {
   .board {
     column-gap: var(--s4);
   }
+}
+
+/* Drag & Drop */
+.dragSource {
+  opacity: 0.4;
+}
+
+.dropTarget {
+  background: var(--blue-soft);
+  box-shadow: var(--shadow-lg);
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.overlay {
+  max-width: 12rem;
+  background: var(--blue-soft);
+  box-shadow: var(--shadow-lg);
+  transform: rotate(-2deg);
+  cursor: grabbing;
 }

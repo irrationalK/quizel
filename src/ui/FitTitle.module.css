@@ -1,0 +1,12 @@
+.title {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* beim Messen nicht umbrechen, damit ein zu langes Wort sichtbar übersteht */
+.measuring {
+  overflow-wrap: normal;
+  hyphens: manual;
+}
