@@ -212,3 +212,33 @@
 .boardDevice {
   width: 100%;
 }
+
+/* Editor: gewähltes Ziel */
+.targetSelected {
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+
+.centerMark {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  pointer-events: none;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.centerSelected {
+  background: var(--blue);
+}
+
+.editorBoard {
+  max-width: 420px;
+}

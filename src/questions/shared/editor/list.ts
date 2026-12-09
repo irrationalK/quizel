@@ -23,3 +23,11 @@ export function splitTags(text: string): string[] {
     .filter(Boolean)
   return [...new Set(tags)]
 }
+
+/** Neue Position des Elements `index`, nachdem Element `from` nach `to` verschoben wurde */
+export function movedIndex(index: number, from: number, to: number): number {
+  if (index === from) return to
+  if (from < index && to >= index) return index - 1
+  if (from > index && to <= index) return index + 1
+  return index
+}

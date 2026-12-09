@@ -1,4 +1,5 @@
 import type { QuestionModule } from '../types'
+import { FinderrorEditorForm } from './EditorForm'
 import { FinderrorHostView } from './HostView'
 import { finderrorLogic } from './logic'
 import { FinderrorPlayerView } from './PlayerView'
@@ -10,5 +11,6 @@ export const finderrorModule: QuestionModule<FinderrorQuestion, FinderrorPublic,
     ...finderrorLogic,
     PlayerView: FinderrorPlayerView,
     HostView: FinderrorHostView,
+    EditorForm: FinderrorEditorForm,
     RevealView: FinderrorRevealView,
   }

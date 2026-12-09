@@ -1,4 +1,5 @@
 import type { QuestionModule } from '../types'
+import { CategorizeEditorForm } from './EditorForm'
 import { CategorizeHostView } from './HostView'
 import { categorizeLogic } from './logic'
 import { CategorizePlayerView } from './PlayerView'
@@ -13,5 +14,6 @@ export const categorizeModule: QuestionModule<
   ...categorizeLogic,
   PlayerView: CategorizePlayerView,
   HostView: CategorizeHostView,
+  EditorForm: CategorizeEditorForm,
   RevealView: CategorizeRevealView,
 }

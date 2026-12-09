@@ -4,47 +4,13 @@ import { at } from './distribution'
 import { PinCloud } from './HostView'
 import styles from './Pin.module.css'
 import { PinBoard } from './PinBoard'
+import { PinTargets } from './PinTargets'
 import { toUnit, type PinAnswer, type PinPublic, type PinTarget } from './schema'
 
 function isTargets(value: unknown): value is PinTarget[] {
   return (
     Array.isArray(value) &&
     value.every((t) => typeof t?.x === 'number' && typeof t?.dx === 'number')
-  )
-}
-
-/** Zielbereiche als Ellipsen (SVG im Einheitsquadrat, verzerrt wie das Brett) */
-function Targets({ data, targets }: { data: PinPublic; targets: readonly PinTarget[] }) {
-  return (
-    <>
-      <svg className={styles.svg} viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
-        {targets.map((t, i) => {
-          const [u, v] = toUnit(data.board, t.x, t.y)
-          const [u2, v2] = toUnit(data.board, t.x + t.dx, t.y + t.dy)
-          return (
-            <ellipse
-              key={i}
-              className={styles.target}
-              cx={u}
-              cy={v}
-              rx={Math.abs(u2 - u)}
-              ry={Math.abs(v2 - v)}
-              vectorEffect="non-scaling-stroke"
-            />
-          )
-        })}
-      </svg>
-      {targets.map((t, i) => {
-        if (!t.label) return null
-        const [u, v] = toUnit(data.board, t.x, t.y)
-        const [, v2] = toUnit(data.board, t.x, t.y + t.dy)
-        return (
-          <span key={i} className={styles.targetLabel} style={at(u, v2 - Math.abs(v2 - v) * 0.6)}>
-            {t.label}
-          </span>
-        )
-      })}
-    </>
   )
 }
 
@@ -61,7 +27,7 @@ export function PinRevealView({
     <div className={styles.wrap}>
       <PinBoard board={data.board} variant={compact ? 'device' : 'beamer'}>
         <div className={styles.layer}>
-          <Targets data={data} targets={targets} />
+          <PinTargets board={data.board} targets={targets} />
           {!compact && (
             <PinCloud data={data} distribution={reveal.distribution} targets={targets} />
           )}
