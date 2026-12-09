@@ -18,6 +18,10 @@
   box-shadow: var(--shadow);
 }
 
+.noMarker {
+  grid-template-columns: minmax(8em, 2fr) 3fr auto;
+}
+
 .dim {
   opacity: 0.45;
   box-shadow: none;
@@ -43,6 +47,7 @@
 }
 
 .correct,
+.partial,
 .mine {
   font-size: 0.75em;
   font-weight: 700;
@@ -54,6 +59,10 @@
 
 .mine {
   background: var(--blue-soft);
+}
+
+.partial {
+  background: var(--yellow);
 }
 
 .barTrack {
@@ -82,6 +91,9 @@
 @media (max-width: 520px) {
   .row {
     grid-template-columns: auto 1fr auto;
+  }
+  .noMarker {
+    grid-template-columns: 1fr auto;
   }
   .barTrack {
     grid-column: 1 / -1;

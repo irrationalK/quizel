@@ -5,11 +5,13 @@ import styles from './OptionBars.module.css'
 export type BarOption = {
   /** Schlüssel in der Verteilung */
   key: string
-  /** Position für Farbe und Buchstabe */
-  index: number
+  /** Position für Buchstabe; ohne Angabe kein Buchstabe (z. B. Zahleneingaben) */
+  index?: number
   text: string
   /** nur bei der Auflösung gesetzt */
   correct?: boolean
+  /** teilweise richtig (nur bei der Auflösung) */
+  partial?: boolean
   /** eigene Wahl (am Gerät) */
   mine?: boolean
 }
@@ -28,21 +30,28 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
   return (
     <ul className={styles.list}>
       {options.map((o) => {
-        const a = answerStyle(o.index)
+        const a = o.index === undefined ? null : answerStyle(o.index)
         const n = counts[o.key] ?? 0
-        const dim = reveal && !o.correct
+        const dim = reveal && !o.correct && !o.partial
         return (
           <li
             key={o.key}
-            className={[styles.row, dim && styles.dim].filter(Boolean).join(' ')}
-            style={toneStyle(a.tone)}
+            className={[styles.row, dim && styles.dim, !a && styles.noMarker]
+              .filter(Boolean)
+              .join(' ')}
+            style={toneStyle(a?.tone ?? 'yellow')}
           >
-            <span className={styles.marker} aria-hidden="true">
-              {a.letter}
-            </span>
+            {a && (
+              <span className={styles.marker} aria-hidden="true">
+                {a.letter}
+              </span>
+            )}
             <span className={styles.label}>
               <MathText text={o.text} />
               {reveal && o.correct && <span className={styles.correct}>✓ richtig</span>}
+              {reveal && !o.correct && o.partial && (
+                <span className={styles.partial}>teilweise</span>
+              )}
               {o.mine && <span className={styles.mine}>deine Wahl</span>}
             </span>
             <span className={styles.barTrack}>

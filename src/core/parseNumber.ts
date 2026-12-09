@@ -71,3 +71,16 @@ export function parsePoint(input: string): [number, number] | null {
 export function parseValue(input: string, kind: 'number' | 'point'): NumberValue | null {
   return kind === 'point' ? parsePoint(input) : parseNumber(input)
 }
+
+const DE_NUMBER = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 4, useGrouping: false })
+
+/** Anzeige auf Deutsch: Komma, echtes Minuszeichen, höchstens 4 Nachkommastellen */
+export function formatNumber(n: number): string {
+  const text = DE_NUMBER.format(n === 0 ? 0 : n)
+  return text === '-0' ? '0' : text.replace('-', '−')
+}
+
+/** Zahl oder Punkt anzeigen, z. B. „0,5“ oder „(2 | −1)“ */
+export function formatValue(v: NumberValue): string {
+  return Array.isArray(v) ? `(${formatNumber(v[0])} | ${formatNumber(v[1])})` : formatNumber(v)
+}

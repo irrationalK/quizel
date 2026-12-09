@@ -1,0 +1,133 @@
+.wrap {
+  display: grid;
+  gap: var(--s4);
+}
+
+.hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: 0;
+  color: var(--muted);
+}
+
+.fields {
+  display: grid;
+  gap: var(--s3);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(2.5em, auto) 1fr;
+  align-items: center;
+  column-gap: var(--s3);
+  row-gap: var(--s1);
+}
+
+.label {
+  font-weight: 700;
+  font-size: var(--fs-lg);
+  white-space: nowrap;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--s2) var(--s3);
+  font-family: var(--font-mono);
+  font-size: max(16px, var(--fs-lg));
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  caret-color: var(--ink);
+}
+
+.input:focus,
+.active {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.input:disabled {
+  background: var(--sand);
+  color: var(--ink);
+}
+
+.invalid {
+  background: var(--red-soft);
+}
+
+.status {
+  grid-column: 2;
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  min-height: 1.2em;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+
+.actions > :only-child {
+  grid-column: 1 / -1;
+}
+
+/* Beamer */
+.hostFields {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s5);
+}
+
+.hostField {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font-size: clamp(1.5rem, 3vw, 3rem);
+  font-weight: 800;
+}
+
+.hostBox {
+  display: inline-block;
+  min-width: 4em;
+  height: 1.4em;
+  background: var(--paper);
+  border: var(--line-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+}
+
+.hostHints {
+  display: flex;
+  justify-content: center;
+  gap: var(--s3);
+  margin-top: var(--s5);
+}
+
+.solution {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2) var(--s5);
+  font-weight: 700;
+  font-size: var(--fs-lg);
+}
+
+.solutionBeamer {
+  font-size: clamp(1.5rem, 2.8vw, 2.75rem);
+}
+
+.solutionValue {
+  font-family: var(--font-mono);
+}
+
+.empty {
+  color: var(--muted);
+  margin: 0;
+}

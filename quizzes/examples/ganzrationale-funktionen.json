@@ -1,0 +1,60 @@
+{
+  "format": "quizel",
+  "version": 1,
+  "title": "Ganzrationale Funktionen – Rechnen und Ablesen",
+  "description": "Beispiel für die Mathe-Aufgabentypen (Zahleneingabe, Graphen)",
+  "tags": ["EF", "ganzrationale Funktionen", "Beispiel"],
+  "settings": { "speedPoints": false, "defaultTimeLimit": 60 },
+  "questions": [
+    {
+      "id": "nullstellen",
+      "type": "number",
+      "prompt": "Berechne alle Nullstellen von $f(x)=x^3-4x$.",
+      "tags": ["Nullstellen"],
+      "media": {
+        "kind": "graph",
+        "viewport": [-3, 3, -4, 4],
+        "functions": [{ "term": "x^3 - 4*x", "label": "f" }]
+      },
+      "fields": [{ "label": "$x_1$" }, { "label": "$x_2$" }, { "label": "$x_3$" }],
+      "solution": [-2, 0, 2],
+      "unordered": true,
+      "explanation": "Ausklammern: $x(x^2-4)=0$, also $x=0$ oder $x^2=4$ – dabei $x=0$ nicht vergessen!"
+    },
+    {
+      "id": "funktionswert",
+      "type": "number",
+      "prompt": "Berechne $f\\left(\\tfrac{1}{2}\\right)$ für $f(x)=2x^2-x$.",
+      "tags": ["Funktionswerte"],
+      "fields": [{ "label": "$f\\left(\\tfrac12\\right)$" }],
+      "solution": [0],
+      "explanation": "$2\\cdot\\tfrac14-\\tfrac12=0$"
+    },
+    {
+      "id": "tiefpunkt",
+      "type": "number",
+      "prompt": "Lies den Tiefpunkt rechts von der $y$-Achse ab.",
+      "tags": ["charakteristische Punkte"],
+      "media": {
+        "kind": "graph",
+        "viewport": [-3, 3, -2, 4],
+        "functions": [{ "term": "x^4 - 2*x^2", "label": "f" }]
+      },
+      "fields": [{ "label": "$T$", "kind": "point" }],
+      "solution": [[1, -1]],
+      "tolerance": 0.1,
+      "explanation": "Der Graph ist achsensymmetrisch; die Tiefpunkte liegen bei $(-1\\mid -1)$ und $(1\\mid -1)$."
+    },
+    {
+      "id": "keine-nullstelle",
+      "type": "number",
+      "prompt": "Bestimme die Nullstellen von $f(x)=x^2+2x+5$.",
+      "tags": ["Nullstellen"],
+      "fields": [{ "label": "$x_1$" }, { "label": "$x_2$" }],
+      "solution": [],
+      "allowNone": true,
+      "unordered": true,
+      "explanation": "pq-Formel: $-1\\pm\\sqrt{1-5}$ – unter der Wurzel steht eine negative Zahl, also keine Nullstelle."
+    }
+  ]
+}
