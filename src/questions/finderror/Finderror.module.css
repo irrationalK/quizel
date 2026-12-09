@@ -55,7 +55,7 @@
   place-items: center;
   min-width: 2em;
   padding: var(--s1) var(--s2);
-  background: var(--yellow-soft);
+  background: var(--yellow);
   border: var(--line);
   border-radius: var(--radius-sm);
   font-weight: 800;
