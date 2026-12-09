@@ -229,6 +229,32 @@ div.media {
   width: min(100%, calc(40vh * var(--aspect)));
 }
 
+.body {
+  display: grid;
+  gap: var(--s5);
+}
+
+/* Mit Graph oder Bild: Medium links, Antwortbereich rechts */
+.withMedia {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s6);
+}
+
+.withMedia > .media {
+  max-height: 58vh;
+  max-width: 48vw;
+}
+
+.withMedia > div.media {
+  width: min(48vw, calc(58vh * var(--aspect)));
+}
+
+.answerArea {
+  min-width: 0;
+}
+
 .explanation {
   display: grid;
   gap: var(--s2);
@@ -350,6 +376,13 @@ div.media {
 }
 
 @media (max-width: 900px) {
+  .withMedia {
+    grid-template-columns: 1fr;
+  }
+  .withMedia > div.media {
+    width: min(100%, calc(40vh * var(--aspect)));
+  }
+
   .lobby {
     grid-template-columns: 1fr;
   }

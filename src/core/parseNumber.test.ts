@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseNumber, parsePoint, parseValue } from './parseNumber'
+import { formatValue, parseNumber, parsePoint, parseValue } from './parseNumber'
 
 describe('parseNumber', () => {
   it.each([
@@ -77,5 +77,19 @@ describe('parseValue', () => {
     expect(parseValue('(1|2)', 'point')).toEqual([1, 2])
     expect(parseValue('(1|2)', 'number')).toBeNull()
     expect(parseValue('3', 'point')).toBeNull()
+  })
+})
+
+describe('formatValue', () => {
+  it('zeigt Zahlen und Punkte auf Deutsch', () => {
+    expect(formatValue(-0.5)).toBe('−0,5')
+    expect(formatValue(1 / 3)).toBe('0,3333')
+    expect(formatValue(-0)).toBe('0')
+    expect(formatValue([2, -1])).toBe('(2 | −1)')
+  })
+
+  it('lässt sich wieder einlesen', () => {
+    for (const v of [-2.25, 0, 7]) expect(parseNumber(formatValue(v))).toBe(v)
+    expect(parsePoint(formatValue([2, -1]))).toEqual([2, -1])
   })
 })

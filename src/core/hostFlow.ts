@@ -36,16 +36,18 @@ export function buildPublicQuestion(
 
 /** Antwortverteilung (ohne Lösung). Ungültige Antworten werden nicht gezählt. */
 export function buildDistribution(
+  q: BaseQuestion,
   answers: readonly AnswerRow[],
   logic: QuestionLogic,
 ): Distribution {
+  const data = logic.publicPart(q)
   const counts: Record<string, number> = {}
   let total = 0
   for (const a of answers) {
     const parsed = logic.answerSchema.safeParse(a.payload)
     total++
     if (!parsed.success) continue
-    for (const key of logic.distributionKeys(parsed.data)) {
+    for (const key of logic.distributionKeys(parsed.data, data)) {
       counts[key] = (counts[key] ?? 0) + 1
     }
   }
@@ -95,7 +97,7 @@ export function buildReveal(
   return {
     index,
     solution: logic.solution(q),
-    distribution: buildDistribution(answers, logic),
+    distribution: buildDistribution(q, answers, logic),
     correctShare: logic.scored ? (answers.length ? fullyCorrect / answers.length : 0) : null,
     ...(q.explanation ? { explanation: q.explanation } : {}),
   }
@@ -142,7 +144,7 @@ export async function goToPhase(ctx: HostContext, target: Phase): Promise<GameRo
     }
     case 'closed': {
       const answers = await backend.listAnswers(game.id, target.index, target.round)
-      change.fields = { distribution: buildDistribution(answers, logicFor(q)) }
+      change.fields = { distribution: buildDistribution(q, answers, logicFor(q)) }
       break
     }
     case 'reveal': {

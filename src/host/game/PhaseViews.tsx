@@ -114,14 +114,18 @@ export function QuestionView({
           </div>
         </div>
       </div>
-      <Media q={question} />
-      {mod && (
-        <mod.HostView
-          question={question}
-          data={question.data}
-          distribution={closed ? game.distribution : null}
-        />
-      )}
+      <div className={question.media ? styles.withMedia : styles.body}>
+        <Media q={question} />
+        {mod && (
+          <div className={styles.answerArea}>
+            <mod.HostView
+              question={question}
+              data={question.data}
+              distribution={closed ? game.distribution : null}
+            />
+          </div>
+        )}
+      </div>
       {closed && <p className={styles.note}>Zeit ist um. Die Lösung zeigst du mit „Auflösen“.</p>}
     </div>
   )

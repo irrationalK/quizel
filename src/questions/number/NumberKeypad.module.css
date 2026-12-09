@@ -1,0 +1,43 @@
+.pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s2);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.key {
+  min-height: var(--touch);
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: transform 80ms ease;
+}
+
+.key:active {
+  transform: translate(2px, 2px);
+  box-shadow: var(--shadow-pressed);
+}
+
+.key:disabled {
+  background: var(--sand);
+  color: var(--muted);
+  box-shadow: none;
+  cursor: default;
+}
+
+.key:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.op {
+  background: var(--blue-soft);
+}

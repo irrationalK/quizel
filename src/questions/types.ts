@@ -25,8 +25,8 @@ export type QuestionLogic<Q extends BaseQuestion = BaseQuestion, D = unknown, A 
   publicPart(q: Q): D
   /** Prüfung einer Antwort */
   check(q: Q, answer: A): CheckResult
-  /** Schlüssel, unter denen eine Antwort in der Verteilung gezählt wird */
-  distributionKeys(answer: A): string[]
+  /** Schlüssel, unter denen eine Antwort in der Verteilung gezählt wird (data = öffentlicher Teil) */
+  distributionKeys(answer: A, data: D): string[]
   /** Lösung für die Auflösung (wird erst bei 'reveal' veröffentlicht) */
   solution(q: Q): unknown
   /** Hat der Typ einen Antwortteil? (Infofolie nicht) */
