@@ -1,0 +1,158 @@
+{
+  "format": "quizel",
+  "version": 1,
+  "title": "Alle Aufgabentypen",
+  "description": "Je eine Frage pro Aufgabentyp – auch Grundlage des automatischen Durchlauf-Tests (tests/e2e).",
+  "tags": ["Beispiel", "ganzrationale Funktionen"],
+  "settings": { "speedPoints": false, "defaultTimeLimit": 120 },
+  "questions": [
+    {
+      "id": "folie",
+      "type": "slide",
+      "title": "Ganzrationale Funktionen",
+      "prompt": "Gleich kommen elf Aufgaben – zu jedem Aufgabentyp eine."
+    },
+    {
+      "id": "mc",
+      "type": "mc",
+      "prompt": "Wie verhält sich $f(x)=-2x^5+x^2$ für $x \\to +\\infty$?",
+      "tags": ["Grenzverhalten"],
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "wächst über alle Grenzen",
+          "correct": false,
+          "feedback": "Achte auf das Vorzeichen des Leitkoeffizienten."
+        },
+        { "id": "b", "text": "fällt unter alle Grenzen", "correct": true },
+        { "id": "c", "text": "nähert sich 0", "correct": false }
+      ],
+      "explanation": "Entscheidend ist der Summand mit dem höchsten Exponenten: $-2x^5$."
+    },
+    {
+      "id": "tf",
+      "type": "truefalse",
+      "prompt": "Jede Funktion 3. Grades hat genau drei Nullstellen.",
+      "tags": ["Nullstellen"],
+      "correct": false,
+      "feedbackWrong": "Gegenbeispiel: $f(x)=x^3+x$ hat nur eine Nullstelle."
+    },
+    {
+      "id": "order",
+      "type": "order",
+      "prompt": "Bringe die Schritte zur Berechnung der Nullstellen von $f(x)=x^3-4x$ in die richtige Reihenfolge.",
+      "tags": ["Nullstellen"],
+      "partial": true,
+      "items": [
+        { "id": "ansatz", "text": "Ansatz f(x) = 0 aufschreiben" },
+        { "id": "ausklammern", "text": "x ausklammern" },
+        { "id": "nullprodukt", "text": "Satz vom Nullprodukt anwenden" },
+        { "id": "ergebnis", "text": "Nullstellen angeben" }
+      ]
+    },
+    {
+      "id": "pin",
+      "type": "pin",
+      "prompt": "Setze alle Extrempunkte von $f(x)=x^4-2x^2$.",
+      "tags": ["charakteristische Punkte"],
+      "board": {
+        "kind": "graph",
+        "viewport": [-3, 3, -2, 4],
+        "functions": [{ "term": "x^4 - 2*x^2", "label": "f" }]
+      },
+      "targets": [
+        { "x": -1, "y": -1, "dx": 0.25, "dy": 0.3 },
+        { "x": 0, "y": 0, "dx": 0.25, "dy": 0.3 },
+        { "x": 1, "y": -1, "dx": 0.25, "dy": 0.3 }
+      ],
+      "maxPins": 4
+    },
+    {
+      "id": "number",
+      "type": "number",
+      "prompt": "Berechne alle Nullstellen von $f(x)=x^3-4x$.",
+      "tags": ["Nullstellen"],
+      "fields": [{ "label": "$x_1$" }, { "label": "$x_2$" }, { "label": "$x_3$" }],
+      "solution": [-2, 0, 2],
+      "unordered": true
+    },
+    {
+      "id": "match",
+      "type": "match",
+      "prompt": "Ordne jedem Term sein Verhalten für $x \\to +\\infty$ zu.",
+      "tags": ["Grenzverhalten"],
+      "partial": true,
+      "pairs": [
+        { "left": { "text": "$2x^3 - x$" }, "right": { "text": "gegen plus unendlich" } },
+        { "left": { "text": "$-x^4 + 5x^2$" }, "right": { "text": "gegen minus unendlich" } },
+        { "left": { "text": "$\\frac{1}{x^2}$" }, "right": { "text": "gegen null" } }
+      ]
+    },
+    {
+      "id": "categorize",
+      "type": "categorize",
+      "prompt": "Sortiere die Funktionen nach ihrer Symmetrie.",
+      "tags": ["Symmetrie"],
+      "categories": [
+        { "id": "achse", "label": "achsensymmetrisch" },
+        { "id": "punkt", "label": "punktsymmetrisch" }
+      ],
+      "items": [
+        { "id": "i1", "content": { "text": "$x^4 - 3x^2$" }, "category": "achse" },
+        { "id": "i2", "content": { "text": "$x^3 + x$" }, "category": "punkt" },
+        { "id": "i3", "content": { "text": "$-2x^5$" }, "category": "punkt" },
+        { "id": "i4", "content": { "text": "$x^2 + 1$" }, "category": "achse" }
+      ]
+    },
+    {
+      "id": "slider",
+      "type": "slider",
+      "prompt": "Stelle $a$ so ein, dass der Graph von $f(x) = a \\cdot x^3$ durch $P(2 \\mid 4)$ verläuft.",
+      "tags": ["Parameter"],
+      "min": -2,
+      "max": 2,
+      "step": 0.1,
+      "solution": 0.5,
+      "tolerance": 0.2,
+      "partial": true,
+      "liveGraph": {
+        "kind": "graph",
+        "viewport": [-3, 3, -6, 6],
+        "functions": [{ "term": "a*x^3" }],
+        "points": [{ "x": 2, "y": 4, "label": "P" }],
+        "parameter": "a"
+      },
+      "explanation": "$f(2) = a \\cdot 8 = 4$, also $a = 0{,}5$."
+    },
+    {
+      "id": "finderror",
+      "type": "finderror",
+      "prompt": "Bestimme die Nullstellen von $f(x) = x^3 - 4x$. In welcher Zeile steckt der **erste** Fehler?",
+      "tags": ["Nullstellen"],
+      "lines": [
+        { "text": "$x^3 - 4x = 0$" },
+        {
+          "text": "$x^2 - 4 = 0$",
+          "feedback": "Durch $x$ teilen ist hier nicht erlaubt: Dabei geht $x = 0$ verloren."
+        },
+        {
+          "text": "$x^2 = 4$",
+          "feedback": "Diese Umformung ist richtig – der Fehler liegt davor."
+        },
+        { "text": "$x_1 = -2,\\quad x_2 = 2$" }
+      ],
+      "errorLine": 1
+    },
+    {
+      "id": "poll",
+      "type": "poll",
+      "prompt": "Wie sicher fühlst du dich beim Berechnen von Nullstellen?",
+      "options": [
+        { "id": "a", "text": "sehr sicher" },
+        { "id": "b", "text": "eher sicher" },
+        { "id": "c", "text": "eher unsicher" }
+      ]
+    }
+  ]
+}

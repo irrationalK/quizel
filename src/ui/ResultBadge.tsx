@@ -14,7 +14,7 @@ const RESULT: Record<ResultKind, { tone: Tone; symbol: SymbolKind | '½'; label:
 export function ResultBadge({ kind, label }: { kind: ResultKind; label?: string }) {
   const r = RESULT[kind]
   return (
-    <span className={styles.badge} style={toneStyle(r.tone)}>
+    <span className={styles.badge} style={toneStyle(r.tone)} data-result={kind}>
       <span className={styles.symbol} aria-hidden="true">
         {r.symbol === '½' ? r.symbol : <SymbolIcon kind={r.symbol} />}
       </span>

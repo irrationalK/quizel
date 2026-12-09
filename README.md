@@ -15,6 +15,7 @@ npm run dev
 | ------------------- | ------------------------------ |
 | `npm run dev`       | Entwicklungsserver             |
 | `npm test`          | Unit-Tests (vitest)            |
+| `npm run test:e2e`  | Durchlauf-Test (Playwright)    |
 | `npm run lint`      | Lint (oxlint)                  |
 | `npm run format`    | Formatieren (Prettier)         |
 | `npm run typecheck` | TypeScript prüfen              |
