@@ -61,7 +61,23 @@ export function NumberPlayerView({
 
   function onKey(key: { insert: string } | { action: 'back' }) {
     const current = texts[active] ?? ''
-    setText(active, 'action' in key ? current.slice(0, -1) : current + key.insert)
+    const input = inputs.current[active]
+    // Am Computer an der Cursorposition einfügen, am Handy immer am Ende
+    const focused = !coarse && input && document.activeElement === input
+    const start = focused ? (input.selectionStart ?? current.length) : current.length
+    const end = focused ? (input.selectionEnd ?? current.length) : current.length
+    let next: string
+    let caret: number
+    if ('action' in key) {
+      const from = start === end ? Math.max(0, start - 1) : start
+      next = current.slice(0, from) + current.slice(end)
+      caret = from
+    } else {
+      next = current.slice(0, start) + key.insert + current.slice(end)
+      caret = start + key.insert.length
+    }
+    setText(active, next)
+    if (focused) requestAnimationFrame(() => input.setSelectionRange(caret, caret))
   }
 
   function submit() {
@@ -100,7 +116,7 @@ export function NumberPlayerView({
                 }}
                 className={[
                   styles.input,
-                  coarse && active === i && !disabled && styles.active,
+                  active === i && !disabled && styles.active,
                   p.invalid && styles.invalid,
                 ]
                   .filter(Boolean)
@@ -126,7 +142,8 @@ export function NumberPlayerView({
           )
         })}
       </form>
-      {coarse && !disabled && <NumberKeypad points={hasPoints} disabled={disabled} onKey={onKey} />}
+      {/* Am Computer zusätzlich zur normalen Tastatur nutzbar */}
+      {!disabled && <NumberKeypad points={hasPoints} disabled={disabled} onKey={onKey} />}
       <div className={styles.actions}>
         {data.allowNone && (
           <Button

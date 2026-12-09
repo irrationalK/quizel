@@ -1,4 +1,7 @@
 .pad {
+  max-width: 28rem;
+  width: 100%;
+  justify-self: center;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--s2);
@@ -38,6 +41,7 @@
   box-shadow: var(--shadow-focus);
 }
 
+/* Rechenzeichen und Löschen */
 .op {
-  background: var(--blue-soft);
+  background: var(--yellow-soft);
 }

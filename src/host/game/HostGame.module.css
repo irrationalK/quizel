@@ -17,6 +17,18 @@
   font-size: var(--fs-sm);
 }
 
+.topLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.logoLink {
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
 .title {
   font-weight: 800;
 }

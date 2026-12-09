@@ -37,7 +37,7 @@ export function ServerTimeCheck() {
       ) : (
         <>
           <div className={styles.row}>
-            <Button tone="blue" onClick={run} disabled={state.kind === 'loading'}>
+            <Button onClick={run} disabled={state.kind === 'loading'}>
               {state.kind === 'loading' ? 'Messe …' : 'server_now() abfragen'}
             </Button>
           </div>

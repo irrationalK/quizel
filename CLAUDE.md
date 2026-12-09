@@ -297,7 +297,9 @@ answers (
 | Hintergrund | `--paper` mit Punkteraster (`radial-gradient`, 1 px Punkte in `--ink` mit ca. 12 % Deckkraft, Abstand 20 px) |
 | Richtig/Falsch | Farbe **plus** Symbol ✓ / ✗ und Text, nie nur Farbe |
 
-**Antwortoptionen:** alle im selben Gelb (`--yellow`), unterschieden durch den **Buchstaben** A–F in einem kleinen Kästchen; keine Formen, keine weiteren Farben. **Buttons** für Aktionen (Weiter, Beitreten, Abgeben, Spiel erstellen, Anmelden …) sind blau (`--blue`, Standard der Button-Komponente); Nebenaktionen in `--paper`, Löschen/Entfernen in `--red-soft`. Grün und Rot bleiben der Rückmeldung richtig/falsch vorbehalten.
+**Antwortoptionen:** alle im selben Gelb (`--yellow`), unterschieden durch den **Buchstaben** A–F in einem kleinen Kästchen; keine Formen, keine weiteren Farben. **Buttons** für Aktionen (Weiter, Beitreten, Abgeben, Spiel erstellen, Anmelden …) sind gelb (`--yellow`, Hauptfarbe der Seite, Standard der Button-Komponente), auf der Zahlentastatur sind die Ziffern weiß (`--paper`), Rechenzeichen und Löschen pastellgelb (`--yellow-soft`), das aktive Eingabefeld hat einen pastellgelben Versatzschatten; Nebenaktionen in `--paper`, Löschen/Entfernen in `--red-soft`. **Blau** dient gezielt als Akzent (Fokus, „deine Wahl“, Hinweis-Sticker). Grün und Rot bleiben der Rückmeldung richtig/falsch vorbehalten.
+
+**Logo:** Auf jeder Seite oben links; führt zur Startseite (Lehrkraft: zur Bibliothek).
 
 **Beamer:** gleiche Tokens, aber `--line-strong`, Schriftgrößen per `clamp()` an die Bildschirmbreite gekoppelt, aus 8 m lesbar.
 

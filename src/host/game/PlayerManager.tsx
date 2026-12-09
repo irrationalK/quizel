@@ -107,7 +107,7 @@ export function PlayerManager({ players, anonymous, onKick, onRename, onClose }:
                       autoFocus
                       onChange={(e) => setName(e.target.value)}
                     />
-                    <Button type="submit" tone="blue" size="sm" disabled={busy}>
+                    <Button type="submit" size="sm" disabled={busy}>
                       Speichern
                     </Button>
                     <Button tone="paper" size="sm" onClick={() => setEditing(null)}>
