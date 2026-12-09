@@ -31,6 +31,7 @@ export function MatchRevealView({
         <MatchStrip items={data.right} markerFor={rightLetter} label="Rechts" />
       )}
       <ChoiceCounts
+        beamer={!compact}
         reveal
         rows={data.left.map((c, l) => ({
           key: String(l),

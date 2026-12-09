@@ -18,11 +18,20 @@ export type CountRow = { key: string; label: ReactNode; chips: CountChip[] }
  * Je mehr Stimmen relativ zur stärksten Wahl der Zeile, desto kräftiger und größer die Zelle;
  * Wahlen ohne Stimme sind blass. Mit `reveal` sind richtige Wahlen grün mit ✓.
  */
-export function ChoiceCounts({ rows, reveal = false }: { rows: CountRow[]; reveal?: boolean }) {
+export function ChoiceCounts({
+  rows,
+  reveal = false,
+  beamer = false,
+}: {
+  rows: CountRow[]
+  reveal?: boolean
+  /** größere Schrift für den Beamer */
+  beamer?: boolean
+}) {
   const columns = rows[0]?.chips ?? []
   const grid = { '--cols': columns.length } as CSSProperties
   return (
-    <div className={styles.table} style={grid}>
+    <div className={`${styles.table} ${beamer ? styles.beamer : ''}`} style={grid}>
       <div className={`${styles.grid} ${styles.head}`} aria-hidden="true">
         <span />
         {columns.map((c) => (
@@ -40,6 +49,7 @@ export function ChoiceCounts({ rows, reveal = false }: { rows: CountRow[]; revea
               <div className={styles.label}>{row.label}</div>
               {row.chips.map((c) => {
                 const share = max > 0 ? c.count / max : 0
+                const mineWrong = reveal && !!c.mine && !c.correct
                 return (
                   <div key={c.key} className={styles.cell}>
                     <span
@@ -49,6 +59,7 @@ export function ChoiceCounts({ rows, reveal = false }: { rows: CountRow[]; revea
                         c.count > 0 && c.count === max && styles.top,
                         reveal && c.correct && styles.correct,
                         c.mine && styles.mine,
+                        mineWrong && styles.mineWrong,
                       ]
                         .filter(Boolean)
                         .join(' ')}
@@ -63,7 +74,11 @@ export function ChoiceCounts({ rows, reveal = false }: { rows: CountRow[]; revea
                         {Math.round((c.count / total) * 100)} %
                       </span>
                     )}
-                    {c.mine && <span className={styles.mineTag}>deine Wahl</span>}
+                    {c.mine && (
+                      <span className={`${styles.mineTag} ${mineWrong ? styles.mineTagWrong : ''}`}>
+                        {mineWrong ? '✗ deine Wahl' : 'deine Wahl'}
+                      </span>
+                    )}
                   </div>
                 )
               })}

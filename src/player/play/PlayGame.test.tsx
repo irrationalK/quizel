@@ -86,7 +86,7 @@ describe('SuS-Ansicht', () => {
     await step() // reveal
     expect(await screen.findByText('Falsch')).toBeTruthy()
     expect(screen.getByText('Drei ist ungerade.')).toBeTruthy()
-    expect(screen.getByText('deine Wahl')).toBeTruthy()
+    expect(screen.getByText('✗ deine Wahl')).toBeTruthy()
 
     await step() // leaderboard
     expect(await screen.findByText('Zwischenstand')).toBeTruthy()
