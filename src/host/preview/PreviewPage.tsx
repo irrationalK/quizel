@@ -85,19 +85,19 @@ function BeamerPreview({ state, question }: { state: PreviewState; question: Que
         </span>
       </header>
       <main className={hg.main}>
-        <FitStage>
-          {status === 'reveal' ? (
+        {status === 'reveal' ? (
+          <FitStage>
             <RevealStage game={game} question={pq} />
-          ) : (
-            <QuestionView
-              game={game}
-              question={pq}
-              answerCount={status === 'closed' ? SAMPLE_PLAYERS : 17}
-              playerCount={SAMPLE_PLAYERS}
-              offsetMs={0}
-            />
-          )}
-        </FitStage>
+          </FitStage>
+        ) : (
+          <QuestionView
+            game={game}
+            question={pq}
+            answerCount={status === 'closed' ? SAMPLE_PLAYERS : 17}
+            playerCount={SAMPLE_PLAYERS}
+            offsetMs={0}
+          />
+        )}
       </main>
       <footer className={hg.controls} aria-hidden="true" inert>
         <span className={hg.hint}>Vorschau mit {SAMPLE_PLAYERS} Beispiel-Antworten</span>

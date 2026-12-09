@@ -15,6 +15,7 @@ import { Animal, Card, Sticker } from '../../ui'
 import { AnimatedRanking, type RankingRow } from './AnimatedRanking'
 import { SettingsForm } from '../setup/SettingsForm'
 import { Countdown } from './Countdown'
+import { FitStage } from './FitStage'
 import styles from './HostGame.module.css'
 import { JoinQr } from './JoinQr'
 import { TeamLobby } from './TeamLobby'
@@ -134,44 +135,53 @@ export function QuestionView({
   if (mod && !mod.hasAnswer) {
     // Infofolie: Titel, Inhalt und Medien – ohne Countdown und Zähler
     return (
-      <div className={styles.question}>
-        <mod.HostView question={question} data={question.data} distribution={null} />
-        <div className={question.media ? styles.withMedia : styles.body}>
-          <Media q={question} />
-          <MathText block text={question.prompt} className={styles.prompt} />
+      <FitStage>
+        <div className={styles.question}>
+          <mod.HostView question={question} data={question.data} distribution={null} />
+          <div className={question.media ? styles.withMedia : styles.body}>
+            <Media q={question} />
+            <MathText block text={question.prompt} className={styles.prompt} />
+          </div>
         </div>
-      </div>
+      </FitStage>
     )
   }
+  // Timer und Zähler stehen fest oben rechts, außerhalb des skalierten Inhalts
   return (
-    <div className={styles.question}>
-      <div className={styles.promptRow}>
-        <MathText block text={question.prompt} className={styles.prompt} />
-        <div className={styles.side}>
+    <div className={styles.questionLayout}>
+      <FitStage>
+        <div className={styles.question}>
+          <MathText block text={question.prompt} className={styles.prompt} />
+          <div className={question.media ? styles.withMedia : styles.body}>
+            <Media q={question} />
+            {mod && (
+              <div className={styles.answerArea}>
+                <mod.HostView
+                  question={question}
+                  data={question.data}
+                  distribution={closed ? game.distribution : null}
+                />
+              </div>
+            )}
+          </div>
+          {closed && (
+            <p className={styles.note}>Zeit ist um. Die Lösung zeigst du mit „Auflösen“.</p>
+          )}
+        </div>
+      </FitStage>
+      <aside className={styles.side}>
+        <div className={styles.timerSlot}>
           {!closed && (
             <Countdown endsAt={game.phaseEndsAt} total={question.timeLimit} offsetMs={offsetMs} />
           )}
-          <div className={styles.answered} aria-live="polite">
-            <strong>
-              {answerCount} / {playerCount}
-            </strong>
-            <span>geantwortet</span>
-          </div>
         </div>
-      </div>
-      <div className={question.media ? styles.withMedia : styles.body}>
-        <Media q={question} />
-        {mod && (
-          <div className={styles.answerArea}>
-            <mod.HostView
-              question={question}
-              data={question.data}
-              distribution={closed ? game.distribution : null}
-            />
-          </div>
-        )}
-      </div>
-      {closed && <p className={styles.note}>Zeit ist um. Die Lösung zeigst du mit „Auflösen“.</p>}
+        <div className={styles.answered} aria-live="polite">
+          <strong>
+            {answerCount} / {playerCount}
+          </strong>
+          <span>geantwortet</span>
+        </div>
+      </aside>
     </div>
   )
 }

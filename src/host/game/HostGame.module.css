@@ -199,10 +199,33 @@
   flex: 1;
 }
 
+/* Frage: skalierter Inhalt links, Timer und Zähler fest oben rechts (unter der PIN) */
+.questionLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--s5);
+  min-height: 0;
+}
+
 .side {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: var(--s4);
+}
+
+/* hält den Platz, auch wenn der Countdown fehlt (geschlossen, angehalten) */
+.timerSlot {
+  display: grid;
+  place-items: center;
+  width: 2.6em;
+  aspect-ratio: 1;
+  font-size: var(--fs-xl);
+}
+
+.timerSlot > .countdown {
+  font-size: 1em;
 }
 
 .countdown {
@@ -238,6 +261,10 @@
 .answered strong {
   font-size: var(--fs-xl);
   font-variant-numeric: tabular-nums;
+  /* feste Breite bis „99 / 99“: der Kasten wächst nicht mit der Ziffernzahl */
+  min-width: 7ch;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .answered span {
