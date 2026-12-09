@@ -29,6 +29,9 @@ const TeamPresetsPage = lazy(() =>
 const EditorPage = lazy(() =>
   import('../host/editor/EditorPage').then((m) => ({ default: m.EditorPage })),
 )
+const TestModePage = lazy(() =>
+  import('../host/test/TestModePage').then((m) => ({ default: m.TestModePage })),
+)
 const PreviewPage = lazy(() =>
   import('../host/preview/PreviewPage').then((m) => ({ default: m.PreviewPage })),
 )
@@ -63,6 +66,15 @@ export function AppRoutes() {
         element={
           <Teacher>
             <HostGamePage />
+          </Teacher>
+        }
+      />
+      {/* Testmodus des Editors: Beamer und Handy nebeneinander, ganze Bildschirmbreite */}
+      <Route
+        path="host/quiz/:id/test"
+        element={
+          <Teacher>
+            <TestModePage />
           </Teacher>
         }
       />

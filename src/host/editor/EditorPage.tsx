@@ -124,6 +124,11 @@ export function QuizEditor({ id, load, save }: EditorProps) {
     navigate(`/host/quiz/${id}/start`)
   }
 
+  async function test() {
+    await autosave.flush()
+    navigate(`/host/quiz/${id}/test`)
+  }
+
   return (
     <div className={styles.page}>
       <div className={styles.bar}>
@@ -153,6 +158,9 @@ export function QuizEditor({ id, load, save }: EditorProps) {
         ) : (
           <span className={styles.ok}>✓ bereit</span>
         )}
+        <Button tone="paper" disabled={issues.count > 0} onClick={() => void test()}>
+          Testen
+        </Button>
         <Button disabled={issues.count > 0} onClick={() => void start()}>
           Spiel starten
         </Button>
