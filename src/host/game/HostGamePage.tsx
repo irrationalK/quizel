@@ -205,7 +205,7 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
             </Button>
             {primary && (
               <Button
-                tone="green"
+                tone="yellow"
                 size="lg"
                 disabled={host.busy || primary.disabled}
                 onClick={onPrimary}

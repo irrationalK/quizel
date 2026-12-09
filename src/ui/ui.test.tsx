@@ -54,6 +54,8 @@ describe('AnswerTile', () => {
   it('hat für alle sechs Optionen verschiedene Farben und Buchstaben', () => {
     expect(new Set(ANSWER_STYLES.map((a) => a.tone)).size).toBe(6)
     expect(ANSWER_STYLES.map((a) => a.letter).join('')).toBe('ABCDEF')
+    // eigene Palette: nie dieselben Farben wie Rückmeldung oder Buttons
+    for (const a of ANSWER_STYLES) expect(a.tone).toMatch(/^answer-[a-f]$/)
   })
 })
 

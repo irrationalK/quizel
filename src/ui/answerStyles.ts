@@ -2,14 +2,17 @@ import type { Tone } from './tone'
 
 export type AnswerStyle = { letter: string; tone: Tone }
 
-/** Antwortoptionen: immer Farbe + Buchstabe, siehe CLAUDE.md 5.3. */
+/**
+ * Antwortoptionen: immer Farbe + Buchstabe, siehe CLAUDE.md 5.3.
+ * Eigene Palette (--answer-*), damit sie nie mit Rückmeldung oder Buttons verwechselt wird.
+ */
 export const ANSWER_STYLES: readonly AnswerStyle[] = [
-  { letter: 'A', tone: 'red' },
-  { letter: 'B', tone: 'blue' },
-  { letter: 'C', tone: 'yellow' },
-  { letter: 'D', tone: 'green' },
-  { letter: 'E', tone: 'red-soft' },
-  { letter: 'F', tone: 'blue-soft' },
+  { letter: 'A', tone: 'answer-a' },
+  { letter: 'B', tone: 'answer-b' },
+  { letter: 'C', tone: 'answer-c' },
+  { letter: 'D', tone: 'answer-d' },
+  { letter: 'E', tone: 'answer-e' },
+  { letter: 'F', tone: 'answer-f' },
 ]
 
 export function answerStyle(index: number): AnswerStyle {
