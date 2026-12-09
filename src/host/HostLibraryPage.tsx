@@ -2,7 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import page from '../app/Page.module.css'
 import { toQuizFile } from '../core/quizSchema'
-import { deleteQuiz, getQuiz, listQuizzes, type QuizSummary } from '../lib/quizzes'
+import {
+  createQuiz,
+  deleteQuiz,
+  getQuiz,
+  getQuizDraft,
+  listQuizzes,
+  type QuizSummary,
+} from '../lib/quizzes'
+import { createQuestion } from './editor/editorState'
 import { Button, Card, Input } from '../ui'
 import { downloadFile, slugify } from './library/download'
 import { filterQuizzes } from './library/filterQuizzes'
@@ -56,6 +64,42 @@ export function HostLibraryPage() {
     }
   }
 
+  async function onCreate() {
+    setBusyId('new')
+    try {
+      const id = await createQuiz({
+        title: 'Neues Quiz',
+        tags: [],
+        settings: {},
+        questions: [createQuestion('mc', [])],
+      })
+      navigate(`/host/quiz/${id}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Das Quiz konnte nicht angelegt werden.')
+      setBusyId(null)
+    }
+  }
+
+  async function onDuplicate(q: QuizSummary) {
+    setBusyId(q.id)
+    try {
+      const draft = await getQuizDraft(q.id)
+      await createQuiz({
+        title: `${draft.title} (Kopie)`.slice(0, 200),
+        description: draft.description || undefined,
+        tags: draft.tags,
+        settings: draft.settings,
+        questions: draft.questions,
+      })
+      setNotice(`„${q.title}“ wurde dupliziert.`)
+      await load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Duplizieren fehlgeschlagen.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   async function onDelete(q: QuizSummary) {
     if (!window.confirm(`„${q.title}“ wirklich löschen? Das lässt sich nicht rückgängig machen.`)) {
       return
@@ -78,6 +122,9 @@ export function HostLibraryPage() {
     <div className={page.wide}>
       <div className={styles.toolbar}>
         <h1>Quiz-Bibliothek</h1>
+        <Button disabled={busyId === 'new'} onClick={() => void onCreate()}>
+          + Neues Quiz
+        </Button>
         <Link to="/host/teams" className={styles.toolbarLink}>
           Team-Listen
         </Link>
@@ -107,7 +154,9 @@ export function HostLibraryPage() {
 
       {quizzes === null && !error && <p className={page.muted}>Lade Quizze …</p>}
       {quizzes?.length === 0 && (
-        <p className={page.muted}>Noch keine Quizze. Importiere unten eine JSON-Datei.</p>
+        <p className={page.muted}>
+          Noch keine Quizze. Lege ein neues Quiz an oder importiere unten eine JSON-Datei.
+        </p>
       )}
       {quizzes && quizzes.length > 0 && visible.length === 0 && (
         <p className={page.muted}>Kein Quiz passt zu „{query}“.</p>
@@ -144,6 +193,17 @@ export function HostLibraryPage() {
                   onClick={() => navigate(`/host/quiz/${q.id}/start`)}
                 >
                   Spiel starten
+                </Button>
+                <Button tone="paper" size="sm" onClick={() => navigate(`/host/quiz/${q.id}`)}>
+                  Bearbeiten
+                </Button>
+                <Button
+                  tone="paper"
+                  size="sm"
+                  disabled={busyId === q.id}
+                  onClick={() => void onDuplicate(q)}
+                >
+                  Duplizieren
                 </Button>
                 <Button
                   tone="paper"

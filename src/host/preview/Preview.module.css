@@ -1,0 +1,22 @@
+.empty {
+  padding: var(--s5);
+  color: var(--muted);
+}
+
+.problemBeamer {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--s6);
+  font-size: var(--fs-lg);
+}
+
+.problemPhone {
+  padding: var(--s4);
+}
+
+.note {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  text-align: center;
+}

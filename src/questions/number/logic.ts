@@ -24,6 +24,7 @@ function randomInt(random: () => number): number {
 export const numberLogic: QuestionLogic<NumberQuestion, NumberPublic, NumberAnswer> = {
   type: 'number',
   label: 'Zahleneingabe',
+  description: 'Zahlen, Brüche oder Punkte eingeben',
   schema: numberSchema as never,
   answerSchema: numberAnswerSchema,
   publicPart: numberPublicPart,
@@ -32,6 +33,13 @@ export const numberLogic: QuestionLogic<NumberQuestion, NumberPublic, NumberAnsw
   solution: numberSolution,
   hasAnswer: true,
   scored: true,
+  template: (id) => ({
+    id,
+    type: 'number',
+    prompt: '',
+    fields: [{ label: 'x', kind: 'number' }],
+    solution: [0],
+  }),
   sampleAnswer(q, correct, random) {
     if (q.solution.length === 0) {
       if (correct) return { none: true }

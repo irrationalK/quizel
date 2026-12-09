@@ -1,0 +1,80 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+import { QuizEditor } from './EditorPage'
+import { createQuestion, type EditorQuiz } from './editorState'
+
+function setup() {
+  const quiz: EditorQuiz = {
+    title: 'Mein Quiz',
+    description: '',
+    tags: [],
+    settings: {},
+    questions: [createQuestion('mc', [])],
+  }
+  const save = vi.fn(async (_q: EditorQuiz) => undefined)
+  render(
+    <MemoryRouter>
+      <QuizEditor id="x" load={async () => structuredClone(quiz)} save={save} />
+    </MemoryRouter>,
+  )
+  return { save }
+}
+
+describe('Quiz-Editor', () => {
+  it('bearbeitet eine Frage und speichert automatisch', async () => {
+    const { save } = setup()
+    const answerA = await screen.findByLabelText('Antwort A')
+    expect(screen.getByText('Gespeichert ✓')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Aufgabentext'), {
+      target: { value: 'Was ist $2+2$?' },
+    })
+    fireEvent.change(answerA, { target: { value: '4' } })
+    expect(screen.getByText('Ungespeichert …')).toBeTruthy()
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1), { timeout: 3000 })
+    const saved = save.mock.calls[0][0]
+    expect(saved.questions[0].prompt).toBe('Was ist $2+2$?')
+    expect((saved.questions[0].options as { text: string }[])[0].text).toBe('4')
+    await waitFor(() => expect(screen.getByText('Gespeichert ✓')).toBeTruthy())
+  })
+
+  it('zeigt Probleme an und sperrt den Spielstart', async () => {
+    setup()
+    fireEvent.change(await screen.findByLabelText('Antwort A'), { target: { value: '' } })
+    expect(screen.getByText('Antwort A: Antworttext fehlt.')).toBeTruthy()
+    expect(
+      (screen.getByRole('button', { name: 'Spiel starten' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
+    // Einzelwahl: eine andere Antwort als richtig markieren
+    fireEvent.click(screen.getByLabelText(/Antwort B ist richtig/))
+    expect((screen.getByLabelText(/Antwort B ist richtig/) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText(/Antwort A ist richtig/) as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('fügt Fragen hinzu, dupliziert und löscht sie', async () => {
+    setup()
+    await screen.findByLabelText('Antwort A')
+    fireEvent.click(screen.getByRole('button', { name: '+ Frage hinzufügen' }))
+    const dialog = screen.getByRole('dialog', { hidden: true })
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: /Richtig oder falsch/, hidden: true }),
+    )
+    expect(screen.getByRole('heading', { name: /Frage 2/ })).toBeTruthy()
+    const list = screen.getByRole('navigation', { name: 'Fragen' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Duplizieren' }))
+    expect(screen.getByRole('heading', { name: /Frage 3/ })).toBeTruthy()
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3)
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+
+    // Reihenfolge per Pfeil
+    fireEvent.click(screen.getByRole('button', { name: 'Frage 2 nach oben' }))
+    expect(within(list).getAllByRole('listitem')[0].textContent).toContain('Richtig oder falsch')
+  })
+})

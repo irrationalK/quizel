@@ -17,6 +17,8 @@ export type QuestionLogic<Q extends BaseQuestion = BaseQuestion, D = unknown, A 
   type: QuestionType
   /** Bezeichnung für die Oberfläche */
   label: string
+  /** Kurzbeschreibung (Auswahl im Editor) */
+  description: string
   /** zod-Schema der vollständigen Frage */
   schema: z.ZodType<Q>
   /** zod-Schema einer Antwort (wird vor der Prüfung angewendet) */
@@ -33,6 +35,8 @@ export type QuestionLogic<Q extends BaseQuestion = BaseQuestion, D = unknown, A 
   hasAnswer: boolean
   /** Gibt es richtig/falsch? (Umfrage nicht) */
   scored: boolean
+  /** Vorlage für eine neue Frage im Editor (gültig, mit Platzhaltern) */
+  template(id: string): Q
   /** Für simulierte Mitspieler: eine richtige bzw. falsche Antwort erzeugen */
   sampleAnswer(q: Q, correct: boolean, random: () => number): A
   /** Für den Lasttest: zufällige Antwort nur aus den öffentlichen Daten (ohne Lösung) */
@@ -66,6 +70,12 @@ export type RevealViewProps<D, A> = {
   compact?: boolean
 }
 
+/** Formular für die typspezifischen Felder im Editor (Entwurf, evtl. unvollständig) */
+export type EditorFormProps<Q> = {
+  question: Q
+  onChange(next: Q): void
+}
+
 export type QuestionModule<
   Q extends BaseQuestion = BaseQuestion,
   D = unknown,
@@ -74,4 +84,6 @@ export type QuestionModule<
   PlayerView: ComponentType<PlayerViewProps<D, A>>
   HostView: ComponentType<HostViewProps<D>>
   RevealView: ComponentType<RevealViewProps<D, A>>
+  /** Formular im Editor; ohne Formular bearbeitet der Editor die Felder als JSON */
+  EditorForm?: ComponentType<EditorFormProps<Q>>
 }

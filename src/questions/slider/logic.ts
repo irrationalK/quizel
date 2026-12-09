@@ -14,6 +14,7 @@ import { snap } from './values'
 export const sliderLogic: QuestionLogic<SliderQuestion, SliderPublic, SliderAnswer> = {
   type: 'slider',
   label: 'Schieberegler',
+  description: 'Einen Wert mit dem Regler einstellen',
   schema: sliderSchema as never,
   answerSchema: sliderAnswerSchema,
   publicPart: sliderPublicPart,
@@ -22,6 +23,16 @@ export const sliderLogic: QuestionLogic<SliderQuestion, SliderPublic, SliderAnsw
   solution: (q): SliderSolution => ({ value: q.solution, tolerance: q.tolerance }),
   hasAnswer: true,
   scored: true,
+  template: (id) => ({
+    id,
+    type: 'slider',
+    prompt: '',
+    min: 0,
+    max: 10,
+    step: 1,
+    solution: 5,
+    tolerance: 0,
+  }),
   sampleAnswer(q, correct, random) {
     if (correct) {
       const v = q.solution + (random() * 2 - 1) * q.tolerance

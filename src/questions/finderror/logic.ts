@@ -12,6 +12,7 @@ import {
 export const finderrorLogic: QuestionLogic<FinderrorQuestion, FinderrorPublic, FinderrorAnswer> = {
   type: 'finderror',
   label: 'Fehler finden',
+  description: 'Die fehlerhafte Zeile einer Rechnung finden',
   schema: finderrorSchema as never,
   answerSchema: finderrorAnswerSchema,
   publicPart: finderrorPublicPart,
@@ -20,6 +21,13 @@ export const finderrorLogic: QuestionLogic<FinderrorQuestion, FinderrorPublic, F
   solution: (q) => q.errorLine,
   hasAnswer: true,
   scored: true,
+  template: (id) => ({
+    id,
+    type: 'finderror',
+    prompt: '',
+    lines: [{ text: 'Zeile 1' }, { text: 'Zeile 2' }, { text: 'Zeile 3' }],
+    errorLine: 1,
+  }),
   sampleAnswer(q, correct, random) {
     if (correct) return { line: q.errorLine }
     // Fehlantworten bevorzugt auf Zeilen mit Rückmeldung (typische Fehlvorstellung)

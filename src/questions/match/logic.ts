@@ -21,6 +21,7 @@ function shuffled(n: number, random: () => number): number[] {
 export const matchLogic: QuestionLogic<MatchQuestion, MatchPublic, MatchAnswer> = {
   type: 'match',
   label: 'Zuordnen',
+  description: 'Paare verbinden, z. B. Term und Graph',
   schema: matchSchema,
   answerSchema: matchAnswerSchema as never,
   publicPart: matchPublicPart,
@@ -32,6 +33,16 @@ export const matchLogic: QuestionLogic<MatchQuestion, MatchPublic, MatchAnswer> 
   solution: matchSolution,
   hasAnswer: true,
   scored: true,
+  template: (id) => ({
+    id,
+    type: 'match',
+    prompt: '',
+    pairs: [
+      { left: { text: 'Links 1' }, right: { text: 'Rechts 1' } },
+      { left: { text: 'Links 2' }, right: { text: 'Rechts 2' } },
+      { left: { text: 'Links 3' }, right: { text: 'Rechts 3' } },
+    ],
+  }),
   sampleAnswer(q, correct, random) {
     const solution = matchSolution(q)
     const pairs = solution.map((r, l) => [l, r] as [number, number])

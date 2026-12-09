@@ -20,6 +20,7 @@ function pick(data: PollPublic, random: () => number): PollAnswer {
 export const pollLogic: QuestionLogic<PollQuestion, PollPublic, PollAnswer> = {
   type: 'poll',
   label: 'Umfrage',
+  description: 'Stimmungsbild ohne richtige Antwort',
   schema: pollSchema as never,
   answerSchema: pollAnswerSchema,
   publicPart: pollPublicPart,
@@ -32,6 +33,15 @@ export const pollLogic: QuestionLogic<PollQuestion, PollPublic, PollAnswer> = {
   solution: () => null,
   hasAnswer: true,
   scored: false,
+  template: (id) => ({
+    id,
+    type: 'poll',
+    prompt: '',
+    options: [
+      { id: 'a', text: 'Option A' },
+      { id: 'b', text: 'Option B' },
+    ],
+  }),
   sampleAnswer: (q, _correct, random) => pick(pollPublicPart(q), random),
   randomAnswer: pick,
 }
