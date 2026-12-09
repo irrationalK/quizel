@@ -23,6 +23,9 @@ const HostGamePage = lazy(() =>
 const PlayPage = lazy(() =>
   import('../player/play/PlayPage').then((m) => ({ default: m.PlayPage })),
 )
+const TeamPresetsPage = lazy(() =>
+  import('../host/teams/TeamPresetsPage').then((m) => ({ default: m.TeamPresetsPage })),
+)
 const StyleguidePage = lazy(() =>
   import('./styleguide/StyleguidePage').then((m) => ({ default: m.StyleguidePage })),
 )
@@ -83,6 +86,14 @@ export function AppRoutes() {
           element={
             <Teacher>
               <GameSetupPage />
+            </Teacher>
+          }
+        />
+        <Route
+          path="host/teams"
+          element={
+            <Teacher>
+              <TeamPresetsPage />
             </Teacher>
           }
         />

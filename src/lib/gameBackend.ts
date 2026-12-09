@@ -13,6 +13,7 @@ import {
   type LobbyInfo,
   type PlayerBackend,
   type PlayerRow,
+  type TeamRow,
   type Unsubscribe,
 } from '../core/backend'
 import { ensureAnonymousSession } from './auth'
@@ -40,6 +41,18 @@ export function mapGame(r: Row): GameRow {
     phaseStartedAt: r.phase_started_at,
     phaseEndsAt: r.phase_ends_at,
     createdAt: r.created_at,
+  }
+}
+
+function mapTeam(r: Row): TeamRow {
+  return {
+    id: r.id,
+    gameId: r.game_id,
+    name: r.name ?? '',
+    color: r.color ?? null,
+    icon: r.icon ?? null,
+    sort: r.sort ?? 0,
+    score: Number(r.score ?? 0),
   }
 }
 
@@ -123,19 +136,28 @@ export function createHostBackend(): HostBackend {
     mapGame(check(await client.from('games').select('*').eq('id', gameId).single()) as Row)
 
   return {
-    async createGame(quizId, settings) {
+    async createGame(quizId, settings, setup = { mode: 'single' }) {
+      const teamSetup =
+        setup.mode === 'team' ? { teams: setup.teams } : setup.codes ? { codes: setup.codes } : null
       const data = check(
         await client.rpc('create_game', {
           p_quiz_id: quizId,
-          p_mode: 'single',
+          p_mode: setup.mode,
           p_settings: settings,
-          p_team_setup: null,
+          p_team_setup: teamSetup,
         }),
       ) as Row
       return { gameId: data.game_id, pin: data.pin }
     },
 
     getGame,
+
+    async listTeams(gameId) {
+      const rows = check(
+        await client.from('teams').select('*').eq('game_id', gameId).order('sort'),
+      ) as Row[]
+      return rows.map(mapTeam)
+    },
 
     async updateSettings(gameId, settings) {
       check(await client.from('games').update({ settings }).eq('id', gameId))

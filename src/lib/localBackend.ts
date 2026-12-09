@@ -14,10 +14,19 @@ import {
   type PhaseChange,
   type PlayerBackend,
   type PlayerRow,
+  type TeamRow,
   type Unsubscribe,
 } from '../core/backend'
 import { generateNickname } from '../core/names'
 import { resolveSettings, type PartialSettings } from '../core/settings'
+import {
+  CODE_MAX,
+  MAX_TEAMS_PER_GAME,
+  MIN_TEAMS,
+  TEAM_NAME_MAX,
+  cleanText,
+  type GameSetup,
+} from '../core/teams'
 
 type StoredQuiz = { id: string; title: string; questionCount: number }
 
@@ -37,6 +46,9 @@ export class LocalGameServer {
   private games = new Map<string, GameRow>()
   private players = new Map<string, PlayerRow & { userId: string }>()
   private answers = new Map<string, AnswerRow & { gameId: string }>()
+  private teams = new Map<string, TeamRow>()
+  /** Kürzel-Liste je Spiel: Kürzel → Team (oder null im Einzelmodus) */
+  private rosters = new Map<string, Map<string, string | null>>()
   private gameListeners = new Map<string, Set<(g: GameRow) => void>>()
   private playerListeners = new Map<string, Set<() => void>>()
   private answerListeners = new Map<string, Set<() => void>>()
@@ -57,9 +69,10 @@ export class LocalGameServer {
   // ---------------------------------------------------------------------------
 
   readonly host: HostBackend = {
-    createGame: async (quizId, settings) => {
+    createGame: async (quizId, settings, setup: GameSetup = { mode: 'single' }) => {
       const quiz = this.quizzes.get(quizId)
       if (!quiz) throw new BackendError('quiz_not_found')
+      const { teams, roster } = this.checkSetup(settings, setup)
       const id = newId('game')
       let pin: string
       do {
@@ -70,7 +83,7 @@ export class LocalGameServer {
         pin,
         quizId,
         quizTitle: quiz.title,
-        mode: 'single',
+        mode: setup.mode,
         settings,
         status: 'lobby',
         currentIndex: -1,
@@ -84,10 +97,28 @@ export class LocalGameServer {
         phaseEndsAt: null,
         createdAt: this.iso(),
       })
+      const teamIds = teams.map((t, sort) => {
+        const team: TeamRow = { id: newId('team'), gameId: id, ...t, sort, score: 0 }
+        this.teams.set(team.id, team)
+        return team.id
+      })
+      if (roster) {
+        this.rosters.set(
+          id,
+          new Map(
+            roster.map(([code, teamIndex]) => [
+              code,
+              teamIndex == null ? null : teamIds[teamIndex],
+            ]),
+          ),
+        )
+      }
       return { gameId: id, pin }
     },
 
     getGame: async (gameId) => this.copy(this.requireGame(gameId)),
+
+    listTeams: async (gameId) => this.teamsOf(gameId).map((t) => ({ ...t })),
 
     updateSettings: async (gameId, settings) => {
       const g = this.requireGame(gameId)
@@ -314,6 +345,50 @@ export class LocalGameServer {
   }
 
   // ---------------------------------------------------------------------------
+
+  /** Prüft das Team-Setup wie create_game in der Datenbank */
+  private checkSetup(settings: PartialSettings, setup: GameSetup) {
+    if (setup.mode !== 'single' && setup.mode !== 'team') throw new BackendError('mode_invalid')
+    if (
+      settings.anonymity === 'full' &&
+      (settings.nicknameMode === 'roster' || settings.teamAssignment === 'roster')
+    ) {
+      throw new BackendError('roster_not_allowed')
+    }
+    const usesRoster =
+      setup.mode === 'team'
+        ? (settings.teamAssignment ?? 'choose') === 'roster' || settings.nicknameMode === 'roster'
+        : settings.nicknameMode === 'roster'
+    const teams: Pick<TeamRow, 'name' | 'color' | 'icon'>[] = []
+    const roster: [string, number | null][] = []
+    const addCode = (raw: string, team: number | null) => {
+      const code = cleanText(raw)
+      if (code.length < 1 || code.length > CODE_MAX) throw new BackendError('roster_invalid')
+      if (roster.some(([c]) => c === code)) throw new BackendError('roster_invalid')
+      roster.push([code, team])
+    }
+    if (setup.mode === 'team') {
+      if (setup.teams.length < MIN_TEAMS || setup.teams.length > MAX_TEAMS_PER_GAME) {
+        throw new BackendError('teams_invalid')
+      }
+      setup.teams.forEach((t, i) => {
+        const name = cleanText(t.name)
+        if (name.length < 1 || name.length > TEAM_NAME_MAX) throw new BackendError('teams_invalid')
+        teams.push({ name, color: t.color ?? null, icon: t.icon ?? null })
+        if (usesRoster) for (const m of t.members ?? []) addCode(m, i)
+      })
+    } else if (usesRoster) {
+      for (const c of setup.codes ?? []) addCode(c, null)
+    }
+    if (usesRoster && roster.length === 0) throw new BackendError('roster_empty')
+    return { teams, roster: usesRoster ? roster : null }
+  }
+
+  private teamsOf(gameId: string): TeamRow[] {
+    return [...this.teams.values()]
+      .filter((t) => t.gameId === gameId)
+      .sort((a, b) => a.sort - b.sort)
+  }
 
   private iso() {
     return new Date(this.now()).toISOString()

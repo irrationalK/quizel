@@ -1,6 +1,6 @@
 import type { GameRow, PlayerRow } from '../../core/backend'
 import type { GameSettings } from '../../core/settings'
-import { showNamesOnBeamer } from '../../core/settings'
+import { resolveSettings, showNamesOnBeamer } from '../../core/settings'
 import type { BaseQuestion, Leaderboard, PublicQuestion } from '../../core/types'
 import { MathText } from '../../math/MathText'
 import { QuestionMedia } from '../../math/QuestionMedia'
@@ -11,6 +11,12 @@ import { Countdown } from './Countdown'
 import styles from './HostGame.module.css'
 import { JoinQr } from './JoinQr'
 import { displayUrl, formatPin, joinUrl } from './joinUrl'
+
+/** Spiel mit Kürzel-Liste (fest beim Erstellen) */
+function usesRoster(game: GameRow) {
+  const s = resolveSettings(game.settings)
+  return s.nicknameMode === 'roster' || (game.mode === 'team' && s.teamAssignment === 'roster')
+}
 
 const percent = new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 0 })
 
@@ -73,7 +79,13 @@ export function LobbyView({
         )}
         <details className={styles.lobbySettings}>
           <summary>Punkte und Anonymität ändern</summary>
-          <SettingsForm variant="lobby" value={choice} onChange={onSettings} />
+          <SettingsForm
+            variant="lobby"
+            value={choice}
+            onChange={onSettings}
+            mode={game.mode}
+            rosterLocked={usesRoster(game)}
+          />
         </details>
       </div>
     </div>

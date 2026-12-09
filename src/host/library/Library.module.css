@@ -130,3 +130,8 @@
 .running .actions {
   margin-top: 0;
 }
+
+.toolbarLink {
+  align-self: center;
+  font-weight: 700;
+}
