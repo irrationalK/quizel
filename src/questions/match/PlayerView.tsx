@@ -6,7 +6,10 @@ import styles from './Match.module.css'
 import { MatchBoard } from './MatchBoard'
 import type { MatchAnswer, MatchPublic } from './schema'
 
-/** Handy: links antippen, dann rechts (oder umgekehrt). Rechts erneut antippen löst die Verbindung. */
+/**
+ * Handy: links antippen, dann rechts (oder umgekehrt) bzw. Karte auf die andere Seite ziehen.
+ * Rechts erneut antippen löst die Verbindung.
+ */
 export function MatchPlayerView({
   data,
   shuffleSeed,
@@ -57,8 +60,8 @@ export function MatchPlayerView({
   return (
     <div>
       <p className={styles.hint}>
-        Tippe links ein Element an, dann rechts das passende. Tippst du rechts eine Verbindung an,
-        wird sie gelöst.
+        Tippe links ein Element an, dann rechts das passende – oder halte eine Karte und ziehe sie
+        auf die andere Seite. Tippst du rechts eine Verbindung an, wird sie gelöst.
       </p>
       <MatchBoard
         left={data.left}
@@ -69,6 +72,7 @@ export function MatchPlayerView({
         disabled={disabled}
         onLeft={onLeft}
         onRight={onRight}
+        onConnect={connect}
       />
       <Button
         size="lg"

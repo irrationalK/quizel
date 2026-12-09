@@ -1,13 +1,25 @@
-import { useMemo, useState } from 'react'
+import {
+  DndContext,
+  DragOverlay,
+  useDraggable,
+  useDroppable,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { useMemo, useState, type ReactNode } from 'react'
+import type { Content } from '../../core/types'
 import { Button } from '../../ui'
 import { contentLabel } from '../shared/content'
 import { ContentView } from '../shared/ContentView'
+import { useTapOrDragSensors } from '../shared/dragSensors'
 import { seededShuffle } from '../shared/shuffle'
 import type { PlayerViewProps } from '../types'
 import styles from './Categorize.module.css'
 import type { CategorizeAnswer, CategorizePublic } from './schema'
 
-/** Handy: Element antippen, dann Kategorie antippen. */
+const POOL = 'pool'
+const CAT = 'cat:'
+
+/** Handy: Element antippen, dann Kategorie antippen – oder Element auf eine Kategorie ziehen. */
 export function CategorizePlayerView({
   data,
   shuffleSeed,
@@ -16,49 +28,84 @@ export function CategorizePlayerView({
 }: PlayerViewProps<CategorizePublic, CategorizeAnswer>) {
   const [assignment, setAssignment] = useState<Record<string, string>>({})
   const [selected, setSelected] = useState<string | null>(null)
+  const [dragging, setDragging] = useState<string | null>(null)
+  const sensors = useTapOrDragSensors()
   const items = useMemo(() => seededShuffle(data.items, shuffleSeed), [data.items, shuffleSeed])
   const pool = items.filter((i) => !assignment[i.id])
   const done = Object.keys(assignment).length
 
-  function put(categoryId: string | null) {
-    if (!selected) return
+  function assign(itemId: string, categoryId: string | null) {
     setAssignment((a) => {
       const next = { ...a }
-      if (categoryId) next[selected] = categoryId
-      else delete next[selected]
+      if (categoryId) next[itemId] = categoryId
+      else delete next[itemId]
       return next
     })
     setSelected(null)
   }
 
+  function put(categoryId: string | null) {
+    if (selected) assign(selected, categoryId)
+  }
+
+  function onDragEnd(e: DragEndEvent) {
+    setDragging(null)
+    const target = e.over?.id
+    if (target === undefined) return
+    const id = String(target)
+    assign(String(e.active.id), id.startsWith(CAT) ? id.slice(CAT.length) : null)
+  }
+
   const itemButton = (i: (typeof items)[number]) => (
     <li key={i.id}>
-      <button
-        type="button"
-        className={`${styles.item} ${selected === i.id ? styles.selected : ''}`}
-        aria-pressed={selected === i.id}
-        aria-label={contentLabel(i.content)}
+      <DraggableItem
+        id={i.id}
+        content={i.content}
+        selected={selected === i.id}
         disabled={disabled}
         onClick={() => setSelected(selected === i.id ? null : i.id)}
-      >
-        <ContentView content={i.content} />
-      </button>
+      />
     </li>
   )
 
+  const draggedContent = dragging ? items.find((i) => i.id === dragging)?.content : undefined
+  // Beim Ziehen eines einsortierten Elements: Ablagefläche „zurücklegen“ anbieten
+  const showPoolZone = pool.length > 0 || (dragging !== null && !!assignment[dragging])
+
   return (
-    <div>
+    <DndContext
+      sensors={sensors}
+      onDragStart={(e) => {
+        setSelected(null)
+        setDragging(String(e.active.id))
+      }}
+      onDragCancel={() => setDragging(null)}
+      onDragEnd={onDragEnd}
+    >
       <p className={styles.hint}>
         {selected
           ? 'Tippe jetzt auf die passende Kategorie.'
-          : 'Tippe ein Element an, dann eine Kategorie.'}
+          : 'Tippe ein Element an, dann eine Kategorie – oder halte es und ziehe es hinein.'}
       </p>
-      {pool.length > 0 && <ul className={styles.pool}>{pool.map(itemButton)}</ul>}
+      {showPoolZone && (
+        <DropZone id={POOL} className={styles.poolZone} active={dragging !== null}>
+          {pool.length > 0 ? (
+            <ul className={styles.pool}>{pool.map(itemButton)}</ul>
+          ) : (
+            <p className={styles.empty}>Hier ablegen zum Zurücklegen</p>
+          )}
+        </DropZone>
+      )}
       <div className={styles.buckets}>
         {data.categories.map((c) => {
           const inside = items.filter((i) => assignment[i.id] === c.id)
           return (
-            <section key={c.id} className={styles.bucket}>
+            <DropZone
+              key={c.id}
+              id={CAT + c.id}
+              className={styles.bucket}
+              active={dragging !== null}
+            >
               <button
                 type="button"
                 className={`${styles.bucketButton} ${selected ? styles.target : ''}`}
@@ -73,7 +120,7 @@ export function CategorizePlayerView({
               ) : (
                 <p className={styles.empty}>noch leer</p>
               )}
-            </section>
+            </DropZone>
           )
         })}
         {selected && assignment[selected] && (
@@ -91,6 +138,64 @@ export function CategorizePlayerView({
       >
         Abgeben ({done}/{data.items.length})
       </Button>
-    </div>
+      <DragOverlay dropAnimation={null}>
+        {draggedContent && (
+          <div className={`${styles.item} ${styles.overlay}`}>
+            <ContentView content={draggedContent} />
+          </div>
+        )}
+      </DragOverlay>
+    </DndContext>
+  )
+}
+
+function DraggableItem({
+  id,
+  content,
+  selected,
+  disabled,
+  onClick,
+}: {
+  id: string
+  content: Content
+  selected: boolean
+  disabled: boolean
+  onClick(): void
+}) {
+  const { setNodeRef, listeners, isDragging } = useDraggable({ id, disabled })
+  return (
+    <button
+      ref={setNodeRef}
+      type="button"
+      className={[styles.item, selected && styles.selected, isDragging && styles.dragSource]
+        .filter(Boolean)
+        .join(' ')}
+      aria-pressed={selected}
+      aria-label={contentLabel(content)}
+      disabled={disabled}
+      onClick={onClick}
+      {...listeners}
+    >
+      <ContentView content={content} />
+    </button>
+  )
+}
+
+function DropZone({
+  id,
+  className,
+  active,
+  children,
+}: {
+  id: string
+  className: string
+  active: boolean
+  children: ReactNode
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id, disabled: !active })
+  return (
+    <section ref={setNodeRef} className={`${className} ${isOver ? styles.dropTarget : ''}`}>
+      {children}
+    </section>
   )
 }

@@ -33,6 +33,9 @@ h4 {
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.02em;
+  /* lange Wörter nie über den Rand laufen lassen */
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 h1 {

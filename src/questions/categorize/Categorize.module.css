@@ -26,6 +26,10 @@
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   cursor: pointer;
+  /* lange Berührung zum Ziehen: kein Kontextmenü, keine Textauswahl */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 button.item:active:not(:disabled) {
@@ -97,6 +101,39 @@ button.item:focus-visible,
 
 .submit {
   margin-top: var(--s4);
+}
+
+/* Drag & Drop */
+.poolZone {
+  border-radius: var(--radius);
+}
+
+.poolZone .empty {
+  padding: var(--s4);
+  text-align: center;
+  border: 2.5px dashed var(--ink);
+  border-radius: var(--radius);
+}
+
+.dragSource {
+  opacity: 0.4;
+}
+
+.dropTarget {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.bucket.dropTarget {
+  background: var(--blue-soft);
+}
+
+.overlay {
+  max-width: 12rem;
+  background: var(--blue-soft);
+  box-shadow: var(--shadow-lg);
+  transform: rotate(-2deg);
+  cursor: grabbing;
 }
 
 /* Beamer */

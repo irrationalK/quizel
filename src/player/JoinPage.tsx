@@ -11,7 +11,7 @@ import {
 import { generateNickname } from '../core/names'
 import { createPlayerBackend } from '../lib/gameBackend'
 import { isSupabaseConfigured } from '../lib/supabase'
-import { Animal, Button, Card, Input, Sticker } from '../ui'
+import { Animal, Button, Card, FitTitle, Input, Sticker } from '../ui'
 import styles from './Join.module.css'
 import { rememberPin } from './pinMemory'
 
@@ -149,7 +149,7 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
         <Sticker tone="blue" rotate={-2} className={page.start}>
           PIN {pin}
         </Sticker>
-        <h1>{info.title}</h1>
+        <FitTitle>{info.title}</FitTitle>
         {info.kicked && (
           <p role="status">
             Du wurdest aus dem Spiel entfernt. Wähle einen neuen Namen, um wieder beizutreten.
