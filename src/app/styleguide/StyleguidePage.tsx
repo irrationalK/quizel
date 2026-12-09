@@ -8,7 +8,6 @@ import {
   Input,
   ResultBadge,
   Segmented,
-  ShapeIcon,
   Sticker,
   Toggle,
   TONES,
@@ -223,12 +222,12 @@ export function StyleguidePage() {
       <section className={styles.section}>
         <h2>Antwortoptionen</h2>
         <p className={styles.muted}>
-          Immer Farbe + Form + Buchstabe – auch ohne Farbsehen unterscheidbar.
+          Immer Farbe + Buchstabe – auch ohne Farbsehen unterscheidbar.
         </p>
         <div className={styles.row}>
           {ANSWER_STYLES.map((a) => (
             <Sticker key={a.letter} tone={a.tone} rotate={0}>
-              <ShapeIcon shape={a.shape} size="1.2em" /> {a.letter} · {a.shapeLabel}
+              {a.letter}
             </Sticker>
           ))}
         </div>

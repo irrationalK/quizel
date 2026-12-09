@@ -19,4 +19,5 @@
   background: var(--paper);
   border: var(--line);
   border-radius: var(--radius-pill);
+  line-height: 1;
 }

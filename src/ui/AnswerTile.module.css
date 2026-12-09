@@ -45,22 +45,18 @@
   opacity: 0.45;
 }
 
-.marker {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--s1);
-}
-
-.icon {
-  width: 1.6em;
-  height: 1.6em;
-}
-
 .letter {
-  min-width: 1em;
-  font-size: 1.1em;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.8em;
+  height: 1.8em;
+  font-size: 1.05em;
   font-weight: 800;
+  line-height: 1;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
 }
 
 .text {

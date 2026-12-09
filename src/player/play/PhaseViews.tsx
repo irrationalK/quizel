@@ -4,7 +4,7 @@ import { buildSummary, resultKind } from '../../core/summary'
 import type { PublicQuestion } from '../../core/types'
 import { MathText } from '../../math/MathText'
 import { getModule } from '../../questions/registry'
-import { Card, ResultBadge, Sticker } from '../../ui'
+import { Card, ResultBadge, Sticker, SymbolIcon } from '../../ui'
 import styles from './Play.module.css'
 import { TimeBar } from './TimeBar'
 
@@ -31,7 +31,7 @@ export function AnsweredWait() {
   return (
     <div className={styles.center}>
       <p className={styles.bigIcon} aria-hidden="true">
-        ✓
+        <SymbolIcon kind="check" />
       </p>
       <h2>Antwort gespeichert</h2>
       <p className={styles.muted}>Warte auf die anderen …</p>

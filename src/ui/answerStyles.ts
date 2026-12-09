@@ -1,17 +1,15 @@
 import type { Tone } from './tone'
 
-export type AnswerShape = 'triangle' | 'diamond' | 'circle' | 'square' | 'star' | 'hexagon'
+export type AnswerStyle = { letter: string; tone: Tone }
 
-export type AnswerStyle = { letter: string; tone: Tone; shape: AnswerShape; shapeLabel: string }
-
-/** Antwortoptionen: immer Farbe + Form + Buchstabe (farbenblind-tauglich), siehe CLAUDE.md 5.3. */
+/** Antwortoptionen: immer Farbe + Buchstabe, siehe CLAUDE.md 5.3. */
 export const ANSWER_STYLES: readonly AnswerStyle[] = [
-  { letter: 'A', tone: 'red', shape: 'triangle', shapeLabel: 'Dreieck' },
-  { letter: 'B', tone: 'blue', shape: 'diamond', shapeLabel: 'Raute' },
-  { letter: 'C', tone: 'yellow', shape: 'circle', shapeLabel: 'Kreis' },
-  { letter: 'D', tone: 'green', shape: 'square', shapeLabel: 'Quadrat' },
-  { letter: 'E', tone: 'red-soft', shape: 'star', shapeLabel: 'Stern' },
-  { letter: 'F', tone: 'blue-soft', shape: 'hexagon', shapeLabel: 'Sechseck' },
+  { letter: 'A', tone: 'red' },
+  { letter: 'B', tone: 'blue' },
+  { letter: 'C', tone: 'yellow' },
+  { letter: 'D', tone: 'green' },
+  { letter: 'E', tone: 'red-soft' },
+  { letter: 'F', tone: 'blue-soft' },
 ]
 
 export function answerStyle(index: number): AnswerStyle {
