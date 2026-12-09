@@ -8,17 +8,21 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: var(--s6);
-  align-items: start;
+  row-gap: var(--s3);
+  /* jede Zeile: links und rechts gleich hoch eingeordnet, mittig zueinander */
+  align-items: center;
 }
 
+/* Spalten nur für die Semantik; die Karten liegen direkt im Raster der Tafel */
 .column {
+  display: contents;
   list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--s3);
+}
+
+.cell {
   position: relative;
   z-index: 1;
+  min-width: 0;
 }
 
 .item {
@@ -40,6 +44,7 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   transition:
     transform 120ms ease,
     box-shadow 120ms ease;

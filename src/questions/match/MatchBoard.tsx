@@ -122,7 +122,7 @@ export function MatchBoard({
       </svg>
       <ol className={styles.column} aria-label="Linke Spalte">
         {left.map((c, i) => (
-          <li key={i}>
+          <li key={i} className={styles.cell} style={{ gridColumn: 1, gridRow: i + 1 }}>
             {item(
               'left',
               i,
@@ -136,8 +136,10 @@ export function MatchBoard({
         ))}
       </ol>
       <ol className={styles.column} aria-label="Rechte Spalte">
-        {rightOrder.map((r) => (
-          <li key={r}>{item('right', r, rightLetter(r), right[r], null)}</li>
+        {rightOrder.map((r, row) => (
+          <li key={r} className={styles.cell} style={{ gridColumn: 2, gridRow: row + 1 }}>
+            {item('right', r, rightLetter(r), right[r], null)}
+          </li>
         ))}
       </ol>
     </div>
