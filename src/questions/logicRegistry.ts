@@ -3,6 +3,9 @@ import { mcLogic } from './mc/logic'
 import { numberLogic } from './number/logic'
 import { orderLogic } from './order/logic'
 import { pinLogic } from './pin/logic'
+import { finderrorLogic } from './finderror/logic'
+import { pollLogic } from './poll/logic'
+import { slideLogic } from './slide/logic'
 import { truefalseLogic } from './truefalse/logic'
 import type { QuestionLogic } from './types'
 
@@ -15,6 +18,9 @@ export const QUESTION_LOGIC: Partial<Record<QuestionType, QuestionLogic>> = {
   truefalse: truefalseLogic as unknown as QuestionLogic,
   number: numberLogic as unknown as QuestionLogic,
   pin: pinLogic as unknown as QuestionLogic,
+  finderror: finderrorLogic as unknown as QuestionLogic,
+  poll: pollLogic as unknown as QuestionLogic,
+  slide: slideLogic as unknown as QuestionLogic,
   order: orderLogic as unknown as QuestionLogic,
 }
 

@@ -3,6 +3,9 @@ import { mcModule } from './mc'
 import { numberModule } from './number'
 import { orderModule } from './order'
 import { pinModule } from './pin'
+import { finderrorModule } from './finderror'
+import { pollModule } from './poll'
+import { slideModule } from './slide'
 import { truefalseModule } from './truefalse'
 import type { QuestionModule } from './types'
 
@@ -15,6 +18,9 @@ export const QUESTION_MODULES: Partial<Record<QuestionType, QuestionModule>> = {
   truefalse: truefalseModule as unknown as QuestionModule,
   number: numberModule as unknown as QuestionModule,
   pin: pinModule as unknown as QuestionModule,
+  finderror: finderrorModule as unknown as QuestionModule,
+  poll: pollModule as unknown as QuestionModule,
+  slide: slideModule as unknown as QuestionModule,
   order: orderModule as unknown as QuestionModule,
 }
 

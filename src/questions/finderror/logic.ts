@@ -1,0 +1,32 @@
+import type { QuestionLogic } from '../types'
+import { finderrorCheck } from './check'
+import { finderrorPublicPart } from './publicPart'
+import {
+  finderrorAnswerSchema,
+  finderrorSchema,
+  type FinderrorAnswer,
+  type FinderrorPublic,
+  type FinderrorQuestion,
+} from './schema'
+
+export const finderrorLogic: QuestionLogic<FinderrorQuestion, FinderrorPublic, FinderrorAnswer> = {
+  type: 'finderror',
+  label: 'Fehler finden',
+  schema: finderrorSchema as never,
+  answerSchema: finderrorAnswerSchema,
+  publicPart: finderrorPublicPart,
+  check: finderrorCheck,
+  distributionKeys: (a, data) => (a.line < data.lines.length ? [String(a.line)] : []),
+  solution: (q) => q.errorLine,
+  hasAnswer: true,
+  scored: true,
+  sampleAnswer(q, correct, random) {
+    if (correct) return { line: q.errorLine }
+    // Fehlantworten bevorzugt auf Zeilen mit Rückmeldung (typische Fehlvorstellung)
+    const wrong = q.lines.map((l, i) => ({ l, i })).filter((x) => x.i !== q.errorLine)
+    const preferred = wrong.filter((x) => x.l.feedback)
+    const pool = preferred.length > 0 && random() < 0.7 ? preferred : wrong
+    return { line: pool[Math.floor(random() * pool.length)].i }
+  },
+  randomAnswer: (data, random) => ({ line: Math.floor(random() * data.lines.length) }),
+}
