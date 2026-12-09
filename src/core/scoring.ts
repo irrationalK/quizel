@@ -71,23 +71,43 @@ export function teamScore(members: readonly number[], scoring: 'avg' | 'sum'): n
   return scoring === 'sum' ? sum : Math.round(sum / members.length)
 }
 
+/** Plätze für eine bereits sortierte Liste: gleiche Punktzahl = gleicher Platz (1, 2, 2, 4 …) */
+function ranksOf(sortedScores: readonly number[]): number[] {
+  const ranks: number[] = []
+  sortedScores.forEach((score, i) => {
+    ranks.push(i > 0 && score === sortedScores[i - 1] ? ranks[i - 1] : i + 1)
+  })
+  return ranks
+}
+
+/** Punkte vor der letzten Frage je Spieler-ID (für die Animation der Rangliste) */
+export type PreviousScores = Record<string, number>
+
 /** Team-Rangliste: alle Teams, gleiche Punktzahl = gleicher Platz. */
 export function buildTeamBoard(
   teams: readonly RankableTeam[],
   players: readonly RankablePlayer[],
   scoring: 'avg' | 'sum',
+  previous?: PreviousScores,
 ): TeamLeaderboardEntry[] {
-  const scored = teams.map((t) => {
-    const members = players.filter((p) => !p.kicked && p.teamId === t.id).map((p) => p.score)
-    return { team: t, score: teamScore(members, scoring), size: members.length }
-  })
-  scored.sort((a, b) => b.score - a.score || a.team.sort - b.team.sort)
-  let lastScore: number | null = null
-  let lastRank = 0
-  return scored.map(({ team, score, size }, i) => {
-    const rank = lastScore !== null && score === lastScore ? lastRank : i + 1
-    lastScore = score
-    lastRank = rank
+  const active = players.filter((p) => !p.kicked)
+  const scoreOf = (t: RankableTeam, prev: boolean) =>
+    teamScore(
+      active
+        .filter((p) => p.teamId === t.id)
+        .map((p) => (prev ? (previous?.[p.id] ?? p.score) : p.score)),
+      scoring,
+    )
+  const rankTeams = (prev: boolean) => {
+    const sorted = teams
+      .map((team) => ({ team, score: scoreOf(team, prev) }))
+      .sort((a, b) => b.score - a.score || a.team.sort - b.team.sort)
+    const ranks = ranksOf(sorted.map((x) => x.score))
+    return sorted.map((x, i) => ({ ...x, rank: ranks[i] }))
+  }
+  const before = previous ? new Map(rankTeams(true).map((x) => [x.team.id, x])) : null
+  return rankTeams(false).map(({ team, score, rank }) => {
+    const prev = before?.get(team.id)
     return {
       teamId: team.id,
       rank,
@@ -95,41 +115,54 @@ export function buildTeamBoard(
       color: team.color,
       icon: team.icon,
       score,
-      size,
+      size: active.filter((p) => p.teamId === team.id).length,
+      ...(prev ? { previousScore: prev.score, previousRank: prev.rank } : {}),
     }
   })
 }
 
-/** Rangliste: gleiche Punktzahl = gleicher Platz (1, 2, 2, 4 …). */
+/**
+ * Rangliste: gleiche Punktzahl = gleicher Platz (1, 2, 2, 4 …).
+ * Mit `previous` enthält die Top-Liste zusätzlich alle, die vorher unter den ersten topN
+ * waren (für die Animation: sie rutschen aus der Liste heraus).
+ */
 export function buildLeaderboard(
   players: readonly RankablePlayer[],
-  options: { showNames: boolean; topN?: number; final?: boolean },
+  options: { showNames: boolean; topN?: number; final?: boolean; previous?: PreviousScores },
 ): Leaderboard {
-  const active = players
-    .filter((p) => !p.kicked)
-    .slice()
-    .sort((a, b) => b.score - a.score || a.nickname.localeCompare(b.nickname, 'de'))
+  const topN = options.topN ?? 5
+  const previous = options.previous
+  const byName = (a: RankablePlayer, b: RankablePlayer) =>
+    a.nickname.localeCompare(b.nickname, 'de')
+  const active = players.filter((p) => !p.kicked)
+  const sorted = active.slice().sort((a, b) => b.score - a.score || byName(a, b))
+  const rankList = ranksOf(sorted.map((p) => p.score))
+
+  const prevOf = (p: RankablePlayer) => previous?.[p.id] ?? p.score
+  const prevSorted = previous
+    ? active.slice().sort((a, b) => prevOf(b) - prevOf(a) || byName(a, b))
+    : []
+  const prevRanks = ranksOf(prevSorted.map(prevOf))
+  const prevInfo = new Map(prevSorted.map((p, i) => [p.id, { rank: prevRanks[i], pos: i }]))
 
   const ranks: Record<string, number> = {}
   const entries: LeaderboardEntry[] = []
-  let lastScore: number | null = null
-  let lastRank = 0
-  active.forEach((p, i) => {
-    const rank = lastScore !== null && p.score === lastScore ? lastRank : i + 1
-    lastScore = p.score
-    lastRank = rank
-    ranks[p.id] = rank
+  sorted.forEach((p, i) => {
+    ranks[p.id] = rankList[i]
+    const prev = prevInfo.get(p.id)
+    if (!options.showNames || (i >= topN && !(prev && prev.pos < topN))) return
     entries.push({
       playerId: p.id,
-      rank,
-      nickname: options.showNames ? p.nickname : null,
-      avatar: options.showNames ? (p.avatar ?? null) : null,
+      rank: rankList[i],
+      nickname: p.nickname,
+      avatar: p.avatar ?? null,
       score: p.score,
+      ...(prev ? { previousScore: prevOf(p), previousRank: prev.rank } : {}),
     })
   })
 
   return {
-    top: options.showNames ? entries.slice(0, options.topN ?? 5) : [],
+    top: entries,
     ranks,
     playerCount: active.length,
     final: options.final ?? false,

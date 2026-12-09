@@ -152,3 +152,37 @@ describe('Teampunkte', () => {
     ])
   })
 })
+
+describe('Rangliste mit vorherigem Stand', () => {
+  const players = [1, 2, 3, 4, 5, 6].map((n) => ({
+    id: `p${n}`,
+    nickname: `P${n}`,
+    score: n * 100,
+    teamId: n % 2 ? 'a' : 'b',
+  }))
+  // vorher: P1 vorne, P6 hinten (umgekehrte Reihenfolge)
+  const previous = Object.fromEntries(players.map((p) => [p.id, 700 - p.score]))
+
+  it('Top-Liste enthält neue Top 5 und alle, die vorher in den Top 5 waren', () => {
+    const board = buildLeaderboard(players, { showNames: true, previous })
+    expect(board.top.map((e) => e.nickname)).toEqual(['P6', 'P5', 'P4', 'P3', 'P2', 'P1'])
+    const p1 = board.top.find((e) => e.playerId === 'p1')
+    expect(p1).toMatchObject({ rank: 6, previousRank: 1, previousScore: 600, score: 100 })
+  })
+
+  it('ohne vorherigen Stand weiterhin genau 5', () => {
+    expect(buildLeaderboard(players, { showNames: true }).top).toHaveLength(5)
+  })
+
+  it('Teams mit vorherigem Stand und Platz', () => {
+    const teams = [
+      { id: 'a', name: 'A', color: null, icon: null, sort: 0 },
+      { id: 'b', name: 'B', color: null, icon: null, sort: 1 },
+    ]
+    const board = buildTeamBoard(teams, players, 'sum', previous)
+    expect(board.map((t) => [t.name, t.rank, t.score, t.previousRank, t.previousScore])).toEqual([
+      ['B', 1, 1200, 2, 900],
+      ['A', 2, 900, 1, 1200],
+    ])
+  })
+})
