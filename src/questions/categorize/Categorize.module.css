@@ -143,13 +143,21 @@ button.item:focus-visible,
 }
 
 .beamerBuckets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s3);
-  margin-top: var(--s4);
+  display: grid;
+  gap: var(--s4);
+  margin-top: var(--s5);
 }
 
-.beamerBuckets .bucketButton {
-  width: auto;
+/* Beamer: gleich große Kategorie-Boxen wie am Handy */
+.beamerBuckets .bucket {
+  min-height: 6em;
+  align-content: start;
+  border: var(--line-strong);
+}
+
+.bucketLabel {
+  justify-content: center;
+  text-align: center;
   font-size: var(--fs-lg);
+  cursor: default;
 }

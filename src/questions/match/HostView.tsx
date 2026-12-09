@@ -15,6 +15,7 @@ export function MatchHostView({ data, distribution }: HostViewProps<MatchPublic>
     <div style={{ display: 'grid', gap: 'var(--s4)' }}>
       <MatchStrip items={data.right} markerFor={rightLetter} label="Rechts" />
       <ChoiceCounts
+        beamer
         rows={data.left.map((c, l) => ({
           key: String(l),
           label: (

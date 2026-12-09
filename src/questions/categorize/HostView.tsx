@@ -9,6 +9,7 @@ export function CategorizeHostView({ data, distribution }: HostViewProps<Categor
   if (distribution) {
     return (
       <ChoiceCounts
+        beamer
         rows={data.items.map((i) => ({
           key: i.id,
           label: <ContentView content={i.content} />,
@@ -30,11 +31,14 @@ export function CategorizeHostView({ data, distribution }: HostViewProps<Categor
           </li>
         ))}
       </ul>
-      <div className={styles.beamerBuckets}>
+      <div
+        className={styles.beamerBuckets}
+        style={{ gridTemplateColumns: `repeat(${data.categories.length}, minmax(0, 1fr))` }}
+      >
         {data.categories.map((c) => (
-          <span key={c.id} className={styles.bucketButton}>
-            {c.label}
-          </span>
+          <section key={c.id} className={styles.bucket}>
+            <span className={`${styles.bucketButton} ${styles.bucketLabel}`}>{c.label}</span>
+          </section>
         ))}
       </div>
     </div>

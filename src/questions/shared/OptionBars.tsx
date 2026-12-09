@@ -41,11 +41,18 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
               ? null
               : answerStyle(o.index)
         const n = counts[o.key] ?? 0
-        const dim = reveal && !o.correct && !o.partial
+        // eigene falsche Wahl: pastellrot statt gedimmt, damit sie sofort auffällt
+        const mineWrong = reveal && !!o.mine && !o.correct && !o.partial
+        const dim = reveal && !o.correct && !o.partial && !mineWrong
         return (
           <li
             key={o.key}
-            className={[styles.row, dim && styles.dim, !a && styles.noMarker]
+            className={[
+              styles.row,
+              dim && styles.dim,
+              mineWrong && styles.mineWrong,
+              !a && styles.noMarker,
+            ]
               .filter(Boolean)
               .join(' ')}
             style={toneStyle(a?.tone ?? 'yellow')}
@@ -63,7 +70,11 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
               {reveal && !o.correct && o.partial && (
                 <span className={styles.partial}>teilweise</span>
               )}
-              {o.mine && <span className={styles.mine}>deine Wahl</span>}
+              {o.mine && (
+                <span className={`${styles.mine} ${mineWrong ? styles.mineTagWrong : ''}`}>
+                  {mineWrong ? '✗ deine Wahl' : 'deine Wahl'}
+                </span>
+              )}
             </span>
             <span className={styles.barTrack}>
               <span className={styles.bar} style={{ width: `${(n / max) * 100}%` }} />

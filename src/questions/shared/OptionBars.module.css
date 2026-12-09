@@ -61,6 +61,15 @@
   background: var(--blue-soft);
 }
 
+/* eigene falsche Wahl bei der Auflösung */
+.mineWrong {
+  background: var(--red-soft);
+}
+
+.mineTagWrong {
+  background: var(--red);
+}
+
 .partial {
   background: var(--yellow);
 }

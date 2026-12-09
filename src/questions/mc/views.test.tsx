@@ -91,7 +91,8 @@ describe('mc-Ansichten', () => {
       />,
     )
     expect(screen.getByText('✓ richtig')).toBeTruthy()
-    expect(screen.getByText('deine Wahl')).toBeTruthy()
+    // eigene falsche Wahl: rot mit ✗
+    expect(screen.getByText('✗ deine Wahl')).toBeTruthy()
     expect(screen.getByText('5')).toBeTruthy()
   })
 })

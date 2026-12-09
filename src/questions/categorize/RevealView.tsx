@@ -7,11 +7,13 @@ export function CategorizeRevealView({
   data,
   reveal,
   myAnswer,
+  compact,
 }: RevealViewProps<CategorizePublic, CategorizeAnswer>) {
   const solution = (reveal.solution ?? {}) as Record<string, string>
   return (
     <ChoiceCounts
       reveal
+      beamer={!compact}
       rows={data.items.map((i) => ({
         key: i.id,
         label: <ContentView content={i.content} />,

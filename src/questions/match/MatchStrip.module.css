@@ -27,7 +27,7 @@
 }
 
 .card > span:last-child > * {
-  max-width: min(100%, 11rem);
+  max-width: min(100%, 11rem, 22vh);
 }
 
 .marker {

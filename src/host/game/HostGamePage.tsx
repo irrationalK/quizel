@@ -1,3 +1,4 @@
+import { FitStage } from './FitStage'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { GameRow, HostBackend } from '../../core/backend'
@@ -169,7 +170,7 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
         </span>
       </header>
 
-      <main className={styles.main}>
+      <main className={`${styles.main} ${game.status === 'lobby' ? styles.mainScroll : ''}`}>
         {game.status === 'lobby' && (
           <LobbyView
             game={game}
@@ -183,21 +184,27 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
             onSettings={(s) => void host.updateSettings(s)}
           />
         )}
-        {(game.status === 'question' || game.status === 'closed') && question && (
-          <QuestionView
-            game={game}
-            question={question}
-            answerCount={answerCount}
-            playerCount={activePlayers}
-            offsetMs={offsetMs}
-          />
-        )}
-        {game.status === 'reveal' && question && <RevealStage game={game} question={question} />}
-        {game.status === 'leaderboard' && game.leaderboard && (
-          <LeaderboardStage board={game.leaderboard} settings={settings} />
-        )}
-        {game.status === 'finished' && (
-          <FinishedStage game={game} settings={settings} questions={questions} />
+        {game.status !== 'lobby' && (
+          <FitStage>
+            {(game.status === 'question' || game.status === 'closed') && question && (
+              <QuestionView
+                game={game}
+                question={question}
+                answerCount={answerCount}
+                playerCount={activePlayers}
+                offsetMs={offsetMs}
+              />
+            )}
+            {game.status === 'reveal' && question && (
+              <RevealStage game={game} question={question} />
+            )}
+            {game.status === 'leaderboard' && game.leaderboard && (
+              <LeaderboardStage board={game.leaderboard} settings={settings} />
+            )}
+            {game.status === 'finished' && (
+              <FinishedStage game={game} settings={settings} questions={questions} />
+            )}
+          </FitStage>
         )}
       </main>
 

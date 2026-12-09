@@ -67,6 +67,6 @@ describe('finderror-Ansichten', () => {
       />,
     )
     expect(screen.getByText('✓ hier ist der Fehler').closest('li')?.textContent).toContain('b = 2')
-    expect(screen.getByText('deine Wahl').closest('li')?.textContent).toContain('a = 1')
+    expect(screen.getByText(/deine Wahl/).closest('li')?.textContent).toContain('a = 1')
   })
 })
