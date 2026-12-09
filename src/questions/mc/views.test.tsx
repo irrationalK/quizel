@@ -95,4 +95,23 @@ describe('mc-Ansichten', () => {
     expect(screen.getByText('✗ deine Wahl')).toBeTruthy()
     expect(screen.getByText('5')).toBeTruthy()
   })
+
+  it('eigene richtige Wahl wird grün mit ✓ markiert', () => {
+    const { container } = render(
+      <McRevealView
+        question={question}
+        data={data}
+        reveal={{
+          index: 0,
+          solution: ['b'],
+          distribution: { counts: { a: 3, b: 5 }, total: 8 },
+          correctShare: 5 / 8,
+        }}
+        myAnswer={{ selected: ['b'] }}
+      />,
+    )
+    expect(screen.getByText('✓ deine Wahl')).toBeTruthy()
+    expect(screen.queryByText('✗ deine Wahl')).toBeNull()
+    expect(container.querySelector('[class*="mineRight"]')).not.toBeNull()
+  })
 })

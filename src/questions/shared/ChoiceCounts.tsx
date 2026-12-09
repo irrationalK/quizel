@@ -50,6 +50,7 @@ export function ChoiceCounts({
               {row.chips.map((c) => {
                 const share = max > 0 ? c.count / max : 0
                 const mineWrong = reveal && !!c.mine && !c.correct
+                const mineRight = reveal && !!c.mine && !!c.correct
                 return (
                   <div key={c.key} className={styles.cell}>
                     <span
@@ -60,6 +61,7 @@ export function ChoiceCounts({
                         reveal && c.correct && styles.correct,
                         c.mine && styles.mine,
                         mineWrong && styles.mineWrong,
+                        mineRight && styles.mineRight,
                       ]
                         .filter(Boolean)
                         .join(' ')}
@@ -75,8 +77,16 @@ export function ChoiceCounts({
                       </span>
                     )}
                     {c.mine && (
-                      <span className={`${styles.mineTag} ${mineWrong ? styles.mineTagWrong : ''}`}>
-                        {mineWrong ? '✗ deine Wahl' : 'deine Wahl'}
+                      <span
+                        className={[
+                          styles.mineTag,
+                          mineWrong && styles.mineTagWrong,
+                          mineRight && styles.mineTagRight,
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                      >
+                        {mineWrong ? '✗ deine Wahl' : mineRight ? '✓ deine Wahl' : 'deine Wahl'}
                       </span>
                     )}
                   </div>

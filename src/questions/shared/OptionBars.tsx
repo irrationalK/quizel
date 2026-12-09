@@ -43,6 +43,8 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
         const n = counts[o.key] ?? 0
         // eigene falsche Wahl: pastellrot statt gedimmt, damit sie sofort auffällt
         const mineWrong = reveal && !!o.mine && !o.correct && !o.partial
+        // eigene richtige Wahl: pastellgrün
+        const mineRight = reveal && !!o.mine && !!o.correct
         const dim = reveal && !o.correct && !o.partial && !mineWrong
         return (
           <li
@@ -51,6 +53,7 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
               styles.row,
               dim && styles.dim,
               mineWrong && styles.mineWrong,
+              mineRight && styles.mineRight,
               !a && styles.noMarker,
             ]
               .filter(Boolean)
@@ -71,8 +74,16 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
                 <span className={styles.partial}>teilweise</span>
               )}
               {o.mine && (
-                <span className={`${styles.mine} ${mineWrong ? styles.mineTagWrong : ''}`}>
-                  {mineWrong ? '✗ deine Wahl' : 'deine Wahl'}
+                <span
+                  className={[
+                    styles.mine,
+                    mineWrong && styles.mineTagWrong,
+                    mineRight && styles.mineTagRight,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  {mineWrong ? '✗ deine Wahl' : mineRight ? '✓ deine Wahl' : 'deine Wahl'}
                 </span>
               )}
             </span>

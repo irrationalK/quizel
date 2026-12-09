@@ -44,7 +44,7 @@ describe('ChoiceCounts', () => {
       { ...rows[0], chips: rows[0].chips.map((c) => ({ ...c, mine: c.key === 'a' })) },
     ]
     render(<ChoiceCounts rows={mineRight} reveal />)
-    expect(screen.getByText('deine Wahl')).toBeTruthy()
+    expect(screen.getByText('✓ deine Wahl')).toBeTruthy()
     expect(screen.queryByText('✗ deine Wahl')).toBeNull()
   })
 })

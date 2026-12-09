@@ -1,4 +1,5 @@
 .tile {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--s3);
@@ -11,7 +12,7 @@
   line-height: 1.25;
   text-align: left;
   color: var(--ink);
-  background: var(--tone);
+  background: var(--paper);
   border: var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -37,6 +38,11 @@
   box-shadow: var(--shadow-pressed);
 }
 
+/* eigene Wahl: Akzent Blau (CLAUDE.md 5.3) */
+.selected {
+  background: var(--blue-soft);
+}
+
 .tile:disabled {
   cursor: default;
 }
@@ -54,7 +60,7 @@
   font-size: 1.05em;
   font-weight: 800;
   line-height: 1;
-  background: var(--paper);
+  background: var(--tone);
   border: var(--line);
   border-radius: var(--radius-sm);
 }
@@ -65,14 +71,18 @@
   overflow-wrap: anywhere;
 }
 
+/* Häkchen als Abzeichen an der Ecke – nimmt dem Text keine Breite */
 .check {
+  position: absolute;
+  top: -0.55em;
+  right: -0.55em;
   display: inline-grid;
-  flex: none;
   place-items: center;
-  width: 1.6em;
-  height: 1.6em;
+  width: 1.5em;
+  height: 1.5em;
+  font-size: 0.85em;
   font-weight: 800;
-  background: var(--paper);
+  background: var(--blue);
   border: var(--line);
   border-radius: var(--radius-pill);
 }
