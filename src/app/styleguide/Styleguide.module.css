@@ -137,3 +137,19 @@
   margin: 0;
   font-family: var(--font-mono);
 }
+
+.animals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5em, 1fr));
+  gap: var(--s4);
+}
+
+.animals li {
+  display: grid;
+  justify-items: center;
+  gap: var(--s1);
+  font-size: var(--fs-sm);
+}

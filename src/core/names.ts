@@ -1,15 +1,6 @@
 /** Zufallsnamen „freundliches Adjektiv + Tier“ (CLAUDE.md 5.4) – gleiche Liste wie in der Datenbank. */
 
-export const ANIMALS = [
-  { key: 'fox', name: 'Fuchs', gender: 'm' },
-  { key: 'whale', name: 'Wal', gender: 'm' },
-  { key: 'chick', name: 'Küken', gender: 'n' },
-  { key: 'frog', name: 'Frosch', gender: 'm' },
-  { key: 'hedgehog', name: 'Igel', gender: 'm' },
-  { key: 'owl', name: 'Eule', gender: 'f' },
-  { key: 'panda', name: 'Panda', gender: 'm' },
-  { key: 'cat', name: 'Katze', gender: 'f' },
-] as const
+import { ANIMALS } from './animals'
 
 const STEMS = [
   'Schlau',

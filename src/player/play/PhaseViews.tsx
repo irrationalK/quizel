@@ -5,7 +5,7 @@ import type { PublicQuestion } from '../../core/types'
 import { MathText } from '../../math/MathText'
 import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
-import { Card, ResultBadge, Sticker, SymbolIcon } from '../../ui'
+import { Animal, Card, ResultBadge, Sticker, SymbolIcon } from '../../ui'
 import styles from './Play.module.css'
 import { TimeBar } from './TimeBar'
 
@@ -15,7 +15,8 @@ export function LobbyWait({ me, settings }: { me: PlayerRow; settings: GameSetti
   return (
     <div className={styles.center}>
       <h1>Du bist dabei!</h1>
-      <Sticker tone="yellow" size="lg" rotate={-2}>
+      <Animal kind={me.avatar} size={96} />
+      <Sticker tone="yellow" size="lg" rotate={-2} style={{ alignSelf: 'center' }}>
         {me.nickname}
       </Sticker>
       <p className={styles.muted}>Schau zum Beamer – gleich geht’s los.</p>

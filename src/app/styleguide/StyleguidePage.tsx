@@ -1,5 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
+import { ANIMALS, defaultTeams } from '../../core/animals'
 import {
+  Animal,
   ANSWER_STYLES,
   AnswerTile,
   Button,
@@ -217,6 +219,29 @@ export function StyleguidePage() {
           <ResultBadge kind="correct" />
           <ResultBadge kind="partial" />
           <ResultBadge kind="wrong" />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2>Tiere</h2>
+        <p className={styles.muted}>
+          16 eigene Piktogramme für Teams und Avatare; die ersten acht sind die Standard-Teams.
+        </p>
+        <ul className={styles.animals}>
+          {ANIMALS.map((a) => (
+            <li key={a.key}>
+              <Animal kind={a.key} size={72} title={a.name} />
+              <span>{a.name}</span>
+            </li>
+          ))}
+        </ul>
+        <div className={styles.row}>
+          {defaultTeams(8).map((t, i) => (
+            <Sticker key={t.icon} tone={t.color} rotate={(i % 3) - 1}>
+              <Animal kind={t.icon} color="var(--paper)" size="1.6em" />
+              {t.name}
+            </Sticker>
+          ))}
         </div>
       </section>
 

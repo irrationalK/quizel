@@ -4,7 +4,7 @@ import type { PlayerBackend } from '../../core/backend'
 import { resolveSettings } from '../../core/settings'
 import { createPlayerBackend } from '../../lib/gameBackend'
 import { useClockOffset } from '../../lib/useClockOffset'
-import { Button, Card } from '../../ui'
+import { Animal, Button, Card } from '../../ui'
 import { recallPin } from '../pinMemory'
 import {
   AnsweredWait,
@@ -75,7 +75,10 @@ export function PlayGame({
         </p>
       )}
       <div className={styles.top}>
-        <span>{me.nickname}</span>
+        <span className={styles.me}>
+          <Animal kind={me.avatar} size={24} />
+          {me.nickname}
+        </span>
         {inQuestion && (
           <span>
             Frage {game.currentIndex + 1} / {game.questionCount}

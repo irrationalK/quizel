@@ -304,6 +304,9 @@ div.media {
 }
 
 .rankName {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
   text-align: left;
   font-weight: 700;
 }
