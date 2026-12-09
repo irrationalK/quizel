@@ -74,6 +74,13 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
    (mit dem Zähler am Beamer vergleichen) und eine Prüfung der Punkte jedes Spielers.
    Grün = keine Fehler.
 
+**Teamspiele** gehen genauso: Bei „SuS wählen“ nimmt jeder Simulierte ein zufälliges Team,
+bei einer Team-Liste das nächste freie Kürzel (die Liste braucht mindestens so viele Kürzel wie
+Spieler). Für die Fertig-Prüfung von Etappe 5: Team-Liste mit 4 Teams à 6 Kürzeln anlegen,
+Spiel mit Zuteilung „Team-Liste“ erstellen und mit `--players 24` simulieren. Am Ende stehen im
+Protokoll die Teams mit ihrer Größe; geprüft wird zusätzlich, dass die Teampunkte der
+Datenbank zur Team-Rangliste am Beamer passen.
+
 Jeder Lauf meldet bis zu 30 anonyme Konten an – Rate Limit beachten (siehe oben).
 Lokal werden die Sitzungen in `.simulate-sessions.json` gemerkt und wiederverwendet.
 

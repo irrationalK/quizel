@@ -47,6 +47,8 @@ export type SimulationReport = {
   phases: PhaseStats[]
   errors: string[]
   warnings: string[]
+  /** nur Teamspiele: simulierte Mitglieder und Punkte je Team */
+  teams?: { name: string; members: number; score: number }[]
 }
 
 type SimPlayer = {
@@ -60,6 +62,7 @@ type SimPlayer = {
   last: GameRow | null
   finished: boolean
   stopped: boolean
+  teamId: string | null
 }
 
 const LATE = new Set(['time_up', 'question_closed', 'wrong_question'])
@@ -96,8 +99,18 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
     report.errors.push(`Zur PIN ${options.pin} gibt es kein laufendes Spiel.`)
     return report
   }
-  if (info.mode === 'team' || info.nicknameMode === 'roster') {
-    report.errors.push('Teamspiele und Kürzel-Listen unterstützt die Simulation noch nicht.')
+  const roster = info.nicknameMode === 'roster'
+  // Kürzel-Liste: Spieler i nimmt das i-te freie Kürzel
+  const freeCodes = info.codes.filter((c) => !c.taken).map((c) => c.code)
+  if (roster && freeCodes.length < options.players) {
+    report.errors.push(
+      `Die Kürzel-Liste hat nur ${freeCodes.length} freie Kürzel für ${options.players} Spieler.`,
+    )
+    return report
+  }
+  const choose = info.mode === 'team' && info.teamAssignment === 'choose'
+  if (choose && info.teams.length === 0) {
+    report.errors.push('Das Teamspiel hat keine Teams.')
     return report
   }
   if (!info.joinable) {
@@ -112,6 +125,7 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
     try {
       const backend = i === 0 ? first : await options.createPlayer(i)
       const base = `Sim ${String(i + 1).padStart(width, '0')}`
+      let code = roster ? freeCodes[i] : null
       for (let attempt = 0; attempt < 4; attempt++) {
         const wanted =
           info.nicknameMode === 'free'
@@ -119,8 +133,13 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
               ? base
               : `${base}-${Math.floor(random() * 1000)}`
             : null
+        // SuS wählen: zufälliges Team
+        const teamId = choose ? info.teams[Math.floor(random() * info.teams.length)].id : null
         try {
-          const joined = await backend.joinGame(options.pin, wanted)
+          const joined = await backend.joinGame(options.pin, wanted, {
+            ...(code ? { code } : {}),
+            ...(teamId ? { teamId } : {}),
+          })
           return {
             no: i + 1,
             name: joined.nickname,
@@ -131,13 +150,22 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
             last: null,
             finished: false,
             stopped: false,
+            teamId: null,
           }
         } catch (e) {
           if (e instanceof BackendError && e.code === 'nickname_taken') continue
+          if (e instanceof BackendError && e.code === 'code_taken' && roster) {
+            // jemand war schneller (z. B. ein echtes Handy): anderes freies Kürzel nehmen
+            const fresh = await backend.lookupGame(options.pin)
+            const free = fresh?.codes.filter((c) => !c.taken) ?? []
+            if (free.length === 0) throw new Error('keine freien Kürzel mehr')
+            code = free[Math.floor(random() * free.length)].code
+            continue
+          }
           throw e
         }
       }
-      throw new Error('kein freier Name gefunden')
+      throw new Error(roster ? 'kein freies Kürzel gefunden' : 'kein freier Name gefunden')
     } catch (e) {
       report.errors.push(`Spieler ${i + 1}: Beitritt fehlgeschlagen – ${message(e)}`)
       return null
@@ -259,6 +287,7 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
             p.backend.getMyAnswers(p.gameId),
           ])
           if (!me) return report.errors.push(`${p.name}: eigene Spielerzeile fehlt`)
+          p.teamId = me.teamId
           const stored = new Set(answers.map((a) => `${a.questionIndex}:${a.round}`))
           const missing = [...p.answered].filter((k) => !stored.has(k))
           if (missing.length > 0) {
@@ -281,7 +310,44 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
         }
       }),
   )
+  if (info.mode === 'team') await checkTeams(players, report)
   return report
+}
+
+/**
+ * Teamspiele: Teampunkte aus der Datenbank (apply_results) mit der Team-Rangliste des
+ * Hosts vergleichen und die Teamgrößen festhalten.
+ */
+async function checkTeams(players: SimPlayer[], report: SimulationReport) {
+  const active = players.filter((p) => !p.stopped)
+  const probe = active[0]
+  if (!probe) return
+  try {
+    const teams = await probe.backend.listTeams(probe.gameId)
+    report.teams = teams.map((t) => ({
+      name: t.name,
+      members: active.filter((p) => p.teamId === t.id).length,
+      score: t.score,
+    }))
+    const without = active.filter((p) => !teams.some((t) => t.id === p.teamId)).length
+    if (without > 0) report.warnings.push(`${without} simulierte Spieler sind in keinem Team.`)
+    const board = report.finished ? (await probe.backend.getGame(probe.gameId)).leaderboard : null
+    if (!board?.teams) {
+      if (report.finished) report.errors.push('Die Team-Rangliste am Ende fehlt.')
+      return
+    }
+    for (const t of teams) {
+      const entry = board.teams.find((e) => e.teamId === t.id)
+      if (!entry) report.errors.push(`Team ${t.name} fehlt in der Rangliste.`)
+      else if (Math.round(entry.score) !== Math.round(t.score)) {
+        report.errors.push(
+          `Team ${t.name}: Rangliste ${entry.score} Punkte, Datenbank ${t.score} Punkte`,
+        )
+      }
+    }
+  } catch (e) {
+    report.errors.push(`Teamprüfung fehlgeschlagen – ${message(e)}`)
+  }
 }
 
 function message(e: unknown) {
@@ -304,6 +370,9 @@ export function formatReport(report: SimulationReport): string {
     lines.push(
       `${label}: ${s.accepted} Antworten angenommen${extra.length ? `, ${extra.join(', ')}` : ''}`,
     )
+  }
+  for (const t of report.teams ?? []) {
+    lines.push(`Team ${t.name}: ${t.members} simulierte Spieler, ${t.score} Punkte`)
   }
   for (const w of report.warnings) lines.push(`Hinweis: ${w}`)
   for (const e of report.errors) lines.push(`FEHLER: ${e}`)

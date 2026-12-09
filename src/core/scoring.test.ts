@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLeaderboard, computePoints } from './scoring'
+import { buildLeaderboard, buildTeamBoard, computePoints, teamScore } from './scoring'
 
 const on = { scoring: true, speedPoints: false, confidence: 'off' as const }
 const fast = { ...on, speedPoints: true }
@@ -106,5 +106,49 @@ describe('buildLeaderboard', () => {
 
   it('begrenzt die Top-Liste', () => {
     expect(buildLeaderboard(players, { showNames: true, topN: 2 }).top).toHaveLength(2)
+  })
+})
+
+describe('Teampunkte', () => {
+  it('Durchschnitt gerundet bzw. Summe, leeres Team 0', () => {
+    expect(teamScore([1000, 500, 0], 'avg')).toBe(500)
+    expect(teamScore([1000, 501], 'avg')).toBe(751)
+    expect(teamScore([1000, 501], 'sum')).toBe(1501)
+    expect(teamScore([], 'avg')).toBe(0)
+  })
+
+  const teams = [
+    { id: 'a', name: 'Füchse', color: 'red', icon: 'fox', sort: 0 },
+    { id: 'b', name: 'Wale', color: 'blue', icon: 'whale', sort: 1 },
+    { id: 'c', name: 'Küken', color: 'yellow', icon: 'chick', sort: 2 },
+  ]
+  const players = [
+    { id: '1', nickname: 'A', score: 1000, teamId: 'a' },
+    { id: '2', nickname: 'B', score: 0, teamId: 'a' },
+    { id: '3', nickname: 'C', score: 600, teamId: 'b' },
+    { id: '4', nickname: 'D', score: 4000, teamId: 'b', kicked: true },
+    { id: '5', nickname: 'E', score: 9000, teamId: null },
+  ]
+
+  it('Team-Rangliste nach Durchschnitt, Entfernte und Teamlose zählen nicht', () => {
+    const board = buildTeamBoard(teams, players, 'avg')
+    expect(board.map((t) => [t.name, t.rank, t.score, t.size])).toEqual([
+      ['Wale', 1, 600, 1],
+      ['Füchse', 2, 500, 2],
+      ['Küken', 3, 0, 0],
+    ])
+  })
+
+  it('Summe und gleicher Platz bei Gleichstand (Reihenfolge nach Team-Nr.)', () => {
+    const board = buildTeamBoard(
+      teams,
+      [...players, { id: '6', nickname: 'F', score: 400, teamId: 'b' }],
+      'sum',
+    )
+    expect(board.map((t) => [t.name, t.rank, t.score])).toEqual([
+      ['Füchse', 1, 1000],
+      ['Wale', 1, 1000],
+      ['Küken', 3, 0],
+    ])
   })
 })

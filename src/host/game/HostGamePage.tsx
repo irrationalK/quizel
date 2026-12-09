@@ -71,7 +71,7 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
           next.status === 'leaderboard'
             ? 'Rangliste'
             : next.status === 'finished'
-              ? settings.scoring && settings.anonymity === 'off'
+              ? settings.scoring && (game.mode === 'team' || settings.anonymity === 'off')
                 ? 'Zum Podium'
                 : 'Quiz beenden'
               : 'Nächste Frage'

@@ -1,5 +1,5 @@
 import type { GameSettings } from './settings'
-import type { Leaderboard, LeaderboardEntry } from './types'
+import type { Leaderboard, LeaderboardEntry, TeamLeaderboardEntry } from './types'
 
 export const DEFAULT_POINTS = 1000
 
@@ -50,6 +50,54 @@ type RankablePlayer = {
   avatar?: string | null
   score: number
   kicked?: boolean
+  teamId?: string | null
+}
+
+type RankableTeam = {
+  id: string
+  name: string
+  color: string | null
+  icon: string | null
+  sort: number
+}
+
+/**
+ * Teampunkte wie apply_results in der Datenbank: Durchschnitt (gerundet) oder Summe
+ * der Punkte aller nicht entfernten Mitglieder; leeres Team = 0.
+ */
+export function teamScore(members: readonly number[], scoring: 'avg' | 'sum'): number {
+  if (members.length === 0) return 0
+  const sum = members.reduce((s, x) => s + x, 0)
+  return scoring === 'sum' ? sum : Math.round(sum / members.length)
+}
+
+/** Team-Rangliste: alle Teams, gleiche Punktzahl = gleicher Platz. */
+export function buildTeamBoard(
+  teams: readonly RankableTeam[],
+  players: readonly RankablePlayer[],
+  scoring: 'avg' | 'sum',
+): TeamLeaderboardEntry[] {
+  const scored = teams.map((t) => {
+    const members = players.filter((p) => !p.kicked && p.teamId === t.id).map((p) => p.score)
+    return { team: t, score: teamScore(members, scoring), size: members.length }
+  })
+  scored.sort((a, b) => b.score - a.score || a.team.sort - b.team.sort)
+  let lastScore: number | null = null
+  let lastRank = 0
+  return scored.map(({ team, score, size }, i) => {
+    const rank = lastScore !== null && score === lastScore ? lastRank : i + 1
+    lastScore = score
+    lastRank = rank
+    return {
+      teamId: team.id,
+      rank,
+      name: team.name,
+      color: team.color,
+      icon: team.icon,
+      score,
+      size,
+    }
+  })
 }
 
 /** Rangliste: gleiche Punktzahl = gleicher Platz (1, 2, 2, 4 …). */

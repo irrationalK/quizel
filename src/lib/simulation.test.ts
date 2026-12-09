@@ -5,6 +5,7 @@ import type { GameRow } from '../core/backend'
 import { advance } from '../core/hostFlow'
 import { parseQuizJson } from '../core/quizSchema'
 import type { PartialSettings } from '../core/settings'
+import { defaultTeam, type GameSetup } from '../core/teams'
 import { getLogicFor } from '../questions/logicRegistry'
 import { LocalGameServer } from './localBackend'
 import { formatReport, simulatePlayers } from './simulation'
@@ -24,10 +25,10 @@ async function waitFor(cond: () => Promise<boolean>, timeoutMs = 4000) {
 }
 
 /** Host spielt das Quiz durch: weiter, sobald alle geantwortet haben */
-async function runGame(settings: PartialSettings, players = 30) {
+async function runGame(settings: PartialSettings, players = 30, setup?: GameSetup) {
   const server = new LocalGameServer()
   const quizId = server.addQuiz('Lasttest', questions.length)
-  const { gameId, pin } = await server.host.createGame(quizId, settings)
+  const { gameId, pin } = await server.host.createGame(quizId, settings, setup)
   const lines: string[] = []
   const sim = simulatePlayers({
     pin,
@@ -50,7 +51,13 @@ async function runGame(settings: PartialSettings, players = 30) {
     }
   }
   const report = await sim
-  return { report, lines, players: await server.host.listPlayers(gameId) }
+  return {
+    report,
+    lines,
+    players: await server.host.listPlayers(gameId),
+    teams: await server.host.listTeams(gameId),
+    game,
+  }
 }
 
 describe('Lasttest-Simulation', () => {
@@ -72,6 +79,77 @@ describe('Lasttest-Simulation', () => {
     const { report, players } = await runGame({ scoring: false, anonymity: 'full' }, 10)
     expect(report.errors).toEqual([])
     expect(players.every((p) => p.score === 0)).toBe(true)
+  })
+
+  it('4 Teams à 6 mit Team-Liste: alle im richtigen Team, Teampunkte stimmen', async () => {
+    // Kürzel T1-1 … T4-6, je 6 pro Team
+    const teams = [0, 1, 2, 3].map((t) => ({
+      ...defaultTeam(t),
+      members: Array.from({ length: 6 }, (_, m) => `T${t + 1}-${m + 1}`),
+    }))
+    const {
+      report,
+      players,
+      teams: rows,
+      game,
+    } = await runGame({ teamAssignment: 'roster', speedPoints: true }, 24, {
+      mode: 'team',
+      teams,
+    })
+    expect(report.errors).toEqual([])
+    expect(report.finished).toBe(true)
+    expect(report.joined).toBe(24)
+    for (const s of report.phases) expect(s.accepted).toBe(24)
+
+    // Spitzname = Kürzel, Team passt zur Liste
+    expect(rows).toHaveLength(4)
+    for (const p of players) {
+      const teamNo = Number(p.nickname.slice(1, 2)) - 1
+      expect(p.teamId).toBe(rows[teamNo].id)
+    }
+    expect(report.teams?.map((t) => t.members)).toEqual([6, 6, 6, 6])
+
+    // Teampunkte = gerundeter Durchschnitt der Mitglieder (Standard 'avg')
+    for (const t of rows) {
+      const members = players.filter((p) => p.teamId === t.id).map((p) => p.score)
+      expect(t.score).toBe(Math.round(members.reduce((a, b) => a + b, 0) / 6))
+    }
+    // Team-Rangliste am Ende: alle 4 Teams, absteigend
+    const board = game.leaderboard?.teams ?? []
+    expect(board).toHaveLength(4)
+    expect(board.map((t) => t.score)).toEqual([...board.map((t) => t.score)].sort((a, b) => b - a))
+    expect(formatReport(report)).toMatch(/Team Füchse: 6 simulierte Spieler/)
+  })
+
+  it('Teams zum Selbstwählen und zufällige Zuteilung', async () => {
+    const setup: GameSetup = { mode: 'team', teams: [0, 1, 2].map(defaultTeam) }
+    const chosen = await runGame({ teamAssignment: 'choose' }, 12, setup)
+    expect(chosen.report.errors).toEqual([])
+    expect(chosen.players.every((p) => p.teamId !== null)).toBe(true)
+
+    const random = await runGame({ teamAssignment: 'random', teamScoring: 'sum' }, 12, setup)
+    expect(random.report.errors).toEqual([])
+    expect(random.report.teams?.map((t) => t.members)).toEqual([4, 4, 4])
+    for (const t of random.teams) {
+      const sum = random.players.filter((p) => p.teamId === t.id).reduce((a, p) => a + p.score, 0)
+      expect(t.score).toBe(sum)
+    }
+  })
+
+  it('meldet zu wenige freie Kürzel', async () => {
+    const server = new LocalGameServer()
+    const quizId = server.addQuiz('Lasttest', questions.length)
+    const { pin } = await server.host.createGame(
+      quizId,
+      { nicknameMode: 'roster' },
+      { mode: 'single', codes: ['AB', 'CD'] },
+    )
+    const report = await simulatePlayers({
+      pin,
+      players: 3,
+      createPlayer: (i) => server.player(`sim-${i}`),
+    })
+    expect(report.errors[0]).toContain('nur 2 freie Kürzel für 3 Spieler')
   })
 
   it('meldet falsche Punkte', async () => {

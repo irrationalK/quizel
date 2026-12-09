@@ -1,7 +1,12 @@
 import type { GameRow, PlayerRow, TeamRow } from '../../core/backend'
 import type { GameSettings } from '../../core/settings'
 import { resolveSettings, showNamesOnBeamer } from '../../core/settings'
-import type { BaseQuestion, Leaderboard, PublicQuestion } from '../../core/types'
+import type {
+  BaseQuestion,
+  Leaderboard,
+  PublicQuestion,
+  TeamLeaderboardEntry,
+} from '../../core/types'
 import { MathText } from '../../math/MathText'
 import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
@@ -199,6 +204,40 @@ function Ranking({ board, limit }: { board: Leaderboard; limit: number }) {
   )
 }
 
+function teamColor(color: string | null) {
+  return `var(--${color ?? 'sand'})`
+}
+
+/** Team-Rangliste: alle Teams, Zeile in Teamfarbe */
+function TeamRanking({
+  teams,
+  teamScoring,
+}: {
+  teams: TeamLeaderboardEntry[]
+  teamScoring: 'avg' | 'sum'
+}) {
+  return (
+    <ol className={`${styles.ranking} ${styles.teamRanking}`} aria-label="Team-Rangliste">
+      {teams.map((t) => (
+        <li key={t.teamId} className="pop-in" style={{ background: teamColor(t.color) }}>
+          <span className={styles.rank}>{t.rank}.</span>
+          <span className={styles.rankName}>
+            {t.icon && <Animal kind={t.icon} color="var(--paper)" size="1.4em" />}
+            {t.name}
+            <span className={styles.teamSize}>
+              {t.size} {t.size === 1 ? 'Person' : 'Personen'}
+            </span>
+          </span>
+          <span className={styles.rankScore}>
+            {t.score.toLocaleString('de-DE')}
+            {teamScoring === 'avg' && <span className={styles.teamSize}> ⌀</span>}
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 export function LeaderboardStage({
   board,
   settings,
@@ -206,6 +245,17 @@ export function LeaderboardStage({
   board: Leaderboard
   settings: GameSettings
 }) {
+  if (board.teams && board.teams.length > 0) {
+    return (
+      <div className={styles.center}>
+        <h2>Zwischenstand</h2>
+        <TeamRanking teams={board.teams} teamScoring={settings.teamScoring} />
+        {settings.teamScoring === 'avg' && (
+          <p className={styles.note}>⌀ = Durchschnitt der Punkte im Team</p>
+        )}
+      </div>
+    )
+  }
   if (!showNamesOnBeamer(settings) || board.top.length === 0) {
     return (
       <div className={styles.center}>
@@ -234,6 +284,9 @@ export function FinishedStage({
   questions: BaseQuestion[]
 }) {
   const board = game.leaderboard
+  if (settings.scoring && board?.teams && board.teams.length > 0) {
+    return <TeamPodium teams={board.teams} teamScoring={settings.teamScoring} />
+  }
   const podium = settings.scoring && showNamesOnBeamer(settings) && board && board.top.length > 0
   if (!podium) {
     return (
@@ -272,6 +325,55 @@ export function FinishedStage({
           ) : null,
         )}
       </div>
+    </div>
+  )
+}
+
+/** Team-Podium: die ersten drei Teams, darunter die übrigen */
+function TeamPodium({
+  teams,
+  teamScoring,
+}: {
+  teams: TeamLeaderboardEntry[]
+  teamScoring: 'avg' | 'sum'
+}) {
+  const slots = [
+    { entry: teams[1], step: styles.place2 },
+    { entry: teams[0], step: styles.place1 },
+    { entry: teams[2], step: styles.place3 },
+  ]
+  const rest = teams.slice(3)
+  const unit = teamScoring === 'avg' ? 'Punkte ⌀' : 'Punkte'
+  return (
+    <div className={styles.center}>
+      <h2>Podium</h2>
+      <div className={styles.podium}>
+        {slots.map(({ entry: t, step }) =>
+          t ? (
+            <div key={t.teamId} className={`${styles.step} ${step} pop-in`}>
+              {t.icon && <Animal kind={t.icon} color={teamColor(t.color)} size="2.6em" />}
+              <span className={styles.stepName}>{t.name}</span>
+              <span className={styles.stepScore}>
+                {t.score.toLocaleString('de-DE')} {unit}
+              </span>
+              <span className={styles.stepBlock} style={{ background: teamColor(t.color) }}>
+                {t.rank}
+              </span>
+            </div>
+          ) : null,
+        )}
+      </div>
+      {rest.length > 0 && (
+        <ol className={styles.podiumRest} aria-label="Weitere Teams">
+          {rest.map((t) => (
+            <li key={t.teamId}>
+              <strong>{t.rank}.</strong>
+              {t.icon && <Animal kind={t.icon} color={teamColor(t.color)} size="1.2em" />}
+              {t.name} · {t.score.toLocaleString('de-DE')}
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   )
 }
