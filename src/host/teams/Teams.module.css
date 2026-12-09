@@ -1,0 +1,247 @@
+.teamList {
+  display: grid;
+  gap: var(--s3);
+  justify-items: start;
+}
+
+.teams {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17em), 1fr));
+  gap: var(--s3);
+  width: 100%;
+}
+
+.team {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: var(--s3);
+  min-width: 0;
+  background: color-mix(in srgb, var(--team, var(--paper)) 35%, var(--paper));
+  border: var(--line);
+  border-radius: var(--radius);
+}
+
+.teamHead {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.animalButton {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.animalButton:focus-visible,
+.animalOption:focus-visible,
+.swatch:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.nameField {
+  flex: 1;
+  min-width: 0;
+}
+
+.nameInput {
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--s2) var(--s3);
+  font: inherit;
+  font-size: max(16px, var(--fs-md));
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.nameInput:focus {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.picker {
+  padding: var(--s2);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.animalGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: var(--s1);
+}
+
+.animalOption {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 2px;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.animalOption[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--blue-soft);
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+
+.swatch {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.swatch[aria-checked='true'] {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4.5px var(--ink);
+}
+
+.codes {
+  display: grid;
+  gap: var(--s1);
+}
+
+.codesLabel {
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+
+.count {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.codesInput {
+  width: 100%;
+  padding: var(--s2) var(--s3);
+  font-family: var(--font-mono);
+  font-size: max(16px, var(--fs-sm));
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  resize: vertical;
+}
+
+.codesInput:focus {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Seite „Team-Listen“ */
+.layout {
+  display: grid;
+  gap: var(--s5);
+}
+
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: 17em 1fr;
+    align-items: start;
+  }
+}
+
+.presetList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s2);
+}
+
+.presetButton {
+  display: grid;
+  gap: var(--s1);
+  width: 100%;
+  padding: var(--s3);
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.presetButton[aria-current='true'] {
+  background: var(--blue-soft);
+  box-shadow: var(--shadow-sm);
+}
+
+.presetMeta {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.presetAnimals {
+  display: flex;
+  gap: 2px;
+}
+
+.errors {
+  margin: 0;
+  padding: var(--s3) var(--s4) var(--s3) var(--s6);
+  background: var(--red-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.status {
+  padding: var(--s3) var(--s4);
+  background: var(--green-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+
+.summaryTeams {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}

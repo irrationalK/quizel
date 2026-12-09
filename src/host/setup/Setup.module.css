@@ -34,3 +34,56 @@
   border: var(--line);
   border-radius: var(--radius-sm);
 }
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  background: var(--blue-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.selectField {
+  display: grid;
+  gap: var(--s2);
+}
+
+.selectLabel {
+  font-weight: 700;
+}
+
+.select {
+  min-height: var(--touch);
+  padding: var(--s2) var(--s3);
+  font: inherit;
+  font-size: max(16px, var(--fs-md));
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.select:focus {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.presetTeams {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s2);
+}
+
+.presetTeams li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}

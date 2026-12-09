@@ -3,6 +3,7 @@
  * Umsetzungen: lib/gameBackend.ts (Supabase) und lib/localBackend.ts (im Speicher).
  */
 import type { PartialSettings } from './settings'
+import type { GameSetup } from './teams'
 import type {
   Distribution,
   GameMode,
@@ -41,6 +42,18 @@ export type PlayerRow = {
   score: number
   kicked: boolean
   joinedAt: string
+}
+
+export type TeamRow = {
+  id: string
+  gameId: string
+  name: string
+  /** Farbschlüssel aus den Design-Tokens, z. B. 'red-soft' */
+  color: string | null
+  /** Tier-Schlüssel, z. B. 'fox' */
+  icon: string | null
+  sort: number
+  score: number
 }
 
 export type AnswerRow = {
@@ -103,8 +116,15 @@ export type Unsubscribe = () => void
 
 /** Was der Host (Lehrkraft) braucht */
 export interface HostBackend {
-  createGame(quizId: string, settings: PartialSettings): Promise<{ gameId: string; pin: string }>
+  /** setup: Modus, Teams bzw. Kürzel-Liste (Standard: Einzelmodus) */
+  createGame(
+    quizId: string,
+    settings: PartialSettings,
+    setup?: GameSetup,
+  ): Promise<{ gameId: string; pin: string }>
   getGame(gameId: string): Promise<GameRow>
+  /** Teams des Spiels, nach Reihenfolge */
+  listTeams(gameId: string): Promise<TeamRow[]>
   updateSettings(gameId: string, settings: PartialSettings): Promise<void>
   /** Spieler entfernen (kann nicht wieder beitreten) */
   kickPlayer(gameId: string, playerId: string): Promise<void>
@@ -173,6 +193,12 @@ const MESSAGES: Record<string, string> = {
   already_answered: 'Du hast schon geantwortet.',
   payload_invalid: 'Die Antwort ist ungültig.',
   forbidden: 'Keine Berechtigung.',
+  quiz_not_found: 'Das Quiz wurde nicht gefunden.',
+  mode_invalid: 'Unbekannter Spielmodus.',
+  teams_invalid: 'Die Teams sind ungültig (2 bis 8 Teams mit Namen).',
+  roster_invalid: 'Die Kürzel-Liste ist ungültig (doppelte oder zu lange Kürzel).',
+  roster_empty: 'Die Kürzel-Liste ist leer.',
+  roster_not_allowed: 'Bei vollständiger Anonymität gibt es keine Kürzel-Listen.',
   network: 'Keine Verbindung zum Server.',
 }
 

@@ -1,0 +1,194 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import page from '../../app/Page.module.css'
+import {
+  presetCodes,
+  resizeTeams,
+  validatePresetName,
+  validateTeams,
+  type TeamPreset,
+  type TeamSpec,
+} from '../../core/teams'
+import { deleteTeamPreset, listTeamPresets, saveTeamPreset } from '../../lib/teamPresets'
+import { Animal, Button, Card, Input } from '../../ui'
+import { TeamListEditor } from './TeamListEditor'
+import styles from './Teams.module.css'
+
+type Draft = { id?: string; name: string; teams: TeamSpec[] }
+
+const emptyDraft = (): Draft => ({ name: '', teams: resizeTeams([], 4) })
+
+/** Team-Listen verwalten (#/host/teams): Teams mit Kürzeln, wiederverwendbar pro Kurs. */
+export function TeamPresetsPage() {
+  const [presets, setPresets] = useState<TeamPreset[] | null>(null)
+  const [draft, setDraft] = useState<Draft | null>(null)
+  // erzwingt neue Eingabefelder beim Wechsel der Liste
+  const [draftKey, setDraftKey] = useState(0)
+  const [errors, setErrors] = useState<string[]>([])
+  const [notice, setNotice] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(async () => {
+    try {
+      setPresets(await listTeamPresets())
+    } catch (e) {
+      setErrors([e instanceof Error ? e.message : String(e)])
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    listTeamPresets().then(
+      (list) => active && setPresets(list),
+      (e: unknown) => active && setErrors([e instanceof Error ? e.message : String(e)]),
+    )
+    return () => {
+      active = false
+    }
+  }, [])
+
+  function open(next: Draft) {
+    setDraft(next)
+    setDraftKey((k) => k + 1)
+    setErrors([])
+    setNotice(null)
+  }
+
+  async function save() {
+    if (!draft) return
+    const problems = [validatePresetName(draft.name), ...validateTeams(draft.teams, true)].filter(
+      (p): p is string => Boolean(p),
+    )
+    setErrors(problems)
+    setNotice(null)
+    if (problems.length > 0) return
+    setBusy(true)
+    try {
+      const saved = await saveTeamPreset(draft)
+      setDraft({ id: saved.id, name: saved.name, teams: saved.teams })
+      setNotice(`„${saved.name}“ wurde gespeichert.`)
+      await load()
+    } catch (e) {
+      setErrors([e instanceof Error ? e.message : 'Speichern fehlgeschlagen.'])
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove() {
+    if (!draft?.id) return
+    if (!window.confirm(`„${draft.name}“ wirklich löschen?`)) return
+    setBusy(true)
+    try {
+      await deleteTeamPreset(draft.id)
+      setNotice(`„${draft.name}“ wurde gelöscht.`)
+      setDraft(null)
+      await load()
+    } catch (e) {
+      setErrors([e instanceof Error ? e.message : 'Löschen fehlgeschlagen.'])
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className={page.wide}>
+      <Link to="/host">← Bibliothek</Link>
+      <div>
+        <h1>Team-Listen</h1>
+        <p className={page.muted}>
+          Feste Teams für einen Kurs: Beim Beitreten wählen die SuS ihr Kürzel und landen
+          automatisch im richtigen Team. Bitte nur Kürzel eintragen, keine vollständigen Namen.
+        </p>
+      </div>
+
+      {notice && (
+        <div role="status" className={styles.status}>
+          {notice}
+        </div>
+      )}
+
+      <div className={styles.layout}>
+        <div className={page.stack}>
+          <Button onClick={() => open(emptyDraft())} disabled={busy}>
+            + Neue Team-Liste
+          </Button>
+          {presets === null && errors.length === 0 && <p className={page.muted}>Lade …</p>}
+          {presets?.length === 0 && <p className={page.muted}>Noch keine Team-Listen.</p>}
+          <ul className={styles.presetList}>
+            {presets?.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className={styles.presetButton}
+                  aria-current={draft?.id === p.id}
+                  onClick={() => open({ id: p.id, name: p.name, teams: p.teams })}
+                >
+                  <strong>{p.name}</strong>
+                  <span className={styles.presetAnimals} aria-hidden="true">
+                    {p.teams.map((t, i) => (
+                      <Animal key={i} kind={t.icon} color={`var(--${t.color})`} size={24} />
+                    ))}
+                  </span>
+                  <span className={styles.presetMeta}>
+                    {p.teams.length} Teams · {presetCodes(p.teams).length} Kürzel
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {draft ? (
+          <Card className={page.stack} key={draftKey}>
+            <h2>{draft.id ? 'Team-Liste bearbeiten' : 'Neue Team-Liste'}</h2>
+            <Input
+              label="Name der Liste"
+              placeholder="z. B. EF Mathe – Häuser"
+              maxLength={100}
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            />
+            <p className={page.muted}>
+              Kürzel durch Komma oder Zeilenumbruch trennen. Jedes Kürzel darf nur einmal vorkommen.
+            </p>
+            <TeamListEditor
+              teams={draft.teams}
+              withMembers
+              disabled={busy}
+              onChange={(teams) => setDraft({ ...draft, teams })}
+            />
+            {errors.length > 0 && (
+              <ul role="alert" className={styles.errors}>
+                {errors.map((e) => (
+                  <li key={e}>{e}</li>
+                ))}
+              </ul>
+            )}
+            <div className={styles.actions}>
+              <Button onClick={() => void save()} disabled={busy}>
+                {busy ? 'Speichere …' : 'Speichern'}
+              </Button>
+              <Button tone="paper" onClick={() => setDraft(null)} disabled={busy}>
+                Schließen
+              </Button>
+              {draft.id && (
+                <Button tone="red-soft" onClick={() => void remove()} disabled={busy}>
+                  Löschen
+                </Button>
+              )}
+            </div>
+          </Card>
+        ) : (
+          errors.length > 0 && (
+            <ul role="alert" className={styles.errors}>
+              {errors.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+          )
+        )}
+      </div>
+    </div>
+  )
+}

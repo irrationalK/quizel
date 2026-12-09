@@ -9,6 +9,10 @@ type Props = {
   /** 'lobby': nur die Schalter, die sich vor dem Start noch ändern lassen (CLAUDE.md 6.5) */
   variant?: 'full' | 'lobby'
   disabled?: boolean
+  /** Spielmodus: im Teammodus kommen Kürzel nur über die Team-Zuteilung */
+  mode?: 'single' | 'team'
+  /** Spiel nutzt eine Kürzel-Liste: vollständige Anonymität nicht mehr wählbar */
+  rosterLocked?: boolean
 }
 
 const ANONYMITY_HINT: Record<GameSettings['anonymity'], string> = {
@@ -18,7 +22,14 @@ const ANONYMITY_HINT: Record<GameSettings['anonymity'], string> = {
 }
 
 /** Spiel-Einstellungen (CLAUDE.md 6.3). Abhängige Felder werden ausgegraut. */
-export function SettingsForm({ value, onChange, variant = 'full', disabled = false }: Props) {
+export function SettingsForm({
+  value,
+  onChange,
+  variant = 'full',
+  disabled = false,
+  mode = 'single',
+  rosterLocked = false,
+}: Props) {
   const set = (patch: Partial<GameSettings>) => onChange({ ...value, ...patch })
   const s = resolveSettings(value)
   const noScoring = !s.scoring
@@ -45,7 +56,7 @@ export function SettingsForm({ value, onChange, variant = 'full', disabled = fal
           options={[
             { value: 'off', label: 'Namen zeigen' },
             { value: 'beamer', label: 'anonym am Beamer' },
-            { value: 'full', label: 'vollständig anonym' },
+            { value: 'full', label: 'vollständig anonym', disabled: rosterLocked },
           ]}
           onChange={(a) => onChange(settingsForAnonymity(value, a))}
         />
@@ -118,21 +129,30 @@ export function SettingsForm({ value, onChange, variant = 'full', disabled = fal
 
           <div className={styles.group}>
             <h3 className={styles.heading}>Namen</h3>
-            <Segmented
-              label="Spitznamen"
-              value={s.nicknameMode === 'generated' ? 'generated' : 'free'}
-              disabled={disabled || s.anonymity === 'full'}
-              hint={
-                s.anonymity === 'full'
-                  ? 'Bei vollständiger Anonymität gibt es immer Zufallsnamen.'
-                  : undefined
-              }
-              options={[
-                { value: 'free', label: 'frei wählbar' },
-                { value: 'generated', label: 'Zufallsnamen' },
-              ]}
-              onChange={(nicknameMode) => set({ nicknameMode })}
-            />
+            {mode === 'team' && s.teamAssignment === 'roster' ? (
+              <p className={styles.muted}>Bei Team-Listen ist der Spitzname das Kürzel.</p>
+            ) : (
+              <Segmented
+                label="Spitznamen"
+                value={mode === 'team' && s.nicknameMode === 'roster' ? 'free' : s.nicknameMode}
+                disabled={disabled || s.anonymity === 'full'}
+                hint={
+                  s.anonymity === 'full'
+                    ? 'Bei vollständiger Anonymität gibt es immer Zufallsnamen.'
+                    : s.nicknameMode === 'roster' && mode === 'single'
+                      ? 'Die SuS wählen ihr Kürzel aus einer Team-Liste (oben).'
+                      : undefined
+                }
+                options={[
+                  { value: 'free', label: 'frei wählbar' },
+                  { value: 'generated', label: 'Zufallsnamen' },
+                  ...(mode === 'single'
+                    ? [{ value: 'roster' as const, label: 'Kürzel aus Liste' }]
+                    : []),
+                ]}
+                onChange={(nicknameMode) => set({ nicknameMode })}
+              />
+            )}
           </div>
         </>
       )}

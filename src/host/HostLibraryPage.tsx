@@ -78,6 +78,9 @@ export function HostLibraryPage() {
     <div className={page.wide}>
       <div className={styles.toolbar}>
         <h1>Quiz-Bibliothek</h1>
+        <Link to="/host/teams" className={styles.toolbarLink}>
+          Team-Listen
+        </Link>
         <div className={styles.search}>
           <Input
             label="Suchen"
