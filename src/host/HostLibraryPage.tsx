@@ -137,7 +137,7 @@ export function HostLibraryPage() {
               )}
               <div className={styles.actions}>
                 <Button
-                  tone="yellow"
+                  tone="blue"
                   disabled={q.questionCount === 0}
                   onClick={() => navigate(`/host/quiz/${q.id}/start`)}
                 >

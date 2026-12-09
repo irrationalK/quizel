@@ -51,10 +51,10 @@ describe('AnswerTile', () => {
     expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('unterscheidet die Optionen per Buchstabe, alle im selben Blau', () => {
+  it('unterscheidet die Optionen per Buchstabe, alle im selben Gelb', () => {
     expect(ANSWER_STYLES.map((a) => a.letter).join('')).toBe('ABCDEF')
-    // einheitlich blau – nie Grün/Rot der Rückmeldung
-    for (const a of ANSWER_STYLES) expect(a.tone).toBe('blue')
+    // einheitlich gelb – nie Grün/Rot der Rückmeldung
+    for (const a of ANSWER_STYLES) expect(a.tone).toBe('yellow')
   })
 })
 

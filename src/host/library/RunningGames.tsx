@@ -61,7 +61,7 @@ export function RunningGames() {
               </span>
             </span>
             <span className={styles.actions}>
-              <Button tone="yellow" size="sm" onClick={() => navigate(`/host/game/${g.id}`)}>
+              <Button tone="blue" size="sm" onClick={() => navigate(`/host/game/${g.id}`)}>
                 Zum Beamer
               </Button>
               <Button tone="paper" size="sm" onClick={() => void onEnd(g)}>

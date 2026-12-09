@@ -66,7 +66,7 @@ export function GameSetupPage() {
           </div>
           <SettingsForm value={settings} onChange={setSettings} disabled={busy} />
           <div className={styles.actions}>
-            <Button tone="yellow" size="lg" disabled={busy} onClick={() => void start()}>
+            <Button tone="blue" size="lg" disabled={busy} onClick={() => void start()}>
               {busy ? 'Spiel wird erstellt …' : 'Spiel erstellen'}
             </Button>
           </div>
