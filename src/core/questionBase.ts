@@ -1,16 +1,52 @@
 import { z } from 'zod'
+import { termError } from '../math/terms'
+
+/** Viewport [xmin, xmax, ymin, ymax] mit xmin < xmax und ymin < ymax */
+const viewportSchema = z
+  .tuple([z.number(), z.number(), z.number(), z.number()])
+  .refine(([x0, x1, y0, y1]) => x0 < x1 && y0 < y1, {
+    message: 'Der Ausschnitt braucht xmin < xmax und ymin < ymax.',
+  })
+
+/** Funktionsterm in mathjs-Syntax mit der Variablen x */
+const termSchema = z
+  .string()
+  .min(1)
+  .max(200)
+  .superRefine((term, ctx) => {
+    const error = termError(term, ['x'])
+    if (error) ctx.addIssue({ code: 'custom', message: error })
+  })
+
+/**
+ * Bildquelle: Datei, die mit der App ausgeliefert wird (z. B. `examples/parabel.png`),
+ * oder ein öffentliches Bild aus Supabase Storage. Fremde Webadressen sind nicht erlaubt,
+ * damit die Handys keine Daten an fremde Server senden (CLAUDE.md 10).
+ */
+const LOCAL_IMAGE = /^(?!.*\.\.)[a-zA-Z0-9_-]+(\/[a-zA-Z0-9_.-]+)*\.(png|jpe?g|webp|svg|gif)$/
+const STORAGE_IMAGE = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/[^\s?#]+$/
+export function isAllowedImageSrc(src: string): boolean {
+  return LOCAL_IMAGE.test(src) || STORAGE_IMAGE.test(src)
+}
+const imageSrcSchema = z.string().max(2000).refine(isAllowedImageSrc, {
+  message:
+    'Bilder nur aus der App (z. B. „examples/bild.png“) oder aus Supabase Storage – keine fremden Webadressen.',
+})
 
 const graphSchema = z.object({
   kind: z.literal('graph'),
-  viewport: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  viewport: viewportSchema,
   grid: z.boolean().optional(),
   functions: z
     .array(
       z.object({
-        term: z.string().min(1).max(200),
+        term: termSchema,
         color: z.string().max(40).optional(),
         label: z.string().max(60).optional(),
-        domain: z.tuple([z.number(), z.number()]).optional(),
+        domain: z
+          .tuple([z.number(), z.number()])
+          .refine(([a, b]) => a < b, { message: 'Der Definitionsbereich braucht von < bis.' })
+          .optional(),
       }),
     )
     .max(6),
@@ -22,7 +58,7 @@ const graphSchema = z.object({
 
 const imageSchema = z.object({
   kind: z.literal('image'),
-  src: z.url().max(2000),
+  src: imageSrcSchema,
   alt: z.string().min(1, 'Bitte einen Alternativtext angeben.').max(300),
 })
 

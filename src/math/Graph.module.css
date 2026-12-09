@@ -1,0 +1,41 @@
+.frame {
+  position: relative;
+  width: 100%;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.beamer {
+  border: var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.board {
+  position: absolute;
+  inset: 0;
+}
+
+/* JSXGraph-Beschriftungen in der App-Schrift */
+.board :global(.JXGtext) {
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+.board :global(.JXG_navigation),
+.board :global(.JXGinfobox) {
+  display: none;
+}
+
+.fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--s3);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}

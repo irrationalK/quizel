@@ -75,6 +75,11 @@
   border-radius: var(--radius-sm);
 }
 
+/* Graphen: Breite aus der verfügbaren Höhe und dem Seitenverhältnis */
+div.media {
+  width: min(100%, calc(35vh * var(--aspect)));
+}
+
 .notice {
   margin: 0;
   padding: var(--s2) var(--s3);

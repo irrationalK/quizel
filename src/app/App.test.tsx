@@ -59,7 +59,8 @@ describe('Geschützte Seiten', () => {
 
   it('zeigt der Lehrkraft den Style-Guide', async () => {
     renderAt('/styleguide', { session: teacherSession, signedIn: true, isTeacher: true })
-    expect((await screen.findAllByRole('heading', { level: 1 }))[0].textContent).toBe('Styleguide')
+    const headings = await screen.findAllByRole('heading', { level: 1 })
+    expect(headings[0].textContent).toBe('Styleguide')
   })
 
   it('zeigt der Lehrkraft die Bibliothek und den Abmelde-Button', async () => {

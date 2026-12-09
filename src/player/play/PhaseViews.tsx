@@ -3,6 +3,7 @@ import type { GameSettings } from '../../core/settings'
 import { buildSummary, resultKind } from '../../core/summary'
 import type { PublicQuestion } from '../../core/types'
 import { MathText } from '../../math/MathText'
+import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
 import { Card, ResultBadge, Sticker, SymbolIcon } from '../../ui'
 import styles from './Play.module.css'
@@ -68,8 +69,8 @@ export function QuestionPlay({
       ) : (
         <p className={styles.muted}>Die Aufgabe steht am Beamer.</p>
       )}
-      {showPrompt && question.media?.kind === 'image' && (
-        <img className={styles.media} src={question.media.src} alt={question.media.alt} />
+      {showPrompt && (
+        <QuestionMedia media={question.media} variant="device" className={styles.media} />
       )}
       {mod ? (
         <mod.PlayerView

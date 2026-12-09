@@ -3,6 +3,7 @@ import type { GameSettings } from '../../core/settings'
 import { showNamesOnBeamer } from '../../core/settings'
 import type { BaseQuestion, Leaderboard, PublicQuestion } from '../../core/types'
 import { MathText } from '../../math/MathText'
+import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
 import { Card, Sticker } from '../../ui'
 import { SettingsForm } from '../setup/SettingsForm'
@@ -79,8 +80,7 @@ export function LobbyView({
 }
 
 function Media({ q }: { q: PublicQuestion }) {
-  if (q.media?.kind !== 'image') return null
-  return <img className={styles.media} src={q.media.src} alt={q.media.alt} />
+  return <QuestionMedia media={q.media} variant="beamer" className={styles.media} />
 }
 
 export function QuestionView({

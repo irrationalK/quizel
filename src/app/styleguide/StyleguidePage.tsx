@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import {
   ANSWER_STYLES,
   AnswerTile,
@@ -251,6 +251,17 @@ export function StyleguidePage() {
           ))}
         </div>
       </section>
+
+      <section className={styles.section}>
+        <h2>Funktionsgraphen</h2>
+        <p className={styles.muted}>Handy (links) und Beamer (rechts, kräftigere Linien).</p>
+        <Suspense fallback={<p className={styles.muted}>Graphen werden geladen …</p>}>
+          <GraphSamples />
+        </Suspense>
+      </section>
     </div>
   )
 }
+
+// Graphen erst bei Bedarf laden (mathjs/JSXGraph sind groß)
+const GraphSamples = lazy(() => import('./GraphSamples'))

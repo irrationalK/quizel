@@ -22,6 +22,15 @@
   --wrong: var(--red);
   --focus: var(--blue);
 
+  /* Funktionsgraphen: dunklere Linienfarben, damit Kurven auf --paper gut sichtbar sind */
+  --plot-1: var(--ink);
+  --plot-2: #2f6fa3;
+  --plot-3: #b8483d;
+  --plot-4: #3d7f45;
+  --plot-5: #8a6a12;
+  --plot-6: #6b4f9a;
+  --plot-grid: #d3c9b5;
+
   /* Linien, Ecken, Schatten */
   --line-width: 2.5px;
   --line: var(--line-width) solid var(--ink);
