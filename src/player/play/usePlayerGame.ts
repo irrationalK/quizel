@@ -7,6 +7,7 @@ import {
   type PlayerBackend,
   type PlayerRow,
 } from '../../core/backend'
+import { isOlderGame } from '../../core/gameOrder'
 
 /** Nachladen als Rückfall zu Realtime, solange das Spiel läuft */
 export const PLAYER_POLL_MS = 2500
@@ -66,10 +67,14 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
   }, [backend, gameId])
 
   const lastJson = useRef<string | null>(null)
+  const lastGame = useRef<GameRow | null>(null)
   const acceptGame = useCallback(
     (g: GameRow) => {
       // nach dem Entfernen keine Spielzustände mehr übernehmen
       if (kickedRef.current) return
+      // verspätete ältere Stände (Realtime/Nachladen) nicht übernehmen
+      if (isOlderGame(g, lastGame.current)) return
+      lastGame.current = g
       // unveränderte Zeile (z. B. beim Nachladen) nicht erneut setzen
       const json = JSON.stringify(g)
       if (json === lastJson.current) return
