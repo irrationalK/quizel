@@ -5,7 +5,7 @@ import type { BaseQuestion, Leaderboard, PublicQuestion } from '../../core/types
 import { MathText } from '../../math/MathText'
 import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
-import { Card, Sticker } from '../../ui'
+import { Animal, Card, Sticker } from '../../ui'
 import { SettingsForm } from '../setup/SettingsForm'
 import { Countdown } from './Countdown'
 import styles from './HostGame.module.css'
@@ -58,6 +58,7 @@ export function LobbyView({
                   tone={(['yellow-soft', 'blue-soft', 'green-soft', 'red-soft'] as const)[i % 4]}
                   rotate={((i * 7) % 5) - 2}
                 >
+                  <Animal kind={p.avatar} size="1.6em" />
                   {p.nickname}
                 </Sticker>
               </li>
@@ -162,7 +163,10 @@ function Ranking({ board, limit }: { board: Leaderboard; limit: number }) {
       {board.top.slice(0, limit).map((e) => (
         <li key={e.playerId} className="pop-in">
           <span className={styles.rank}>{e.rank}.</span>
-          <span className={styles.rankName}>{e.nickname}</span>
+          <span className={styles.rankName}>
+            <Animal kind={e.avatar} size="1.4em" />
+            {e.nickname}
+          </span>
           <span className={styles.rankScore}>{e.score.toLocaleString('de-DE')}</span>
         </li>
       ))}
@@ -235,6 +239,7 @@ export function FinishedStage({
         {slots.map(({ entry: e, step }) =>
           e ? (
             <div key={e.playerId} className={`${styles.step} ${step} pop-in`}>
+              <Animal kind={e.avatar} size="2.6em" />
               <span className={styles.stepName}>{e.nickname}</span>
               <span className={styles.stepScore}>{e.score.toLocaleString('de-DE')} Punkte</span>
               <span className={styles.stepBlock}>{e.rank}</span>

@@ -328,8 +328,10 @@ answers (
 | 7 | Pandas | Panda | `--yellow-soft` |
 | 8 | Katzen | Katze | `--green-soft` |
 
+Weitere Tiere (für Avatare, Zufallsnamen und zur freien Wahl als Team-Tier): Hase (`--blue-soft`), Bär (`--red`), Maus (`--green-soft`), Pinguin (`--blue`), Koala (`--green`), Löwe (`--yellow`), Schaf (`--yellow-soft`), Otter (`--red-soft`) – insgesamt **16 Tiere**. Liste in `src/core/animals.ts`, gleiche Liste in der Datenbank (`private.generate_nickname`).
+
 - Höchstens 8 Teams. Namen, Farbe und Tier sind pro Spiel änderbar.
-- **Zufallsnamen** für SuS: freundliches Adjektiv + Tier aus derselben Liste, z. B. „Schlauer Igel“, „Flinke Eule“. Der Avatar ist das passende Tier.
+- **Zufallsnamen** für SuS: freundliches Adjektiv + eines der 16 Tiere, z. B. „Schlauer Igel“, „Flinke Eule“. Der Avatar ist das passende Tier.
 
 ---
 
@@ -794,8 +796,8 @@ Entschieden:
 | 1 Datenmodell & Anmeldung | fertig (2026-12-09) | Migrationen eingespielt, RLS-Prüfung am echten Projekt bestanden, Login der Lehrkraft geprüft. Migrationen (Tabellen, RLS, RPCs, Realtime, Aufräum-Job mit pg_cron); 84 lokale DB-Tests (`npm run test:db`, auch in CI); Live-Prüfung `npm run test:rls` bzw. Workflow „RLS-Prüfung“. Ergänzungen: `players.avatar`, `start_phase(…, p_fields)` setzt öffentliche Frage/Auflösung atomar, `create_game`-Team-Setup im team_presets-Format bzw. `{codes}`; Hilfsfunktionen im nicht veröffentlichten Schema `private`; Lehrkraft-Freigabeliste `private.teachers` (Registrierungen müssen für anonyme SuS an bleiben). Login per E-Mail/Passwort inkl. „Passwort vergessen“ (Implicit-Flow, Token werden vor dem HashRouter verarbeitet). |
 | 2 Grundversion Einzelmodus | fertig (2026-12-09) | Mit 3 Geräten geprüft (mit/ohne Punkte, alle Anonymitätsstufen). Spiellogik rein in `core/` (`gameFlow`, `hostFlow`, `scoring`, `settings`, `summary`), `localBackend.ts` + `gameBackend.ts`; Registry geteilt in `logicRegistry.ts` (ohne React) und `registry.ts` (mit Ansichten). Bibliothek mit JSON-Import/Export, Spiel einrichten, Beamer-Ansicht (QR, Countdown, automatisches Schließen, Verteilung, Auflösung, Rangliste, Podium), Beitritt und Spielansicht am Handy mit Zusammenfassung nach Tags. Zusätzlich: Migration mit ausdrücklichen Tabellenrechten (neuere Supabase-Projekte vergeben keine Standardrechte); Nachladen alle 2,5 s (SuS) bzw. 4 s (Host) als Rückfall zu Realtime; Lehrkraft- und Spielseiten werden erst bei Bedarf geladen. `katex`, `zod`, `qrcode` ergänzt. |
 | 3 Robustheit | fertig (2026-12-09) | Lasttest mit 30 Spielern am echten Projekt und Neuladen mitten in einer Frage (Beamer und Handy) geprüft. Spieler entfernen/umbenennen (in der Lobby Entfernte dürfen mit neuem Namen neu beitreten, danach gesperrt), laufende Spiele in der Bibliothek, Uhrabgleich, Zufallsnamen, verspätete ältere Spielstände werden ignoriert (`core/gameOrder.ts`). Lasttest `npm run simulate` bzw. Workflow „Lasttest (simulierte Spieler)“, Simulation in `src/lib/simulation.ts` (Test mit 30 Spielern am LocalGameServer), Zufallsantworten je Typ über `randomAnswer`. |
-| 4 Mathe-Typen I | offen | |
-| 5 Teammodus | offen | |
+| 4 Mathe-Typen I | fertig (2026-12-09) | Auf iPhone und Android geprüft. `<MathText/>`, `<Graph/>` (JSXGraph, lazy geladen, Overlay-Ebene), Term-Prüfung mit mathjs, Medien neben dem Antwortbereich am Beamer. Typen `number` (Zahlen, Brüche, Punkte, „keine Lösung“, eigene Tastatur am Handy, Eingabefeld am Computer), `pin` (Graph und Bild, Fadenkreuz mit Koordinatenanzeige statt Lupe, Punktwolke am Beamer) und `order` (@dnd-kit und Pfeil-Buttons). Buttons gelb als Hauptfarbe, Blau als Akzent, Logo auf jeder Seite. `jsxgraph`, `mathjs`, `@dnd-kit` ergänzt. |
+| 5 Teammodus | in Arbeit | Teil A: 16 Tier-Piktogramme (`src/ui/animals/`), Zufallsnamen mit allen 16 Tieren (Migration), Avatare in Lobby, Rangliste, Podium und am Handy. |
 | 6 Weitere Typen & Peer Instruction | offen | |
 | 7 Editor & Auswertung | offen | |
 | 8 Bushaltestelle (später) | zurückgestellt | |
