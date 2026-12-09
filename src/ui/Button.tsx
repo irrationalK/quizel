@@ -9,7 +9,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 }
 
 export function Button({
-  tone = 'yellow',
+  tone = 'blue',
   size = 'md',
   block = false,
   type = 'button',

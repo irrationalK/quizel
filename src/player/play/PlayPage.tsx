@@ -161,7 +161,7 @@ function KickedNotice({
         {canRejoin && pin && (
           <>
             <p>Das Spiel hat noch nicht begonnen – du kannst mit einem neuen Namen beitreten.</p>
-            <Button tone="green" size="lg" block onClick={() => navigate(`/join/${pin}`)}>
+            <Button tone="blue" size="lg" block onClick={() => navigate(`/join/${pin}`)}>
               Mit neuem Namen beitreten
             </Button>
           </>

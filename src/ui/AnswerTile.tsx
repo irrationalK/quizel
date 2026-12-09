@@ -1,11 +1,11 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import styles from './AnswerTile.module.css'
 import { answerStyle } from './answerStyles'
-import { ShapeIcon } from './ShapeIcon'
+import { SymbolIcon } from './SymbolIcon'
 import { toneStyle } from './tone'
 
 type AnswerTileProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
-  /** Position der Option (0 = A) – bestimmt Farbe, Form und Buchstabe */
+  /** Position der Option (0 = A) – bestimmt Farbe und Buchstabe */
   index: number
   children?: ReactNode
   selected?: boolean
@@ -13,7 +13,7 @@ type AnswerTileProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
   dimmed?: boolean
 }
 
-/** Antwortfläche mit Farbe + Form + Buchstabe. */
+/** Antwortfläche mit Farbe + Buchstabe. */
 export function AnswerTile({
   index,
   children,
@@ -35,15 +35,11 @@ export function AnswerTile({
       aria-pressed={selected}
       {...rest}
     >
-      <span className={styles.marker}>
-        <ShapeIcon shape={a.shape} className={styles.icon} />
-        <span className={styles.letter}>{a.letter}</span>
-        <span className="visually-hidden">({a.shapeLabel})</span>
-      </span>
+      <span className={styles.letter}>{a.letter}</span>
       {children && <span className={styles.text}>{children}</span>}
       {selected && (
         <span className={styles.check} aria-hidden="true">
-          ✓
+          <SymbolIcon kind="check" />
         </span>
       )}
     </button>

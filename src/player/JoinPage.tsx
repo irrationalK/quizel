@@ -174,7 +174,7 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
             {info.anonymity !== 'off' && (
               <p className={page.muted}>Anonymes Spiel: Am Beamer erscheint dein Name nicht.</p>
             )}
-            <Button type="submit" tone="green" size="lg" block disabled={busy}>
+            <Button type="submit" tone="blue" size="lg" block disabled={busy}>
               {busy ? 'Trete bei …' : 'Beitreten'}
             </Button>
           </form>

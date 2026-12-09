@@ -37,12 +37,9 @@ describe('Sticker', () => {
 })
 
 describe('AnswerTile', () => {
-  it('zeigt Buchstabe und Form (nicht nur Farbe)', () => {
+  it('zeigt den Buchstaben (nicht nur Farbe)', () => {
     render(<AnswerTile index={1}>Antwort</AnswerTile>)
-    const btn = screen.getByRole('button')
-    expect(btn.textContent).toContain('B')
-    expect(btn.textContent).toContain('Raute')
-    expect(btn.querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('button').textContent).toBe('BAntwort')
   })
 
   it('meldet die Auswahl über aria-pressed', () => {
@@ -54,15 +51,17 @@ describe('AnswerTile', () => {
     expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('hat für alle sechs Optionen verschiedene Formen und Buchstaben', () => {
-    expect(new Set(ANSWER_STYLES.map((a) => a.shape)).size).toBe(6)
+  it('unterscheidet die Optionen per Buchstabe, alle im selben Gelb', () => {
     expect(ANSWER_STYLES.map((a) => a.letter).join('')).toBe('ABCDEF')
+    // einheitlich gelb – nie Grün/Rot der Rückmeldung
+    for (const a of ANSWER_STYLES) expect(a.tone).toBe('yellow')
   })
 })
 
 describe('ResultBadge', () => {
   it('kombiniert Symbol und Text', () => {
-    render(<ResultBadge kind="wrong" />)
-    expect(screen.getByText('Falsch').textContent).toContain('✗')
+    const { container } = render(<ResultBadge kind="wrong" />)
+    expect(screen.getByText('Falsch')).toBeTruthy()
+    expect(container.querySelector('svg path')).toBeTruthy()
   })
 })
