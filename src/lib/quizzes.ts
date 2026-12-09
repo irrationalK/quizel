@@ -1,6 +1,6 @@
 /** Quizze der Lehrkraft lesen und speichern (Tabelle quizzes, nur für die Besitzerin lesbar). */
-import { parseQuestions, type QuizContent } from '../core/quizSchema'
-import { settingsSchema } from '../core/settings'
+import { parseQuestions, type Question, type QuizContent } from '../core/quizSchema'
+import { settingsSchema, type PartialSettings } from '../core/settings'
 import { BackendError } from '../core/backend'
 import { requireSupabase } from './supabase'
 
@@ -45,7 +45,9 @@ export async function getQuiz(id: string): Promise<StoredQuiz> {
   const { data, error } = await requireSupabase().from('quizzes').select('*').eq('id', id).single()
   if (error || !data) fail('Das Quiz wurde nicht gefunden.', error)
   const questions = parseQuestions(data.questions ?? [])
-  if (!questions.ok) fail(`Das gespeicherte Quiz ist fehlerhaft:\n${questions.errors.join('\n')}`)
+  if (!questions.ok) {
+    fail(`Das Quiz hat noch Fehler – bitte im Editor korrigieren:\n${questions.errors.join('\n')}`)
+  }
   const settings = settingsSchema.safeParse(data.settings ?? {})
   return {
     id: data.id,
@@ -77,4 +79,54 @@ export async function createQuiz(quiz: QuizContent): Promise<string> {
 export async function deleteQuiz(id: string): Promise<void> {
   const { error } = await requireSupabase().from('quizzes').delete().eq('id', id)
   if (error) fail('Das Quiz konnte nicht gelöscht werden.', error)
+}
+
+/** Entwurf für den Editor: Fragen ungeprüft (der Editor zeigt Fehler selbst an). */
+export type QuizDraft = {
+  id: string
+  title: string
+  description: string
+  tags: string[]
+  settings: PartialSettings
+  questions: Question[]
+  updatedAt: string
+}
+
+export async function getQuizDraft(id: string): Promise<QuizDraft> {
+  const { data, error } = await requireSupabase().from('quizzes').select('*').eq('id', id).single()
+  if (error || !data) fail('Das Quiz wurde nicht gefunden.', error)
+  const settings = settingsSchema.safeParse(data.settings ?? {})
+  const raw: unknown[] = Array.isArray(data.questions) ? data.questions : []
+  return {
+    id: data.id,
+    title: data.title ?? '',
+    description: data.description ?? '',
+    tags: data.tags ?? [],
+    settings: settings.success ? settings.data : {},
+    questions: raw.filter(
+      (q): q is Question => typeof q === 'object' && q !== null && !Array.isArray(q),
+    ),
+    updatedAt: data.updated_at,
+  }
+}
+
+/** Speichert den Stand aus dem Editor (auch unvollständige Fragen). Gibt updated_at zurück. */
+export async function updateQuiz(
+  id: string,
+  quiz: Omit<QuizDraft, 'id' | 'updatedAt'>,
+): Promise<string> {
+  const { data, error } = await requireSupabase()
+    .from('quizzes')
+    .update({
+      title: quiz.title.trim() || 'Ohne Titel',
+      description: quiz.description.trim() || null,
+      tags: quiz.tags,
+      settings: quiz.settings,
+      questions: quiz.questions,
+    })
+    .eq('id', id)
+    .select('updated_at')
+    .single()
+  if (error || !data) fail('Das Quiz konnte nicht gespeichert werden.', error)
+  return data.updated_at
 }

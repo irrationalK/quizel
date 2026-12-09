@@ -69,3 +69,9 @@
   border: var(--line);
   border-radius: var(--radius-sm);
 }
+
+.textarea {
+  min-height: calc(var(--touch) * 1.6);
+  line-height: 1.45;
+  resize: vertical;
+}

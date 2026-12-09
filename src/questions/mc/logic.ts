@@ -6,6 +6,7 @@ import { mcAnswerSchema, mcSchema, type McAnswer, type McPublic, type McQuestion
 export const mcLogic: QuestionLogic<McQuestion, McPublic, McAnswer> = {
   type: 'mc',
   label: 'Multiple Choice',
+  description: 'Eine oder mehrere richtige Antworten auswählen',
   schema: mcSchema as never,
   answerSchema: mcAnswerSchema,
   publicPart: mcPublicPart,
@@ -14,6 +15,16 @@ export const mcLogic: QuestionLogic<McQuestion, McPublic, McAnswer> = {
   solution: (q) => q.options.filter((o) => o.correct).map((o) => o.id),
   hasAnswer: true,
   scored: true,
+  template: (id) => ({
+    id,
+    type: 'mc',
+    prompt: '',
+    multi: false,
+    options: [
+      { id: 'a', text: 'Antwort A', correct: true },
+      { id: 'b', text: 'Antwort B', correct: false },
+    ],
+  }),
   sampleAnswer(q, correct, random) {
     const right = q.options.filter((o) => o.correct).map((o) => o.id)
     // Fehlantworten bevorzugt mit Distraktoren, die eine Rückmeldung tragen

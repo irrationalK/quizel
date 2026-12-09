@@ -14,6 +14,7 @@ import {
 export const pinLogic: QuestionLogic<PinQuestion, PinPublic, PinAnswer> = {
   type: 'pin',
   label: 'Anpinnen',
+  description: 'Punkte auf einem Graphen oder Bild setzen',
   schema: pinSchema as never,
   answerSchema: pinAnswerSchema,
   publicPart: pinPublicPart,
@@ -25,6 +26,14 @@ export const pinLogic: QuestionLogic<PinQuestion, PinPublic, PinAnswer> = {
   solution: (q) => q.targets,
   hasAnswer: true,
   scored: true,
+  template: (id) => ({
+    id,
+    type: 'pin',
+    prompt: '',
+    board: { kind: 'graph', viewport: [-5, 5, -5, 5], functions: [{ term: 'x^2 - 2' }] },
+    targets: [{ x: 0, y: -2, dx: 0.3, dy: 0.3 }],
+    maxPins: 1,
+  }),
   sampleAnswer(q, correct, random) {
     const exact = q.targets.map((t) => ({
       x: t.x + (random() - 0.5) * t.dx,

@@ -21,6 +21,7 @@ function shuffled(ids: readonly string[], random: () => number): string[] {
 export const orderLogic: QuestionLogic<OrderQuestion, OrderPublic, OrderAnswer> = {
   type: 'order',
   label: 'Reihenfolge',
+  description: 'Schritte in die richtige Reihenfolge bringen',
   schema: orderSchema as never,
   answerSchema: orderAnswerSchema,
   publicPart: orderPublicPart,
@@ -35,6 +36,16 @@ export const orderLogic: QuestionLogic<OrderQuestion, OrderPublic, OrderAnswer> 
   solution: (q) => q.items.map((it) => it.id),
   hasAnswer: true,
   scored: true,
+  template: (id) => ({
+    id,
+    type: 'order',
+    prompt: '',
+    items: [
+      { id: 's1', text: 'Schritt 1' },
+      { id: 's2', text: 'Schritt 2' },
+      { id: 's3', text: 'Schritt 3' },
+    ],
+  }),
   sampleAnswer(q, correct, random) {
     const ids = q.items.map((it) => it.id)
     if (correct) return { order: ids }

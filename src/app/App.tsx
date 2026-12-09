@@ -26,6 +26,12 @@ const PlayPage = lazy(() =>
 const TeamPresetsPage = lazy(() =>
   import('../host/teams/TeamPresetsPage').then((m) => ({ default: m.TeamPresetsPage })),
 )
+const EditorPage = lazy(() =>
+  import('../host/editor/EditorPage').then((m) => ({ default: m.EditorPage })),
+)
+const PreviewPage = lazy(() =>
+  import('../host/preview/PreviewPage').then((m) => ({ default: m.PreviewPage })),
+)
 const StyleguidePage = lazy(() =>
   import('./styleguide/StyleguidePage').then((m) => ({ default: m.StyleguidePage })),
 )
@@ -60,6 +66,15 @@ export function AppRoutes() {
           </Teacher>
         }
       />
+      {/* Vorschau für den Editor (im iframe, Daten per postMessage) */}
+      <Route
+        path="preview"
+        element={
+          <Suspense fallback={null}>
+            <PreviewPage />
+          </Suspense>
+        }
+      />
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="join/:pin" element={<JoinPage />} />
@@ -78,6 +93,14 @@ export function AppRoutes() {
           element={
             <Teacher>
               <HostLibraryPage />
+            </Teacher>
+          }
+        />
+        <Route
+          path="host/quiz/:id"
+          element={
+            <Teacher>
+              <EditorPage />
             </Teacher>
           }
         />

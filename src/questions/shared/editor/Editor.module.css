@@ -1,0 +1,155 @@
+.section {
+  display: grid;
+  gap: var(--s3);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.list {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Eintrag einer Liste (Antwort, Option, Funktion …) */
+.item {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius);
+}
+
+.itemHead {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s2);
+}
+
+.itemHead > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.letter {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  font-weight: 800;
+  background: var(--yellow);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--s3);
+  align-items: start;
+}
+
+.controls {
+  display: inline-flex;
+  flex: none;
+  gap: var(--s1);
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  width: 2.2em;
+  height: 2.2em;
+  font: inherit;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.iconButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.iconButton:focus-visible,
+.add:focus-visible,
+.correct:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.remove:not(:disabled) {
+  background: var(--red-soft);
+}
+
+.add {
+  justify-self: start;
+  padding: var(--s2) var(--s4);
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-style: dashed;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.add:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.correct {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 2.2em;
+  padding: 0 var(--s3);
+  font-weight: 700;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.correct input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.correctOn {
+  background: var(--green);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.graphPreview {
+  max-width: 260px;
+}

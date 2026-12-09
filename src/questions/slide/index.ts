@@ -1,4 +1,5 @@
 import type { QuestionModule } from '../types'
+import { SlideEditorForm } from './EditorForm'
 import { SlideHostView } from './HostView'
 import { slideLogic } from './logic'
 import { SlidePlayerView } from './PlayerView'
@@ -9,5 +10,6 @@ export const slideModule: QuestionModule<SlideQuestion, SlidePublic, SlideAnswer
   ...slideLogic,
   PlayerView: SlidePlayerView,
   HostView: SlideHostView,
+  EditorForm: SlideEditorForm,
   RevealView: SlideRevealView,
 }

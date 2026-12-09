@@ -16,6 +16,7 @@ const noAnswer = (): SlideAnswer => {
 export const slideLogic: QuestionLogic<SlideQuestion, SlidePublic, SlideAnswer> = {
   type: 'slide',
   label: 'Infofolie',
+  description: 'Infofolie mit Merksatz oder Überschrift, ohne Antwort',
   schema: slideSchema,
   answerSchema: slideAnswerSchema,
   publicPart: slidePublicPart,
@@ -24,6 +25,7 @@ export const slideLogic: QuestionLogic<SlideQuestion, SlidePublic, SlideAnswer> 
   solution: () => null,
   hasAnswer: false,
   scored: false,
+  template: (id) => ({ id, type: 'slide', title: 'Überschrift', prompt: '' }),
   sampleAnswer: noAnswer,
   randomAnswer: noAnswer,
 }

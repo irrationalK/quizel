@@ -1,4 +1,5 @@
 import type { QuestionModule } from '../types'
+import { TruefalseEditorForm } from './EditorForm'
 import { TruefalseHostView } from './HostView'
 import { truefalseLogic } from './logic'
 import { TruefalsePlayerView } from './PlayerView'
@@ -10,5 +11,6 @@ export const truefalseModule: QuestionModule<TruefalseQuestion, TruefalsePublic,
     ...truefalseLogic,
     PlayerView: TruefalsePlayerView,
     HostView: TruefalseHostView,
+    EditorForm: TruefalseEditorForm,
     RevealView: TruefalseRevealView,
   }

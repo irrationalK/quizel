@@ -16,6 +16,7 @@ export const categorizeLogic: QuestionLogic<
 > = {
   type: 'categorize',
   label: 'Kategorien',
+  description: 'Elemente in Kategorien einsortieren',
   schema: categorizeSchema as never,
   answerSchema: categorizeAnswerSchema,
   publicPart: categorizePublicPart,
@@ -29,6 +30,20 @@ export const categorizeLogic: QuestionLogic<
   solution: (q) => Object.fromEntries(q.items.map((i) => [i.id, i.category])),
   hasAnswer: true,
   scored: true,
+  template: (id) => ({
+    id,
+    type: 'categorize',
+    prompt: '',
+    categories: [
+      { id: 'k1', label: 'Kategorie 1' },
+      { id: 'k2', label: 'Kategorie 2' },
+    ],
+    items: [
+      { id: 'e1', content: { text: 'Element 1' }, category: 'k1' },
+      { id: 'e2', content: { text: 'Element 2' }, category: 'k2' },
+      { id: 'e3', content: { text: 'Element 3' }, category: 'k1' },
+    ],
+  }),
   sampleAnswer(q, correct, random) {
     const assignment = Object.fromEntries(q.items.map((i) => [i.id, i.category]))
     if (!correct) {
