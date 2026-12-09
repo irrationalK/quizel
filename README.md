@@ -57,10 +57,25 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
 
 ### Tests
 
-| Befehl             | Zweck                                                                                                                                                                       |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run test:db`  | Migrationen in eine lokale Postgres-Testdatenbank einspielen und RLS-/RPC-Tests ausführen (`DATABASE_URL`, Standard `postgres://postgres:postgres@localhost:5432/postgres`) |
-| `npm run test:rls` | Echtes Supabase-Projekt als anonyme SuS prüfen (liest `.env.local`). Alternativ in GitHub: Actions → „RLS-Prüfung (Supabase-Projekt)“ → Run workflow                        |
+| Befehl                                          | Zweck                                                                                                                                                                       |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:db`                               | Migrationen in eine lokale Postgres-Testdatenbank einspielen und RLS-/RPC-Tests ausführen (`DATABASE_URL`, Standard `postgres://postgres:postgres@localhost:5432/postgres`) |
+| `npm run test:rls`                              | Echtes Supabase-Projekt als anonyme SuS prüfen (liest `.env.local`). Alternativ in GitHub: Actions → „RLS-Prüfung (Supabase-Projekt)“ → Run workflow                        |
+| `npm run simulate -- --pin 123456 --players 30` | Lasttest: simulierte SuS treten einem Spiel bei und antworten zufällig; am Ende Prüfung von Antworten und Punkten (siehe unten)                                             |
+
+### Lasttest mit simulierten Spielern
+
+1. Am Beamer ein Spiel erstellen und in der Lobby warten lassen.
+2. In GitHub: Actions → „Lasttest (simulierte Spieler)“ → Run workflow → PIN eintragen
+   (oder lokal `npm run simulate -- --pin 123456 --players 30`, liest `.env.local`).
+3. Sobald „30 sind dabei“ am Beamer steht, das Quiz normal durchspielen.
+   Die simulierten SuS antworten zufällig innerhalb von 80 % der Zeit.
+4. Nach dem Podium erscheint im Protokoll das Ergebnis: angenommene Antworten je Frage
+   (mit dem Zähler am Beamer vergleichen) und eine Prüfung der Punkte jedes Spielers.
+   Grün = keine Fehler.
+
+Jeder Lauf meldet bis zu 30 anonyme Konten an – Rate Limit beachten (siehe oben).
+Lokal werden die Sitzungen in `.simulate-sessions.json` gemerkt und wiederverwendet.
 
 ## Bedienung (kurz)
 

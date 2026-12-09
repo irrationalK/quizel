@@ -24,4 +24,11 @@ export const mcLogic: QuestionLogic<McQuestion, McPublic, McAnswer> = {
     const pick = pool[Math.floor(random() * pool.length)] ?? wrong[0]
     return { selected: pick ? [pick.id] : [] }
   },
+  randomAnswer(data, random) {
+    const ids = data.options.map((o) => o.id)
+    if (!data.multi) return { selected: [ids[Math.floor(random() * ids.length)]] }
+    // Mehrfachwahl: jede Option mit 50 %, mindestens eine
+    const picked = ids.filter(() => random() < 0.5)
+    return { selected: picked.length > 0 ? picked : [ids[Math.floor(random() * ids.length)]] }
+  },
 }

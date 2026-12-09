@@ -1,4 +1,4 @@
-import type { AuthError, Session } from '@supabase/supabase-js'
+import type { AuthError, Session, SupabaseClient } from '@supabase/supabase-js'
 import { requireSupabase, supabase } from './supabase'
 
 /** Mit E-Mail-Konto angemeldet (nicht anonym; SuS nutzen Anonymous Sign-In). */
@@ -79,8 +79,9 @@ export async function updatePassword(password: string): Promise<void> {
 }
 
 /** SuS: bestehende Sitzung nutzen oder anonym anmelden (Wiedereinstieg nach Neuladen). */
-export async function ensureAnonymousSession(): Promise<Session> {
-  const client = requireSupabase()
+export async function ensureAnonymousSession(
+  client: SupabaseClient = requireSupabase(),
+): Promise<Session> {
   const { data } = await client.auth.getSession()
   if (data.session) return data.session
   const { data: signedIn, error } = await client.auth.signInAnonymously()
