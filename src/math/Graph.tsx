@@ -73,7 +73,10 @@ export function Graph({
           const el = frame.current
           observer = new ResizeObserver(() => {
             if (!board) return
+            if (!el.clientWidth || !el.clientHeight) return
             board.resizeContainer(el.clientWidth, el.clientHeight, true)
+            // War der Rahmen beim Anlegen noch 0 px groß, ist der Ausschnitt ungültig: neu setzen.
+            board.setBoundingBox([x0, y1, x1, y0], false)
             board.update()
           })
           observer.observe(el)

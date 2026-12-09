@@ -29,6 +29,9 @@ export type ImageSpec = { kind: 'image'; src: string; alt: string }
 
 export type Media = GraphSpec | ImageSpec
 
+/** Inhalt, der Text ODER Graph sein kann (CLAUDE.md 7.2) */
+export type Content = { text?: string; graph?: GraphSpec }
+
 /** Gemeinsame Felder jeder Frage (CLAUDE.md 7.1) */
 export type BaseQuestion = {
   id: string

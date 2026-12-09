@@ -1,3 +1,4 @@
+import { QUESTION_LOGIC } from '../questions/logicRegistry'
 import { describe, expect, it } from 'vitest'
 import { parseQuizFile, parseQuizJson, toQuizFile } from './quizSchema'
 
@@ -46,13 +47,16 @@ describe('parseQuizFile', () => {
     if (!r.ok) expect(r.errors.join('\n')).toMatch(/Frage 1 \(Multiple Choice\): Feld „options“/)
   })
 
-  it('meldet noch nicht unterstützte Aufgabentypen verständlich', () => {
+  it('alle 11 Aufgabentypen sind verfügbar', () => {
+    for (const type of Object.keys(QUESTION_LOGIC))
+      expect(QUESTION_LOGIC[type as never]).toBeTruthy()
+    expect(Object.keys(QUESTION_LOGIC)).toHaveLength(11)
+  })
+
+  it('Fehlermeldungen nennen den Aufgabentyp', () => {
     const r = parseQuizFile({ ...valid, questions: [{ id: 'x', type: 'slider', prompt: '' }] })
     expect(r.ok).toBe(false)
-    if (!r.ok)
-      expect(r.errors[0]).toBe(
-        'Frage 1: Der Aufgabentyp „slider“ (Schieberegler) wird noch nicht unterstützt.',
-      )
+    if (!r.ok) expect(r.errors[0]).toMatch(/^Frage 1 \(Schieberegler\): Feld „min“/)
   })
 
   it('meldet unbekannte Typen und fehlende Typen', () => {

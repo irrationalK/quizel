@@ -5,6 +5,7 @@ import { compileTerm } from './terms'
 export type JxgBoard = {
   create: (type: string, parents: unknown[], attributes?: Record<string, unknown>) => unknown
   resizeContainer: (width: number, height: number, dontSet?: boolean) => void
+  setBoundingBox: (box: [number, number, number, number], keepAspectRatio?: boolean) => unknown
   on: (event: string, handler: (...args: never[]) => void) => void
   getUsrCoordsOfMouse: (event: unknown) => [number, number]
   update: () => void

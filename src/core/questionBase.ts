@@ -8,15 +8,17 @@ const viewportSchema = z
     message: 'Der Ausschnitt braucht xmin < xmax und ymin < ymax.',
   })
 
-/** Funktionsterm in mathjs-Syntax mit der Variablen x */
-const termSchema = z
-  .string()
-  .min(1)
-  .max(200)
-  .superRefine((term, ctx) => {
-    const error = termError(term, ['x'])
-    if (error) ctx.addIssue({ code: 'custom', message: error })
-  })
+/** Funktionsterm in mathjs-Syntax mit der Variablen x (und ggf. weiteren Parametern) */
+function termSchemaWith(variables: readonly string[]) {
+  return z
+    .string()
+    .min(1)
+    .max(200)
+    .superRefine((term, ctx) => {
+      const error = termError(term, variables)
+      if (error) ctx.addIssue({ code: 'custom', message: error })
+    })
+}
 
 /**
  * Bildquelle: Datei, die mit der App ausgeliefert wird (z. B. `examples/parabel.png`),
@@ -33,28 +35,36 @@ const imageSrcSchema = z.string().max(2000).refine(isAllowedImageSrc, {
     'Bilder nur aus der App (z. B. „examples/bild.png“) oder aus Supabase Storage – keine fremden Webadressen.',
 })
 
-const graphSchema = z.object({
-  kind: z.literal('graph'),
-  viewport: viewportSchema,
-  grid: z.boolean().optional(),
-  functions: z
-    .array(
-      z.object({
-        term: termSchema,
-        color: z.string().max(40).optional(),
-        label: z.string().max(60).optional(),
-        domain: z
-          .tuple([z.number(), z.number()])
-          .refine(([a, b]) => a < b, { message: 'Der Definitionsbereich braucht von < bis.' })
-          .optional(),
-      }),
-    )
-    .max(6),
-  points: z
-    .array(z.object({ x: z.number(), y: z.number(), label: z.string().max(40).optional() }))
-    .max(20)
-    .optional(),
-})
+/**
+ * Funktionsgraph (CLAUDE.md 7.2). `variables`: erlaubte Variablen in den Termen –
+ * Standard nur x; der Schieberegler erlaubt zusätzlich seinen Parameter.
+ */
+export function graphSchemaWith(variables: readonly string[] = ['x']) {
+  return z.object({
+    kind: z.literal('graph'),
+    viewport: viewportSchema,
+    grid: z.boolean().optional(),
+    functions: z
+      .array(
+        z.object({
+          term: termSchemaWith(variables),
+          color: z.string().max(40).optional(),
+          label: z.string().max(60).optional(),
+          domain: z
+            .tuple([z.number(), z.number()])
+            .refine(([a, b]) => a < b, { message: 'Der Definitionsbereich braucht von < bis.' })
+            .optional(),
+        }),
+      )
+      .max(6),
+    points: z
+      .array(z.object({ x: z.number(), y: z.number(), label: z.string().max(40).optional() }))
+      .max(20)
+      .optional(),
+  })
+}
+
+export const graphSchema = graphSchemaWith()
 
 const imageSchema = z.object({
   kind: z.literal('image'),
@@ -63,6 +73,13 @@ const imageSchema = z.object({
 })
 
 export const mediaSchema = z.discriminatedUnion('kind', [graphSchema, imageSchema])
+
+/** Inhalt, der Text ODER Graph sein kann (Zuordnen, Kategorien – CLAUDE.md 7.2) */
+export const contentSchema = z
+  .object({ text: z.string().min(1).max(500).optional(), graph: graphSchema.optional() })
+  .refine((c) => c.text !== undefined || c.graph !== undefined, {
+    message: 'Inhalt braucht „text“ oder „graph“.',
+  })
 
 /** Gemeinsame Felder jeder Frage (CLAUDE.md 7.1) – Typen erweitern dieses Schema. */
 export const baseQuestionShape = {
