@@ -1,4 +1,7 @@
 .pad {
+  max-width: 28rem;
+  width: 100%;
+  justify-self: center;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--s2);
@@ -12,7 +15,7 @@
   font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--yellow);
   border: var(--line);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
@@ -38,6 +41,7 @@
   box-shadow: var(--shadow-focus);
 }
 
+/* Rechenzeichen und Löschen: Blau als Akzent */
 .op {
-  background: var(--blue-soft);
+  background: var(--blue);
 }

@@ -67,7 +67,6 @@ export function ImportCard({ onImported }: { onImported(id: string): void }) {
         />
       </label>
       <Button
-        tone="blue"
         className={page.start}
         disabled={busy || text.trim() === ''}
         onClick={() => void importText(text)}

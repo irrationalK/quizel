@@ -8,7 +8,7 @@ import { createHostBackend } from '../../lib/gameBackend'
 import { getQuiz } from '../../lib/quizzes'
 import { useClockOffset } from '../../lib/useClockOffset'
 import { getLogicFor } from '../../questions/logicRegistry'
-import { Button, Sticker } from '../../ui'
+import { Button, Logo, Sticker } from '../../ui'
 import styles from './HostGame.module.css'
 import { formatPin } from './joinUrl'
 import { FinishedStage, LeaderboardStage, LobbyView, QuestionView, RevealStage } from './PhaseViews'
@@ -126,7 +126,12 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
   return (
     <div className={`beamer ${styles.stage}`}>
       <header className={styles.top}>
-        <span className={styles.title}>{game.quizTitle}</span>
+        <span className={styles.topLeft}>
+          <Link to="/host" className={styles.logoLink} aria-label="Quizel – zur Bibliothek">
+            <Logo />
+          </Link>
+          <span className={styles.title}>{game.quizTitle}</span>
+        </span>
         <span className={styles.topRight}>
           {settings.anonymity !== 'off' && (
             <Sticker tone="blue-soft" rotate={-2}>
@@ -204,12 +209,7 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
               Vollbild
             </Button>
             {primary && (
-              <Button
-                tone="blue"
-                size="lg"
-                disabled={host.busy || primary.disabled}
-                onClick={onPrimary}
-              >
+              <Button size="lg" disabled={host.busy || primary.disabled} onClick={onPrimary}>
                 {primary.label}
               </Button>
             )}

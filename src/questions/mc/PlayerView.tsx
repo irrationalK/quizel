@@ -53,7 +53,6 @@ export function McPlayerView({
       </div>
       {data.multi && (
         <Button
-          tone="blue"
           size="lg"
           block
           className={grid.submit}

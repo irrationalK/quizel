@@ -92,6 +92,26 @@ describe('number-Ansichten', () => {
     expect(onSubmit).toHaveBeenCalledWith({ values: [[2, -1]] })
   })
 
+  it('am Computer: Tippen und Bildschirm-Tastatur an der Cursorposition', async () => {
+    mockCoarse(false)
+    renderPlayer(vi.fn(), {
+      fields: [{ label: 'x', kind: 'number' }],
+      unordered: false,
+      allowNone: false,
+    })
+    const input = screen.getByRole('textbox') as HTMLInputElement
+    expect(input.readOnly).toBe(false)
+    fireEvent.change(input, { target: { value: '12' } })
+    input.focus()
+    input.setSelectionRange(1, 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Komma' }))
+    expect(input.value).toBe('1,2')
+    await new Promise((r) => requestAnimationFrame(r))
+    expect(input.selectionStart).toBe(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    expect(input.value).toBe('12')
+  })
+
   it('Beamer zeigt die häufigsten Antworten ohne Lösung', () => {
     render(
       <NumberHostView

@@ -121,14 +121,15 @@ export function StyleguidePage() {
           <Button disabled>deaktiviert</Button>
         </div>
         <div className={styles.row}>
-          <Button size="sm" tone="blue">
-            Klein
-          </Button>
-          <Button tone="green">Normal</Button>
+          <Button size="sm">Klein</Button>
+          <Button>Normal</Button>
           <Button size="lg">Weiter</Button>
+          <Button tone="blue">Akzent</Button>
+          <Button tone="paper">Nebenaktion</Button>
+          <Button tone="red-soft">Entfernen</Button>
         </div>
         <div className={styles.blockDemo}>
-          <Button size="lg" tone="green" block>
+          <Button size="lg" block>
             Antwort abgeben
           </Button>
         </div>
