@@ -170,16 +170,16 @@ export function QuestionView({
         </div>
       </FitStage>
       <aside className={styles.side}>
-        <div className={styles.timerSlot}>
-          {!closed && (
-            <Countdown endsAt={game.phaseEndsAt} total={question.timeLimit} offsetMs={offsetMs} />
-          )}
-        </div>
         <div className={styles.answered} aria-live="polite">
           <strong>
             {answerCount} / {playerCount}
           </strong>
           <span>geantwortet</span>
+        </div>
+        <div className={styles.timerSlot}>
+          {!closed && (
+            <Countdown endsAt={game.phaseEndsAt} total={question.timeLimit} offsetMs={offsetMs} />
+          )}
         </div>
       </aside>
     </div>
