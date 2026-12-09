@@ -82,3 +82,90 @@ describe('LocalGameServer – Spiel mit Teams anlegen', () => {
     ).resolves.toHaveProperty('gameId')
   })
 })
+
+describe('LocalGameServer – Beitritt im Teammodus', () => {
+  async function teamGame(settings: object, members?: string[][]) {
+    const { server, quizId } = setup()
+    const { gameId, pin } = await server.host.createGame(quizId, settings, {
+      mode: 'team',
+      teams: teams(3, members),
+    })
+    const list = await server.host.listTeams(gameId)
+    return { server, gameId, pin, list }
+  }
+
+  it('Kürzel-Liste: Team aus der Liste, vergebene Kürzel gesperrt', async () => {
+    const { server, gameId, pin, list } = await teamGame({ teamAssignment: 'roster' }, [
+      ['AB', 'CD'],
+      ['EF'],
+      ['GH'],
+    ])
+    const info = await server.player('u1').lookupGame(pin)
+    expect(info?.teamAssignment).toBe('roster')
+    expect(info?.nicknameMode).toBe('roster')
+    expect(info?.teams.map((t) => t.name)).toEqual(['Füchse', 'Wale', 'Küken'])
+    const joined = await server.player('u1').joinGame(pin, null, { code: 'EF' })
+    expect([joined.nickname, joined.teamId]).toEqual(['EF', list[1].id])
+    const after = await server.player('u2').lookupGame(pin)
+    expect(after?.codes.find((c) => c.code === 'EF')?.taken).toBe(true)
+    await expect(server.player('u2').joinGame(pin, null, { code: 'EF' })).rejects.toThrow(
+      expect.objectContaining({ code: 'code_taken' }),
+    )
+    await expect(server.player('u2').joinGame(pin, null, { code: 'ZZ' })).rejects.toThrow(
+      expect.objectContaining({ code: 'code_invalid' }),
+    )
+    // eigene Teams lesen
+    const mine = await server.player('u1').listTeams(gameId)
+    expect(mine).toHaveLength(3)
+    await expect(server.player('u9').listTeams(gameId)).rejects.toThrow(
+      expect.objectContaining({ code: 'not_in_game' }),
+    )
+  })
+
+  it('SuS wählen: Team ist Pflicht', async () => {
+    const { server, pin, list } = await teamGame({ teamAssignment: 'choose' })
+    await expect(server.player('u1').joinGame(pin, 'Mia')).rejects.toThrow(
+      expect.objectContaining({ code: 'team_invalid' }),
+    )
+    const joined = await server.player('u1').joinGame(pin, 'Mia', { teamId: list[2].id })
+    expect(joined.teamId).toBe(list[2].id)
+  })
+
+  it('zufällig: immer ins kleinste Team', async () => {
+    const { server, gameId, pin, list } = await teamGame({ teamAssignment: 'random' })
+    for (let i = 0; i < 7; i++) await server.player(`u${i}`).joinGame(pin, `Kind ${i}`)
+    const players = await server.host.listPlayers(gameId)
+    const sizes = list.map((t) => players.filter((p) => p.teamId === t.id).length)
+    expect(sizes).toEqual([3, 2, 2])
+  })
+
+  it('von Hand: ohne Team, Lehrkraft teilt zu', async () => {
+    const { server, gameId, pin, list } = await teamGame({ teamAssignment: 'manual' })
+    const joined = await server.player('u1').joinGame(pin, 'Mia')
+    expect(joined.teamId).toBeNull()
+    await server.host.setPlayerTeam(gameId, joined.playerId, list[0].id)
+    expect((await server.player('u1').getMyPlayer(gameId))?.teamId).toBe(list[0].id)
+    await server.host.setPlayerTeam(gameId, joined.playerId, null)
+    expect((await server.player('u1').getMyPlayer(gameId))?.teamId).toBeNull()
+    await expect(server.host.setPlayerTeam(gameId, joined.playerId, 'fremd')).rejects.toThrow(
+      expect.objectContaining({ code: 'team_invalid' }),
+    )
+  })
+
+  it('Einzelspiel mit Kürzel-Liste', async () => {
+    const { server, quizId } = setup()
+    const { pin } = await server.host.createGame(
+      quizId,
+      { nicknameMode: 'roster' },
+      { mode: 'single', codes: ['AB', 'CD'] },
+    )
+    const info = await server.player('u1').lookupGame(pin)
+    expect(info?.codes).toEqual([
+      { code: 'AB', taken: false },
+      { code: 'CD', taken: false },
+    ])
+    expect(info?.teams).toEqual([])
+    const joined = await server.player('u1').joinGame(pin, null, { code: 'CD' })
+    expect([joined.nickname, joined.teamId]).toEqual(['CD', null])
+  })
+})

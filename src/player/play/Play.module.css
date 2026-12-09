@@ -194,3 +194,14 @@ div.media {
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
 }
+
+.teamBadge {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s4);
+  background: var(--team);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { NICKNAME_MAX, type PlayerRow } from '../../core/backend'
+import { NICKNAME_MAX, type PlayerRow, type TeamRow } from '../../core/backend'
 import { Button, Input } from '../../ui'
 import styles from './PlayerManager.module.css'
 
@@ -9,11 +9,22 @@ type Props = {
   anonymous: boolean
   onKick(playerId: string): Promise<void>
   onRename(playerId: string, nickname: string): Promise<void>
+  /** Teammodus: Teams zur Auswahl */
+  teams?: TeamRow[]
+  onTeam?(playerId: string, teamId: string | null): Promise<void>
   onClose(): void
 }
 
 /** Spieler entfernen und umbenennen (Lehrkraft). */
-export function PlayerManager({ players, anonymous, onKick, onRename, onClose }: Props) {
+export function PlayerManager({
+  players,
+  anonymous,
+  onKick,
+  onRename,
+  teams = [],
+  onTeam,
+  onClose,
+}: Props) {
   const active = players.filter((p) => !p.kicked)
   const [editing, setEditing] = useState<string | null>(null)
   const [name, setName] = useState('')
@@ -117,6 +128,31 @@ export function PlayerManager({ players, anonymous, onKick, onRename, onClose }:
                 ) : (
                   <>
                     <span className={styles.name}>{p.nickname}</span>
+                    {teams.length > 0 && onTeam && (
+                      <select
+                        className={styles.teamSelect}
+                        aria-label={`Team von „${p.nickname}“`}
+                        value={teams.some((t) => t.id === p.teamId) ? (p.teamId ?? '') : ''}
+                        disabled={busy}
+                        onChange={(e) => {
+                          setError(undefined)
+                          onTeam(p.id, e.target.value || null).catch((err: unknown) =>
+                            setError(
+                              err instanceof Error
+                                ? err.message
+                                : 'Team ändern hat nicht geklappt.',
+                            ),
+                          )
+                        }}
+                      >
+                        <option value="">ohne Team</option>
+                        {teams.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                     <Button
                       tone="paper"
                       size="sm"

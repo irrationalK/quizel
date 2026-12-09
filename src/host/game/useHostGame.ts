@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { GameRow, HostBackend, PlayerRow } from '../../core/backend'
+import type { GameRow, HostBackend, PlayerRow, TeamRow } from '../../core/backend'
 import { remainingMs, parseServerTimestamp } from '../../core/clock'
 import { advance, skip } from '../../core/hostFlow'
 import { isOlderGame } from '../../core/gameOrder'
@@ -26,6 +26,8 @@ export type HostGameState = {
   game: GameRow | null
   questions: BaseQuestion[] | null
   players: PlayerRow[]
+  /** Teams des Spiels (leer im Einzelmodus) */
+  teams: TeamRow[]
   answerCount: number
   error: string | null
   busy: boolean
@@ -34,6 +36,7 @@ export type HostGameState = {
   updateSettings(settings: PartialSettings): Promise<void>
   kickPlayer(playerId: string): Promise<void>
   renamePlayer(playerId: string, nickname: string): Promise<void>
+  setPlayerTeam(playerId: string, teamId: string | null): Promise<void>
 }
 
 /**
@@ -50,6 +53,7 @@ export function useHostGame({
   const [game, setGame] = useState<GameRow | null>(null)
   const [questions, setQuestions] = useState<BaseQuestion[] | null>(null)
   const [players, setPlayers] = useState<PlayerRow[]>([])
+  const [teams, setTeams] = useState<TeamRow[]>([])
   // Anzahl gehört zu einer Phase (Frage:Runde) – sonst gilt der Zähler der vorigen Frage
   // kurz weiter und die neue Frage würde sofort als „alle haben geantwortet“ geschlossen
   const [answerTally, setAnswerTally] = useState<{ key: string; playerIds: string[] }>({
@@ -110,6 +114,10 @@ export function useHostGame({
         setQuestions(qs)
         acceptGame(g)
         await Promise.all([refreshPlayers(), refreshAnswers()])
+        if (g.mode === 'team') {
+          const list = await backend.listTeams(gameId)
+          if (active) setTeams(list)
+        }
       } catch (e) {
         if (active)
           setError(e instanceof Error ? e.message : 'Das Spiel konnte nicht geladen werden.')
@@ -219,9 +227,24 @@ export function useHostGame({
     [backend, gameId, refreshPlayers],
   )
 
+  const setPlayerTeam = useCallback(
+    async (playerId: string, teamId: string | null) => {
+      // sofort anzeigen, danach mit dem Server abgleichen
+      setPlayers((list) => list.map((p) => (p.id === playerId ? { ...p, teamId } : p)))
+      try {
+        await backend.setPlayerTeam(gameId, playerId, teamId)
+      } finally {
+        await refreshPlayers()
+      }
+    },
+    [backend, gameId, refreshPlayers],
+  )
+
   return {
     kickPlayer,
     renamePlayer,
+    setPlayerTeam,
+    teams,
     game,
     questions,
     players,

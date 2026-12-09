@@ -1,4 +1,4 @@
-import type { AnswerRow, GameRow, PlayerRow } from '../../core/backend'
+import type { AnswerRow, GameRow, PlayerRow, TeamRow } from '../../core/backend'
 import type { GameSettings } from '../../core/settings'
 import { buildSummary, resultKind } from '../../core/summary'
 import type { PublicQuestion } from '../../core/types'
@@ -11,7 +11,17 @@ import { TimeBar } from './TimeBar'
 
 const points = (n: number) => `${Math.round(n).toLocaleString('de-DE')} Punkte`
 
-export function LobbyWait({ me, settings }: { me: PlayerRow; settings: GameSettings }) {
+export function LobbyWait({
+  me,
+  settings,
+  teamMode = false,
+  team = null,
+}: {
+  me: PlayerRow
+  settings: GameSettings
+  teamMode?: boolean
+  team?: TeamRow | null
+}) {
   return (
     <div className={styles.center}>
       <h1>Du bist dabei!</h1>
@@ -19,12 +29,36 @@ export function LobbyWait({ me, settings }: { me: PlayerRow; settings: GameSetti
       <Sticker tone="yellow" size="lg" rotate={-2} style={{ alignSelf: 'center' }}>
         {me.nickname}
       </Sticker>
+      {teamMode &&
+        (team ? (
+          <TeamBadge team={team} />
+        ) : (
+          <Card tone="sand" padding="sm">
+            Warte, bis die Lehrkraft dich einem Team zuteilt.
+          </Card>
+        ))}
       <p className={styles.muted}>Schau zum Beamer – gleich geht’s los.</p>
       {settings.anonymity !== 'off' && (
         <Card tone="blue-soft" padding="sm">
           <strong>Anonymes Spiel:</strong> Am Beamer erscheint dein Name nicht.
         </Card>
       )}
+    </div>
+  )
+}
+
+/** „Du bist in Team …“ mit Tier in Teamfarbe */
+export function TeamBadge({ team }: { team: TeamRow }) {
+  return (
+    <div
+      className={styles.teamBadge}
+      style={{ ['--team' as string]: `var(--${team.color ?? 'sand'})` }}
+      aria-live="polite"
+    >
+      <Animal kind={team.icon} color="var(--paper)" size={48} />
+      <span>
+        Du bist in Team <strong>{team.name}</strong>
+      </span>
     </div>
   )
 }

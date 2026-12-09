@@ -76,7 +76,16 @@ export function PlayGame({
       )}
       <div className={styles.top}>
         <span className={styles.me}>
-          <Animal kind={me.avatar} size={24} />
+          {state.team ? (
+            <Animal
+              kind={state.team.icon}
+              color={`var(--${state.team.color ?? 'sand'})`}
+              size={24}
+              title={`Team ${state.team.name}`}
+            />
+          ) : (
+            <Animal kind={me.avatar} size={24} />
+          )}
           {me.nickname}
         </span>
         {inQuestion && (
@@ -89,7 +98,9 @@ export function PlayGame({
         )}
       </div>
 
-      {game.status === 'lobby' && <LobbyWait me={me} settings={settings} />}
+      {game.status === 'lobby' && (
+        <LobbyWait me={me} settings={settings} teamMode={game.mode === 'team'} team={state.team} />
+      )}
       {game.status === 'question' &&
         question &&
         (state.current ? (

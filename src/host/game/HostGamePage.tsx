@@ -82,9 +82,24 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
     }
   }, [game, questions, settings, activePlayers])
 
+  // Teamspiel: Spieler ohne Team vor dem Start nachfragen
+  const unassigned =
+    game?.mode === 'team'
+      ? players.filter((p) => !p.kicked && !host.teams.some((t) => t.id === p.teamId)).length
+      : 0
+
   const onPrimary = useCallback(() => {
-    if (primary && !primary.disabled && !host.busy) host.advance()
-  }, [primary, host])
+    if (!primary || primary.disabled || host.busy) return
+    if (game?.status === 'lobby' && unassigned > 0) {
+      const ok = window.confirm(
+        unassigned === 1
+          ? '1 Person hat noch kein Team und bekommt keine Teampunkte. Trotzdem starten?'
+          : `${unassigned} Personen haben noch kein Team und bekommen keine Teampunkte. Trotzdem starten?`,
+      )
+      if (!ok) return
+    }
+    host.advance()
+  }, [primary, host, game?.status, unassigned])
 
   // Tastatur: Leertaste = weiter, F = Vollbild
   useEffect(() => {
@@ -159,6 +174,10 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
           <LobbyView
             game={game}
             players={players}
+            teams={host.teams}
+            onMove={(playerId, teamId) =>
+              void host.setPlayerTeam(playerId, teamId).catch(() => undefined)
+            }
             settings={settings}
             choice={{ ...DEFAULT_SETTINGS, ...rawSettings }}
             onSettings={(s) => void host.updateSettings(s)}
@@ -222,6 +241,8 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
           anonymous={settings.anonymity !== 'off'}
           onKick={host.kickPlayer}
           onRename={host.renamePlayer}
+          teams={game.mode === 'team' ? host.teams : []}
+          onTeam={host.setPlayerTeam}
           onClose={() => setManaging(false)}
         />
       )}
