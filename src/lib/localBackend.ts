@@ -170,6 +170,7 @@ export class LocalGameServer {
         throw new BackendError('game_finished')
       if (change.index < -1 || change.index >= g.questionCount)
         throw new BackendError('index_invalid')
+      this.paused.delete(gameId)
       const now = this.now()
       g.status = change.status
       g.currentIndex = change.index
@@ -226,6 +227,52 @@ export class LocalGameServer {
     if (!p) return
     p.kicked = true
     this.emit(this.playerListeners, p.gameId)
+  }
+
+  // ---------------------------------------------------------------------------
+  // Nur für den Testmodus im Editor (CLAUDE.md 7.5)
+  // ---------------------------------------------------------------------------
+
+  /** Restzeit angehaltener Fragen je Spiel (ms) */
+  private paused = new Map<string, { remainingMs: number; at: number }>()
+
+  isPaused(gameId: string): boolean {
+    return this.paused.has(gameId)
+  }
+
+  /** Zeit der laufenden Frage anhalten: kein Ende mehr, bis `resumeTimer` */
+  pauseTimer(gameId: string): boolean {
+    const g = this.requireGame(gameId)
+    if (g.status !== 'question' || !g.phaseEndsAt || this.paused.has(gameId)) return false
+    const now = this.now()
+    this.paused.set(gameId, { remainingMs: Math.max(0, Date.parse(g.phaseEndsAt) - now), at: now })
+    g.phaseEndsAt = null
+    this.emitGame(g)
+    return true
+  }
+
+  /** Zeit fortsetzen; der Phasenbeginn rückt um die Pause nach (Antwortzeiten ohne Pause) */
+  resumeTimer(gameId: string): boolean {
+    const pause = this.paused.get(gameId)
+    if (!pause) return false
+    this.paused.delete(gameId)
+    const g = this.requireGame(gameId)
+    if (g.status !== 'question') return false
+    const now = this.now()
+    if (g.phaseStartedAt) {
+      g.phaseStartedAt = new Date(Date.parse(g.phaseStartedAt) + (now - pause.at)).toISOString()
+    }
+    g.phaseEndsAt = new Date(now + pause.remainingMs).toISOString()
+    this.emitGame(g)
+    return true
+  }
+
+  /** Antworten zu einer Frage löschen (Springen zu einer schon gespielten Frage) */
+  clearAnswers(gameId: string, index: number) {
+    for (const [id, a] of this.answers) {
+      if (a.gameId === gameId && a.questionIndex === index) this.answers.delete(id)
+    }
+    this.emit(this.answerListeners, gameId)
   }
 
   // ---------------------------------------------------------------------------

@@ -26,6 +26,16 @@ export type SimulationOptions = {
   maxAnswerDelayMs?: number
   /** Wahrscheinlichkeit, überhaupt zu antworten (Standard 1) */
   answerRate?: number
+  /**
+   * Eigene Antwort je Frage (z. B. Testmodus mit Trefferquote); ohne Angabe eine
+   * Zufallsantwort aus dem öffentlichen Teil
+   */
+  payloadFor?: (game: GameRow, random: () => number) => unknown
+  /**
+   * Schlüssel einer Frage-Phase; je Schlüssel antwortet jeder Spieler einmal.
+   * Standard „Index:Runde“; der Testmodus nimmt den Phasenbeginn dazu (Springen, Pause).
+   */
+  phaseKey?: (game: GameRow) => string
   /** Abbruch (z. B. Strg+C); danach wird trotzdem ausgewertet */
   signal?: AbortSignal
   log?: (line: string) => void
@@ -185,6 +195,7 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
     if (players.every((p) => p.finished || p.stopped)) resolveDone()
   }
   options.signal?.addEventListener('abort', () => resolveDone(), { once: true })
+  if (options.signal?.aborted) resolveDone()
 
   const statsFor = (g: GameRow, type: QuestionType) => {
     const key = `${g.currentIndex}:${g.round}`
@@ -224,7 +235,7 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
     p.last = g
     const q = g.publicQuestion
     if (g.status === 'question' && q && q.index === g.currentIndex) {
-      const key = `${g.currentIndex}:${g.round}`
+      const key = options.phaseKey?.(g) ?? `${g.currentIndex}:${g.round}`
       if (!p.seen.has(key)) {
         p.seen.add(key)
         const stats = statsFor(g, q.type)
@@ -233,7 +244,9 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
           const endsAt = g.phaseEndsAt ? parseServerTimestamp(g.phaseEndsAt) : null
           const windowMs = endsAt === null ? 5000 : Math.max(0, endsAt - now()) * answerWindow
           const delay = random() * Math.min(windowMs, maxDelay)
-          const payload = logic.randomAnswer(q.data, random)
+          const payload = options.payloadFor
+            ? options.payloadFor(g, random)
+            : logic.randomAnswer(q.data, random)
           const t = setTimeout(() => {
             timers.delete(t)
             void answer(p, g, stats, payload)
