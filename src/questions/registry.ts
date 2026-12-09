@@ -1,6 +1,7 @@
 import type { QuestionType } from '../core/types'
 import { mcModule } from './mc'
 import { numberModule } from './number'
+import { pinModule } from './pin'
 import { truefalseModule } from './truefalse'
 import type { QuestionModule } from './types'
 
@@ -12,6 +13,7 @@ export const QUESTION_MODULES: Partial<Record<QuestionType, QuestionModule>> = {
   mc: mcModule as unknown as QuestionModule,
   truefalse: truefalseModule as unknown as QuestionModule,
   number: numberModule as unknown as QuestionModule,
+  pin: pinModule as unknown as QuestionModule,
 }
 
 export function getModule(type: QuestionType): QuestionModule | null {

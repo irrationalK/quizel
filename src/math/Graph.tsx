@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { GraphSpec } from '../core/types'
 import styles from './Graph.module.css'
 import {
@@ -21,6 +21,7 @@ export function Graph({
   className,
   label,
   onBoard,
+  children,
 }: {
   spec: GraphSpec
   variant?: GraphVariant
@@ -29,6 +30,8 @@ export function Graph({
   label?: string
   /** Wird nach dem Zeichnen aufgerufen, z. B. um Pins zu setzen. Rückgabe: Aufräumfunktion. */
   onBoard?: (board: JxgBoard) => void | (() => void)
+  /** Ebene über dem Graphen (z. B. Pins); deckt genau den Koordinatenbereich ab */
+  children?: ReactNode
 }) {
   const id = `graph-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const frame = useRef<HTMLDivElement>(null)
@@ -103,6 +106,7 @@ export function Graph({
       aria-label={label ?? describeGraph(spec)}
     >
       <div id={id} className={styles.board} />
+      {children}
       {failed && <p className={styles.fallback}>Der Graph konnte nicht gezeichnet werden.</p>}
     </div>
   )
