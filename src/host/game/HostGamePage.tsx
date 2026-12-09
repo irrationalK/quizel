@@ -184,17 +184,19 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
             onSettings={(s) => void host.updateSettings(s)}
           />
         )}
-        {game.status !== 'lobby' && (
+        {(game.status === 'question' || game.status === 'closed') && question && (
+          <QuestionView
+            game={game}
+            question={question}
+            answerCount={answerCount}
+            playerCount={activePlayers}
+            offsetMs={offsetMs}
+          />
+        )}
+        {(game.status === 'reveal' ||
+          game.status === 'leaderboard' ||
+          game.status === 'finished') && (
           <FitStage>
-            {(game.status === 'question' || game.status === 'closed') && question && (
-              <QuestionView
-                game={game}
-                question={question}
-                answerCount={answerCount}
-                playerCount={activePlayers}
-                offsetMs={offsetMs}
-              />
-            )}
             {game.status === 'reveal' && question && (
               <RevealStage game={game} question={question} />
             )}
