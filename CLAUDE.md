@@ -254,10 +254,6 @@ answers (
   --blue:   #93C3E6;  --blue-soft:   #D3E7F5;
   --green:  #A3D69C;  --green-soft:  #D6EFD2;
 
-  /* Antwortoptionen – eigene Palette (nie für Rückmeldung/Buttons) */
-  --answer-a: #96A7CE; --answer-b: #CA9FAD; --answer-c: #F3B087;
-  --answer-d: #F3E3B8; --answer-e: #94DCDB; --answer-f: #AF8EDC;
-
   /* Neutrale */
   --ink:   #1F1F1F;   /* Linien und Text – weiches Schwarz */
   --paper: #FFFBF3;   /* Seitenhintergrund – warmes Off-White */
@@ -301,7 +297,7 @@ answers (
 | Hintergrund | `--paper` mit Punkteraster (`radial-gradient`, 1 px Punkte in `--ink` mit ca. 12 % Deckkraft, Abstand 20 px) |
 | Richtig/Falsch | Farbe **plus** Symbol ✓ / ✗ und Text, nie nur Farbe |
 
-**Antwortoptionen:** immer **Farbe + Buchstabe** (Buchstabe in einem kleinen Kästchen, damit die Optionen auch ohne Farbsehen unterscheidbar sind; keine Formen). Die Antwortfarben haben eine **eigene Palette** (Tokens `--answer-a` … `--answer-f`), die nie für Rückmeldung (richtig/falsch) oder Buttons verwendet wird: A Taubenblau `#96A7CE`, B Altrosa `#CA9FAD`, C Apricot `#F3B087`, D Creme `#F3E3B8`; bei 5–6 Optionen E Lagune `#94DCDB`, F Lavendel `#AF8EDC`. Der Weiter-Button am Beamer (Start, Auflösen, Nächste Frage, Zum Podium …) ist gelb.
+**Antwortoptionen:** alle im selben Blau (`--blue`), unterschieden durch den **Buchstaben** A–F in einem kleinen Kästchen; keine Formen, keine weiteren Farben. **Buttons** für Aktionen (Weiter, Beitreten, Abgeben, Spiel erstellen …) sind gelb (`--yellow`); Grün und Rot bleiben der Rückmeldung richtig/falsch vorbehalten.
 
 **Beamer:** gleiche Tokens, aber `--line-strong`, Schriftgrößen per `clamp()` an die Bildschirmbreite gekoppelt, aus 8 m lesbar.
 

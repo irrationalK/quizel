@@ -12,12 +12,6 @@ export type Tone =
   | 'green-soft'
   | 'paper'
   | 'sand'
-  | 'answer-a'
-  | 'answer-b'
-  | 'answer-c'
-  | 'answer-d'
-  | 'answer-e'
-  | 'answer-f'
 
 export const TONES: readonly Tone[] = [
   'yellow',
@@ -30,12 +24,6 @@ export const TONES: readonly Tone[] = [
   'green-soft',
   'paper',
   'sand',
-  'answer-a',
-  'answer-b',
-  'answer-c',
-  'answer-d',
-  'answer-e',
-  'answer-f',
 ]
 
 /** Setzt die CSS-Variable `--tone`, die die Komponenten als Füllung nutzen. */

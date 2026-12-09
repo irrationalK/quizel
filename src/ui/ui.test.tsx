@@ -51,11 +51,10 @@ describe('AnswerTile', () => {
     expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('hat für alle sechs Optionen verschiedene Farben und Buchstaben', () => {
-    expect(new Set(ANSWER_STYLES.map((a) => a.tone)).size).toBe(6)
+  it('unterscheidet die Optionen per Buchstabe, alle im selben Blau', () => {
     expect(ANSWER_STYLES.map((a) => a.letter).join('')).toBe('ABCDEF')
-    // eigene Palette: nie dieselben Farben wie Rückmeldung oder Buttons
-    for (const a of ANSWER_STYLES) expect(a.tone).toMatch(/^answer-[a-f]$/)
+    // einheitlich blau – nie Grün/Rot der Rückmeldung
+    for (const a of ANSWER_STYLES) expect(a.tone).toBe('blue')
   })
 })
 

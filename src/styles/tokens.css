@@ -11,14 +11,6 @@
   --green: #a3d69c;
   --green-soft: #d6efd2;
 
-  /* Antwortoptionen – eigene Palette, nie für Rückmeldung oder Buttons */
-  --answer-a: #96a7ce; /* Taubenblau */
-  --answer-b: #ca9fad; /* Altrosa */
-  --answer-c: #f3b087; /* Apricot */
-  --answer-d: #f3e3b8; /* Creme */
-  --answer-e: #94dcdb; /* Lagune (5–6 Optionen) */
-  --answer-f: #af8edc; /* Lavendel (5–6 Optionen) */
-
   /* Neutrale */
   --ink: #1f1f1f; /* Linien und Text – weiches Schwarz */
   --paper: #fffbf3; /* Seitenhintergrund – warmes Off-White */
