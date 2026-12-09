@@ -145,6 +145,16 @@ export class LocalGameServer {
       this.emit(this.playerListeners, gameId)
     },
 
+    setPlayerTeam: async (gameId, playerId, teamId) => {
+      const p = this.players.get(playerId)
+      if (!p || p.gameId !== gameId) throw new BackendError('forbidden')
+      if (teamId !== null && this.teams.get(teamId)?.gameId !== gameId) {
+        throw new BackendError('team_invalid')
+      }
+      p.teamId = teamId
+      this.emit(this.playerListeners, gameId)
+    },
+
     listPlayers: async (gameId) =>
       [...this.players.values()].filter((p) => p.gameId === gameId).map((p) => this.playerOut(p)),
 
@@ -226,15 +236,21 @@ export class LocalGameServer {
           title: g.quizTitle,
           mode: g.mode,
           status: g.status,
-          nicknameMode: s.nicknameMode,
+          nicknameMode: this.nicknameMode(g),
           anonymity: s.anonymity,
           joinable: g.status === 'lobby' || s.allowLateJoin,
           alreadyJoined: Boolean(myPlayer(g.id) && !myPlayer(g.id)!.kicked),
           kicked: Boolean(myPlayer(g.id)?.kicked),
+          teamAssignment: g.mode === 'team' ? s.teamAssignment : null,
+          teams:
+            g.mode === 'team'
+              ? this.teamsOf(g.id).map(({ id, name, color, icon }) => ({ id, name, color, icon }))
+              : [],
+          codes: this.nicknameMode(g) === 'roster' ? this.codesOf(g.id) : [],
         }
       },
 
-      joinGame: async (pin, nickname): Promise<JoinResult> => {
+      joinGame: async (pin, nickname, options = {}): Promise<JoinResult> => {
         const g = this.findByPin(pin)
         if (!g) throw new BackendError('game_not_found')
         const existing = myPlayer(g.id)
@@ -253,7 +269,17 @@ export class LocalGameServer {
           )
         let name: string
         let avatar: string | null = null
-        if (s.nicknameMode === 'generated') {
+        let teamId: string | null = null
+        const mode = this.nicknameMode(g)
+        if (mode === 'roster') {
+          name = cleanText(options.code ?? '')
+          const roster = this.rosters.get(g.id)
+          if (!roster?.has(name)) throw new BackendError('code_invalid')
+          if ([...this.players.values()].some((p) => p.gameId === g.id && p.nickname === name)) {
+            throw new BackendError('code_taken')
+          }
+          teamId = roster.get(name) ?? null
+        } else if (mode === 'generated') {
           const gen = generateNickname(taken, this.random)
           name = gen.nickname
           avatar = gen.avatar
@@ -262,13 +288,25 @@ export class LocalGameServer {
           if (name.length < 2 || name.length > 20) throw new BackendError('nickname_invalid')
           if (taken(name)) throw new BackendError('nickname_taken')
         }
+        if (g.mode === 'team') {
+          if (s.teamAssignment === 'choose') {
+            if (!options.teamId || this.teams.get(options.teamId)?.gameId !== g.id) {
+              throw new BackendError('team_invalid')
+            }
+            teamId = options.teamId
+          } else if (s.teamAssignment === 'random') {
+            teamId = this.smallestTeam(g.id)
+          } else if (s.teamAssignment === 'manual') {
+            teamId = null
+          }
+        }
         const p = {
           id: newId('player'),
           gameId: g.id,
           userId,
           nickname: name,
           avatar,
-          teamId: null,
+          teamId,
           score: 0,
           kicked: false,
           joinedAt: this.iso(),
@@ -283,6 +321,12 @@ export class LocalGameServer {
         if (!p) throw new BackendError('not_in_game')
         if (p.kicked) throw new BackendError('kicked')
         return this.copy(this.requireGame(gameId))
+      },
+
+      listTeams: async (gameId) => {
+        const p = myPlayer(gameId)
+        if (!p || p.kicked) throw new BackendError('not_in_game')
+        return this.teamsOf(gameId).map((t) => ({ ...t }))
       },
 
       getMyPlayer: async (gameId) => {
@@ -382,6 +426,31 @@ export class LocalGameServer {
     }
     if (usesRoster && roster.length === 0) throw new BackendError('roster_empty')
     return { teams, roster: usesRoster ? roster : null }
+  }
+
+  /** wie private.nickname_mode in der Datenbank */
+  private nicknameMode(g: GameRow) {
+    const s = resolveSettings(g.settings)
+    return g.mode === 'team' && s.teamAssignment === 'roster' ? 'roster' : s.nicknameMode
+  }
+
+  private codesOf(gameId: string) {
+    const taken = new Set(
+      [...this.players.values()].filter((p) => p.gameId === gameId).map((p) => p.nickname),
+    )
+    return [...(this.rosters.get(gameId)?.keys() ?? [])]
+      .sort()
+      .map((code) => ({ code, taken: taken.has(code) }))
+  }
+
+  /** Team mit den wenigsten aktiven Spielern (bei Gleichstand das erste) */
+  private smallestTeam(gameId: string): string | null {
+    const counts = this.teamsOf(gameId).map((t) => ({
+      id: t.id,
+      n: [...this.players.values()].filter((p) => p.teamId === t.id && !p.kicked).length,
+    }))
+    counts.sort((a, b) => a.n - b.n)
+    return counts[0]?.id ?? null
   }
 
   private teamsOf(gameId: string): TeamRow[] {

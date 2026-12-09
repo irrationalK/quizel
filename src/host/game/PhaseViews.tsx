@@ -1,4 +1,4 @@
-import type { GameRow, PlayerRow } from '../../core/backend'
+import type { GameRow, PlayerRow, TeamRow } from '../../core/backend'
 import type { GameSettings } from '../../core/settings'
 import { resolveSettings, showNamesOnBeamer } from '../../core/settings'
 import type { BaseQuestion, Leaderboard, PublicQuestion } from '../../core/types'
@@ -10,6 +10,7 @@ import { SettingsForm } from '../setup/SettingsForm'
 import { Countdown } from './Countdown'
 import styles from './HostGame.module.css'
 import { JoinQr } from './JoinQr'
+import { TeamLobby } from './TeamLobby'
 import { displayUrl, formatPin, joinUrl } from './joinUrl'
 
 /** Spiel mit Kürzel-Liste (fest beim Erstellen) */
@@ -26,9 +27,13 @@ export function LobbyView({
   settings,
   choice,
   onSettings,
+  teams = [],
+  onMove,
 }: {
   game: GameRow
   players: PlayerRow[]
+  teams?: TeamRow[]
+  onMove?(playerId: string, teamId: string | null): void
   settings: GameSettings
   /** unaufgelöste Wahl der Lehrkraft (für das Formular) */
   choice: GameSettings
@@ -56,7 +61,15 @@ export function LobbyView({
               ? `${active.length} ${active.length === 1 ? 'ist' : 'sind'} dabei`
               : 'Mitspielende'}
         </h2>
-        {names ? (
+        {game.mode === 'team' ? (
+          <TeamLobby
+            teams={teams}
+            players={active}
+            showNames={names}
+            showUnassigned={settings.teamAssignment === 'manual'}
+            onMove={(playerId, teamId) => onMove?.(playerId, teamId)}
+          />
+        ) : names ? (
           <ul className={styles.nameList}>
             {active.map((p, i) => (
               <li key={p.id} className="pop-in">

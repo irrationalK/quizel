@@ -91,3 +91,19 @@
   color: var(--muted);
   margin: 0;
 }
+
+.teamSelect {
+  min-height: 40px;
+  padding: var(--s1) var(--s2);
+  font: inherit;
+  font-size: max(16px, var(--fs-sm));
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.teamSelect:focus {
+  outline: none;
+  box-shadow: var(--shadow-field);
+}

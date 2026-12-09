@@ -101,6 +101,22 @@ export type LobbyInfo = {
   alreadyJoined: boolean
   /** eigene Sitzung wurde aus dem Spiel entfernt */
   kicked: boolean
+  /** nur Teammodus */
+  teamAssignment: 'choose' | 'random' | 'roster' | 'manual' | null
+  /** Teams zur Auswahl (Teammodus) */
+  teams: LobbyTeam[]
+  /** Kürzel-Liste (Spitznamen-Modus 'roster') */
+  codes: { code: string; taken: boolean }[]
+}
+
+export type LobbyTeam = Pick<TeamRow, 'id' | 'name' | 'color' | 'icon'>
+
+/** Angaben beim Beitreten je nach Modus */
+export type JoinOptions = {
+  /** Kürzel aus der Liste (Spitzname = Kürzel) */
+  code?: string | null
+  /** gewähltes Team (Zuteilung 'choose') */
+  teamId?: string | null
 }
 
 export type JoinResult = {
@@ -130,6 +146,8 @@ export interface HostBackend {
   kickPlayer(gameId: string, playerId: string): Promise<void>
   /** Spieler umbenennen (2–20 Zeichen, eindeutig im Spiel) */
   renamePlayer(gameId: string, playerId: string, nickname: string): Promise<void>
+  /** Spieler einem Team zuordnen (null = ohne Team) */
+  setPlayerTeam(gameId: string, playerId: string, teamId: string | null): Promise<void>
   listPlayers(gameId: string): Promise<PlayerRow[]>
   listAnswers(gameId: string, index: number, round: number): Promise<AnswerRow[]>
   startPhase(gameId: string, change: PhaseChange): Promise<GameRow>
@@ -143,7 +161,9 @@ export interface HostBackend {
 /** Was ein SuS-Gerät braucht */
 export interface PlayerBackend {
   lookupGame(pin: string): Promise<LobbyInfo | null>
-  joinGame(pin: string, nickname: string | null): Promise<JoinResult>
+  joinGame(pin: string, nickname: string | null, options?: JoinOptions): Promise<JoinResult>
+  /** Teams des eigenen Spiels (nur als aktive Spielerin/aktiver Spieler) */
+  listTeams(gameId: string): Promise<TeamRow[]>
   getGame(gameId: string): Promise<GameRow>
   getMyPlayer(gameId: string): Promise<PlayerRow | null>
   getMyAnswers(gameId: string): Promise<AnswerRow[]>

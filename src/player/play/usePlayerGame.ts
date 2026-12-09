@@ -6,6 +6,7 @@ import {
   type GameRow,
   type PlayerBackend,
   type PlayerRow,
+  type TeamRow,
 } from '../../core/backend'
 import { isOlderGame } from '../../core/gameOrder'
 
@@ -15,6 +16,8 @@ export const PLAYER_POLL_MS = 2500
 export type PlayerGameState = {
   game: GameRow | null
   me: PlayerRow | null
+  /** eigenes Team (Teammodus), null ohne Team */
+  team: TeamRow | null
   answers: AnswerRow[]
   /** Fehler, bei dem das Spiel nicht weitergeht (z. B. nicht im Spiel) */
   fatal: string | null
@@ -160,6 +163,23 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
     return () => clearInterval(t)
   }, [running, backend, gameId, acceptGame, fail])
 
+  // Teams einmal laden; neu, falls das eigene Team (noch) unbekannt ist
+  const [teams, setTeams] = useState<TeamRow[]>([])
+  const teamId = me?.teamId ?? null
+  const teamKnown = teamId === null || teams.some((t) => t.id === teamId)
+  useEffect(() => {
+    if (teamKnown || game?.mode !== 'team') return
+    let active = true
+    backend.listTeams(gameId).then(
+      (list) => active && setTeams(list),
+      () => undefined,
+    )
+    return () => {
+      active = false
+    }
+  }, [teamKnown, game?.mode, backend, gameId])
+  const team = teams.find((t) => t.id === teamId) ?? null
+
   const current =
     game && me
       ? (answers.find((a) => a.questionIndex === game.currentIndex && a.round === game.round) ??
@@ -209,6 +229,7 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
   return {
     game,
     me,
+    team,
     answers,
     fatal,
     kicked,

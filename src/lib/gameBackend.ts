@@ -185,6 +185,16 @@ export function createHostBackend(): HostBackend {
       )
     },
 
+    async setPlayerTeam(gameId, playerId, teamId) {
+      check(
+        await client
+          .from('players')
+          .update({ team_id: teamId })
+          .eq('id', playerId)
+          .eq('game_id', gameId),
+      )
+    },
+
     async listPlayers(gameId) {
       const rows = check(
         await client.from('players').select('*').eq('game_id', gameId).order('joined_at'),
@@ -318,12 +328,30 @@ export function createPlayerBackend(client: SupabaseClient = requireSupabase()):
         joinable: data.joinable,
         alreadyJoined: data.already_joined,
         kicked: Boolean(data.kicked),
+        teamAssignment: data.team_assignment ?? null,
+        teams: ((data.teams ?? []) as Row[]).map((t) => ({
+          id: t.id,
+          name: t.name ?? '',
+          color: t.color ?? null,
+          icon: t.icon ?? null,
+        })),
+        codes: ((data.codes ?? []) as Row[]).map((c) => ({
+          code: String(c.code),
+          taken: Boolean(c.taken),
+        })),
       }
     },
 
-    async joinGame(pin, nickname): Promise<JoinResult> {
+    async joinGame(pin, nickname, options = {}): Promise<JoinResult> {
       await ensureAnonymousSession(client)
-      const data = check(await client.rpc('join_game', { p_pin: pin, p_nickname: nickname })) as Row
+      const data = check(
+        await client.rpc('join_game', {
+          p_pin: pin,
+          p_nickname: nickname,
+          p_code: options.code ?? null,
+          p_team_id: options.teamId ?? null,
+        }),
+      ) as Row
       return {
         playerId: data.player_id,
         gameId: data.game_id,
@@ -335,6 +363,13 @@ export function createPlayerBackend(client: SupabaseClient = requireSupabase()):
     },
 
     getGame,
+
+    async listTeams(gameId) {
+      const rows = check(
+        await client.from('teams').select('*').eq('game_id', gameId).order('sort'),
+      ) as Row[]
+      return rows.map(mapTeam)
+    },
 
     getMyPlayer,
 
