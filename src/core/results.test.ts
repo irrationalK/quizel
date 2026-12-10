@@ -69,6 +69,7 @@ function answer(
     correctness,
     points: correctness == null ? null : Math.round(1000 * correctness),
     feedback: null,
+    autoSubmitted: false,
     ...extra,
   }
 }
@@ -148,6 +149,7 @@ describe('buildResults', () => {
       points: null,
       responseMs: 4000,
       confidence: null,
+      autoSubmitted: false,
     })
     expect(results.players[2].cells[2]).toBeNull()
   })
@@ -236,6 +238,31 @@ describe('buildResults', () => {
     ])
     expect(summaryRows(r)[0]).toContain('Falsch, aber sicher')
     expect(personRows(r)[0]).toContain('F1 Sicherheit')
+  })
+
+  it('nicht abgeschickt: letzter Stand gekennzeichnet, auch im CSV', () => {
+    const r = buildResults({
+      questions,
+      players,
+      teams,
+      answers: [
+        answer('p1', 0, { selected: ['b'] }, 1, { autoSubmitted: true }),
+        answer('p2', 0, { selected: ['a'] }, 0),
+      ],
+      settings: {},
+      logicFor: getLogicFor,
+    })
+    expect(r.autoSubmitted).toBe(true)
+    const anna = r.players.find((p) => p.player.id === 'p1')!
+    expect(anna.cells[0]?.autoSubmitted).toBe(true)
+    const rows = personRows(r)
+    const col = rows[0].indexOf('F1 automatisch übernommen')
+    expect(col).toBeGreaterThan(0)
+    expect(rows.find((row) => row[0] === 'Anna')?.[col]).toBe('ja')
+    expect(rows.find((row) => row[0] === 'Ben')?.[col]).toBeNull()
+    // ohne übernommene Antworten keine Spalte
+    expect(results.autoSubmitted).toBe(false)
+    expect(personRows(results)[0].some((h) => String(h).includes('automatisch'))).toBe(false)
   })
 })
 

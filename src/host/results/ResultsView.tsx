@@ -334,6 +334,7 @@ function PersonTable({ results }: { results: GameResults }) {
                       : null,
                     withPoints && cell.points !== null ? `${Math.round(cell.points)} Punkte` : null,
                     cell.responseMs !== null ? `${seconds.format(cell.responseMs / 1000)} s` : null,
+                    cell.autoSubmitted ? 'nicht abgeschickt, letzter Stand gewertet' : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')
@@ -348,6 +349,7 @@ function PersonTable({ results }: { results: GameResults }) {
                     >
                       {c.symbol}
                       {sure && <span className={styles.sureMark}>!</span>}
+                      {cell.autoSubmitted && <span className={styles.autoMark}>*</span>}
                       {kind2 && (
                         <span className={styles.round2}>
                           →{kind2 === 'none' ? '–' : CELL[kind2].symbol}
@@ -365,6 +367,7 @@ function PersonTable({ results }: { results: GameResults }) {
         ✓ richtig · ½ teilweise richtig · ✗ falsch · – keine Antwort
         {results.teamRound && ' · →✓ Ergebnis in Runde 2 (Team)'}
         {results.confidence && ' · ! falsch, aber sicher'}
+        {results.autoSubmitted && ' · * nicht abgeschickt, letzter Stand gewertet'}
       </p>
     </Card>
   )

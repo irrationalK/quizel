@@ -15,6 +15,7 @@ import { seededShuffle } from '../shared/shuffle'
 import type { PlayerViewProps } from '../types'
 import styles from './Categorize.module.css'
 import type { CategorizeAnswer, CategorizePublic } from './schema'
+import { useDraft } from '../shared/useDraft'
 
 const POOL = 'pool'
 const CAT = 'cat:'
@@ -27,6 +28,7 @@ export function CategorizePlayerView({
   onSubmit,
   initialAnswer,
   submitLabel,
+  onDraft,
 }: PlayerViewProps<CategorizePublic, CategorizeAnswer>) {
   // Teamrunde: eigene Zuordnung aus Runde 1 (nur bekannte Elemente/Kategorien)
   const [assignment, setAssignment] = useState<Record<string, string>>(() => {
@@ -83,6 +85,7 @@ export function CategorizePlayerView({
   // Beim Ziehen eines einsortierten Elements: Ablagefläche „zurücklegen“ anbieten
   const showPoolZone = pool.length > 0 || (dragging !== null && !!assignment[dragging])
 
+  useDraft<CategorizeAnswer>(Object.keys(assignment).length > 0 ? { assignment } : null, onDraft)
   return (
     <DndContext
       sensors={sensors}

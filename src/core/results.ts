@@ -81,6 +81,8 @@ export type PlayerCell = {
   confidence: number | null
   /** Teamrunde: correctness in Runde 2 (undefined = keine Teamrunde) */
   correctness2?: number | null
+  /** nicht abgeschickt: letzter Stand wurde gewertet (in einer der Runden) */
+  autoSubmitted: boolean
 } | null
 
 export type PlayerResult = {
@@ -109,6 +111,8 @@ export type GameResults = {
   teams: TeamChange[]
   /** nur mit Sicherheitsabfrage (mindestens eine Angabe) */
   confidence: ConfidenceMatrix | null
+  /** mindestens eine Antwort wurde nicht abgeschickt, sondern als letzter Stand übernommen */
+  autoSubmitted: boolean
 }
 
 const fully = (a: AnswerRow | undefined) => (a?.correctness ?? 0) >= 1
@@ -253,6 +257,7 @@ export function buildResults(input: {
           responseMs: a?.responseMs ?? null,
           confidence: a?.confidence ?? null,
           ...(s.round2 ? { correctness2: a2 ? (a2.correctness ?? 0) : null } : {}),
+          autoSubmitted: !!a?.autoSubmitted || !!a2?.autoSubmitted,
         }
       }
       if (s.scored && a) {
@@ -322,5 +327,6 @@ export function buildResults(input: {
     teamRound,
     teams,
     confidence,
+    autoSubmitted: mine.some((a) => a.autoSubmitted),
   }
 }

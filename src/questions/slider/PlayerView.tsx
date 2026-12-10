@@ -5,6 +5,7 @@ import type { PlayerViewProps } from '../types'
 import type { SliderAnswer, SliderPublic } from './schema'
 import styles from './Slider.module.css'
 import { formatValue, graphWithValue, snap, startValue } from './values'
+import { useDraft } from '../shared/useDraft'
 
 /** Handy: Regler mit −/+ für feine Schritte, optional Live-Graph zum eingestellten Wert. */
 export function SliderPlayerView({
@@ -13,6 +14,7 @@ export function SliderPlayerView({
   onSubmit,
   initialAnswer,
   submitLabel,
+  onDraft,
 }: PlayerViewProps<SliderPublic, SliderAnswer>) {
   const { min, max, step } = data
   const [value, setValue] = useState(() =>
@@ -23,6 +25,7 @@ export function SliderPlayerView({
   const set = (v: number) => setValue(snap(v, min, max, step))
   const name = data.liveGraph?.parameter ?? 'Wert'
 
+  useDraft<SliderAnswer>({ value }, onDraft)
   return (
     <div className={styles.player}>
       {data.liveGraph && (

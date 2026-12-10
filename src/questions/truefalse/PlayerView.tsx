@@ -4,6 +4,7 @@ import grid from '../shared/ChoiceGrid.module.css'
 import type { PlayerViewProps } from '../types'
 import { TRUEFALSE_OPTIONS } from './options'
 import type { TruefalseAnswer, TruefalsePublic } from './schema'
+import { useDraft } from '../shared/useDraft'
 
 export function TruefalsePlayerView({
   disabled,
@@ -11,10 +12,13 @@ export function TruefalsePlayerView({
   initialAnswer,
   team,
   submitLabel,
+  onDraft,
 }: PlayerViewProps<TruefalsePublic, TruefalseAnswer>) {
   // Teamrunde: eigene Wahl aus Runde 1 vorausgewählt, Abgabe mit „Bestätigen“
   const [chosen, setChosen] = useState<boolean | null>(initialAnswer?.value ?? null)
   const confirm = submitLabel !== undefined
+
+  useDraft<TruefalseAnswer>(chosen === null ? null : { value: chosen }, onDraft)
   return (
     <div>
       <div className={[grid.grid, grid.compact].join(' ')}>

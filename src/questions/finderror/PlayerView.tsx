@@ -4,6 +4,7 @@ import { Button } from '../../ui'
 import type { PlayerViewProps } from '../types'
 import styles from './Finderror.module.css'
 import type { FinderrorAnswer, FinderrorPublic } from './schema'
+import { useDraft } from '../shared/useDraft'
 
 /** Handy: fehlerhafte Zeile antippen, dann abgeben (verhindert Vertippen bei langen Zeilen). */
 export function FinderrorPlayerView({
@@ -12,10 +13,13 @@ export function FinderrorPlayerView({
   onSubmit,
   initialAnswer,
   submitLabel,
+  onDraft,
 }: PlayerViewProps<FinderrorPublic, FinderrorAnswer>) {
   const [line, setLine] = useState<number | null>(() =>
     initialAnswer && initialAnswer.line < data.lines.length ? initialAnswer.line : null,
   )
+
+  useDraft<FinderrorAnswer>(line === null ? null : { line }, onDraft)
   return (
     <div>
       <p className={styles.hint}>Tippe die erste Zeile an, in der ein Fehler steckt.</p>

@@ -102,12 +102,13 @@ test('Teamrunde: 2 Teams à 2 von der Lobby bis zum Podium', async ({ page }) =>
   await expect(counters).toContainText('1 / 2')
   await option(ben, '−∞')
   await confirm(ben)
-  // Wale einigen sich auf +∞ (falsch)
-  await confirm(cem)
+  // Wale einigen sich auf +∞ (falsch); Cem vergisst „Bestätigen“ – seine Vorauswahl zählt
   await option(dana, '+∞')
-  await dana.getByRole('button', { name: 'Bestätigen' }).click()
+  await confirm(dana)
+  await expect(counters).toContainText('1 / 2')
 
-  // alle Teams fertig: Frage schließt, Auflösung mit Runde 1 und Runde 2 nebeneinander
+  // Lehrkraft beendet Runde 2; Auflösung mit Runde 1 und Runde 2 nebeneinander
+  await hostClick('Zeit beenden')
   await hostClick('Auflösen')
   await expect(host.getByText(/Runde 1 · allein – 25\s*% richtig/)).toBeVisible()
   await expect(host.getByText(/Runde 2 · im Team – 50\s*% richtig/)).toBeVisible()
@@ -115,6 +116,11 @@ test('Teamrunde: 2 Teams à 2 von der Lobby bis zum Podium', async ({ page }) =>
   await expect(ben.getByText('Runde 2 (fürs Team)')).toBeVisible()
   // Rückmeldung zur falschen Wahl aus Runde 1
   await expect(ben.getByText('Achte auf das Vorzeichen des Leitkoeffizienten.')).toBeVisible()
+  // nicht abgeschickt: letzter Stand (Vorauswahl) wurde gewertet
+  await expect(
+    cem.getByText('Nicht abgeschickt – dein letzter Stand wurde gewertet.'),
+  ).toBeVisible()
+  await expect(ben.getByText(/dein letzter Stand/)).toHaveCount(0)
   await hostClick('Nächste Frage')
 
   // --- übrige Fragen: Lehrkraft beendet jeweils beide Runden ----------------------

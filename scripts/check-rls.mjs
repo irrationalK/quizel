@@ -52,6 +52,7 @@ async function expectRpcError(fn, args, pattern) {
     'roster',
     'game_questions',
     'team_round_hints',
+    'answer_drafts',
   ]) {
     await expectNoRows(t)
   }
@@ -79,6 +80,7 @@ if (signInError) {
     'answers',
     'game_questions',
     'team_round_hints',
+    'answer_drafts',
   ]) {
     await expectNoRows(t)
   }
@@ -93,6 +95,24 @@ if (signInError) {
     Boolean(hint.error),
     'team_round_hints nicht beschreibbar',
     hint.error?.message ?? 'Einfügen gelang!',
+  )
+
+  const draft = await client.from('answer_drafts').insert({
+    game_id: fakeId,
+    player_id: fakeId,
+    question_index: 0,
+    round: 1,
+    payload: {},
+  })
+  report(
+    Boolean(draft.error),
+    'answer_drafts nicht direkt beschreibbar',
+    draft.error?.message ?? 'Einfügen gelang!',
+  )
+  await expectRpcError(
+    'promote_drafts',
+    { p_game_id: fakeId, p_question_index: 0, p_round: 1 },
+    /forbidden/,
   )
 
   const teacher = await client.rpc('is_teacher')

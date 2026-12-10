@@ -18,6 +18,7 @@ const answer = (
   correctness,
   points: null,
   feedback: null,
+  autoSubmitted: false,
 })
 
 describe('resultKind', () => {

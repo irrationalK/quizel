@@ -284,3 +284,14 @@ div.media {
   justify-content: center;
   gap: var(--s2);
 }
+
+/* Letzter Stand wurde gewertet (nicht abgeschickt) */
+.autoNote {
+  margin: var(--s2) 0 0;
+  padding: var(--s1) var(--s3);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--blue-soft);
+  font-size: 0.9rem;
+  text-align: center;
+}

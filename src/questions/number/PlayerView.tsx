@@ -6,6 +6,7 @@ import type { PlayerViewProps } from '../types'
 import styles from './Number.module.css'
 import { NumberKeypad } from './NumberKeypad'
 import type { NumberAnswer, NumberField, NumberPublic } from './schema'
+import { useDraft } from '../shared/useDraft'
 
 const MAX_LENGTH = 30
 
@@ -42,6 +43,7 @@ export function NumberPlayerView({
   onSubmit,
   initialAnswer,
   submitLabel,
+  onDraft,
 }: PlayerViewProps<NumberPublic, NumberAnswer>) {
   // Teamrunde: eigene Eingaben aus Runde 1 vorausfüllen
   const [texts, setTexts] = useState<string[]>(() =>
@@ -93,6 +95,10 @@ export function NumberPlayerView({
     onSubmit({ values: parsed.map((p) => p.value) })
   }
 
+  useDraft<NumberAnswer>(
+    anyValue && !anyInvalid ? { values: parsed.map((p) => p.value) } : null,
+    onDraft,
+  )
   return (
     <div className={styles.wrap}>
       {(data.unordered || data.fields.length > 1) && (

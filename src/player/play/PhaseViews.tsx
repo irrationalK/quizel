@@ -195,6 +195,8 @@ export function QuestionPlay({
   initialAnswer = null,
   team = null,
   alone = false,
+  onDraft,
+  ready = true,
 }: {
   game: GameRow
   question: PublicQuestion
@@ -210,6 +212,10 @@ export function QuestionPlay({
   team?: TeamHint | null
   /** Teamrunde, Runde 2: ohne Team bzw. einziges anwesendes Mitglied */
   alone?: boolean
+  /** angefangener, nicht abgeschickter Stand (wird beim Schließen gewertet) */
+  onDraft?(payload: unknown): void
+  /** false, solange ein gespeicherter Stand (Neuladen) noch geladen wird */
+  ready?: boolean
 }) {
   const teamRound = !!question.teamRound
   const round2 = teamRound && game.round === 2
@@ -228,7 +234,9 @@ export function QuestionPlay({
       {showPrompt && (
         <QuestionMedia media={question.media} variant="device" className={styles.media} />
       )}
-      {mod ? (
+      {!ready ? (
+        <p className={styles.muted}>Lade …</p>
+      ) : mod ? (
         <mod.PlayerView
           key={`${question.index}:${game.round}`}
           question={question}
@@ -237,9 +245,9 @@ export function QuestionPlay({
           shuffleSeed={settings.shuffleOptions ? `${me.id}:${question.id}` : null}
           disabled={submitting}
           onSubmit={onSubmit}
-          {...(round2
-            ? { initialAnswer: initialAnswer ?? null, team, submitLabel: 'Bestätigen' }
-            : {})}
+          onDraft={onDraft}
+          initialAnswer={initialAnswer ?? null}
+          {...(round2 ? { team, submitLabel: 'Bestätigen' } : {})}
         />
       ) : (
         <p>Dieser Aufgabentyp wird auf deinem Gerät noch nicht unterstützt.</p>
@@ -253,15 +261,36 @@ export function QuestionPlay({
   )
 }
 
-export function ClosedWait({ answered }: { answered: boolean }) {
+export function ClosedWait({
+  answered,
+  autoSubmitted = false,
+}: {
+  answered: boolean
+  /** nicht abgeschickt, letzter Stand übernommen */
+  autoSubmitted?: boolean
+}) {
   return (
     <div className={styles.center}>
       <h2>Zeit ist um</h2>
       <p className={styles.muted}>
-        {answered ? 'Deine Antwort ist gespeichert.' : 'Du hast keine Antwort abgegeben.'} Gleich
-        kommt die Auflösung.
+        {autoSubmitted
+          ? 'Nicht abgeschickt – dein letzter Stand wird gewertet.'
+          : answered
+            ? 'Deine Antwort ist gespeichert.'
+            : 'Du hast keine Antwort abgegeben.'}{' '}
+        Gleich kommt die Auflösung.
       </p>
     </div>
+  )
+}
+
+/** Hinweis bei der Auflösung: nicht abgeschickt, letzter Stand wurde gewertet */
+function AutoSubmittedNote({ rounds }: { rounds: (AnswerRow | null)[] }) {
+  if (!rounds.some((a) => a?.autoSubmitted)) return null
+  return (
+    <p className={styles.autoNote} role="note">
+      Nicht abgeschickt – dein letzter Stand wurde gewertet.
+    </p>
   )
 }
 
@@ -308,6 +337,7 @@ export function RevealPlay({
             )}
           </li>
         </ul>
+        <AutoSubmittedNote rounds={[round1, answer]} />
         {feedback && (
           <Card tone="red-soft" padding="sm">
             <MathText block text={feedback} />
@@ -350,6 +380,7 @@ export function RevealPlay({
             {points(answer.points ?? 0)}
           </p>
         )}
+        <AutoSubmittedNote rounds={[answer]} />
       </div>
       {answer?.feedback && (
         <Card tone="red-soft" padding="sm">
