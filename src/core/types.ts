@@ -23,7 +23,23 @@ export type GraphSpec = {
   grid?: boolean
   functions: { term: string; color?: string; label?: string; domain?: [number, number] }[]
   points?: { x: number; y: number; label?: string }[]
+  /** Strecken (auch senkrecht), z. B. Seiten einer Figur */
+  segments?: GraphSegment[]
+  /** Vielecke (Rechteck, Dreieck …), wahlweise pastell gefüllt */
+  polygons?: GraphPolygon[]
+  /** Achsen zeigen (Standard true); ohne Achsen bleibt nur das Kästchengitter */
+  axes?: boolean
 }
+
+export type GraphCoord = [number, number]
+export type GraphSegment = {
+  from: GraphCoord
+  to: GraphCoord
+  color?: string
+  dashed?: boolean
+  label?: string
+}
+export type GraphPolygon = { points: GraphCoord[]; color?: string; fill?: boolean; label?: string }
 
 export type ImageSpec = { kind: 'image'; src: string; alt: string }
 

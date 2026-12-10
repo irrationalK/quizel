@@ -50,19 +50,46 @@ export function functionColor(color: string | undefined, index: number): string 
   return cssVar(PLOT_COLORS[index % PLOT_COLORS.length], '#1f1f1f')
 }
 
-/** Seitenverhältnis aus dem Ausschnitt, begrenzt, damit der Graph weder winzig noch riesig wird */
+/**
+ * Seitenverhältnis genau aus dem Ausschnitt: eine Einheit ist in x- und y-Richtung gleich lang,
+ * Kästchen sind quadratisch und Figuren unverzerrt.
+ */
 export function graphAspect(viewport: GraphSpec['viewport']): number {
   const [x0, x1, y0, y1] = viewport
   const ratio = (x1 - x0) / (y1 - y0)
   if (!Number.isFinite(ratio) || ratio <= 0) return 4 / 3
-  return Math.min(1.8, Math.max(0.8, ratio))
+  return ratio
+}
+
+/** Gemeinsamer Gitterabstand für x und y (quadratische Kästchen) */
+export function gridStep(viewport: GraphSpec['viewport'], variant: GraphVariant): number {
+  const [x0, x1, y0, y1] = viewport
+  return tickStep(Math.max(x1 - x0, y1 - y0), variant === 'beamer' ? 10 : 8)
+}
+
+/** Vielfache von `step` innerhalb von [from, to] */
+export function gridValues(from: number, to: number, step: number): number[] {
+  const values: number[] = []
+  if (!(step > 0) || !(to > from)) return values
+  for (let k = Math.ceil(from / step - 1e-9); k * step <= to + 1e-9 && values.length < 500; k++) {
+    values.push(Math.round(k * step * 1e9) / 1e9)
+  }
+  return values
 }
 
 /** Kurzbeschreibung für Screenreader */
 export function describeGraph(spec: GraphSpec): string {
   const fns = spec.functions.map((f) => (f.label ? `${f.label}: ${f.term}` : `y = ${f.term}`))
   const pts = (spec.points ?? []).map((p) => `${p.label ?? 'Punkt'} (${p.x} | ${p.y})`)
-  const parts = ['Koordinatensystem', ...fns, ...pts]
+  const coord = ([x, y]: [number, number]) => `(${x} | ${y})`
+  const segs = (spec.segments ?? []).map(
+    (s) => `${s.label ?? 'Strecke'} von ${coord(s.from)} bis ${coord(s.to)}`,
+  )
+  const polys = (spec.polygons ?? []).map(
+    (p) => `${p.label ?? 'Vieleck'} mit den Ecken ${p.points.map(coord).join(', ')}`,
+  )
+  const parts = [spec.axes === false ? 'Kästchengitter' : 'Koordinatensystem', ...fns, ...pts]
+  parts.push(...segs, ...polys)
   return parts.join(', ')
 }
 
@@ -83,13 +110,18 @@ export function formatTick(value: number): string {
     .replace(/^/, rounded < 0 ? '−' : '')
 }
 
+const axesParents = [
+  ['x', [0, 0], [1, 0]],
+  ['y', [0, 0], [0, 1]],
+] as const
+
 let jxgPromise: Promise<Jxg> | null = null
 export function loadJxg(): Promise<Jxg> {
   jxgPromise ??= import('jsxgraph').then((m) => ((m as { default?: unknown }).default ?? m) as Jxg)
   return jxgPromise
 }
 
-/** Zeichnet Achsen, Gitter, Funktionen und Punkte einer GraphSpec auf ein Board. */
+/** Zeichnet Achsen, Gitter, Vielecke, Strecken, Funktionen und Punkte einer GraphSpec auf ein Board. */
 export function drawGraph(board: JxgBoard, spec: GraphSpec, variant: GraphVariant): void {
   const beamer = variant === 'beamer'
   const ink = cssVar('--ink', '#1f1f1f')
@@ -105,13 +137,39 @@ export function drawGraph(board: JxgBoard, spec: GraphSpec, variant: GraphVarian
     drawZero: false,
     generateLabelText: (tick: { usrCoords: number[] }) => formatTick(tick.usrCoords[coord]),
   })
-  const [x0, x1, y0, y1] = spec.viewport
-  const xStep = tickStep(x1 - x0, beamer ? 10 : 8)
-  const yStep = tickStep(y1 - y0, beamer ? 10 : 8)
-  for (const [axis, from, to] of [
-    ['x', [0, 0], [1, 0]],
-    ['y', [0, 0], [0, 1]],
-  ] as const) {
+  const [vx0, vx1, vy0, vy1] = spec.viewport
+  const step = gridStep(spec.viewport, variant)
+  const showAxes = spec.axes ?? true
+  if (!showAxes && showGrid) {
+    // Ohne Achsen zeichnen die Achsenstriche kein Gitter: eigene Linien im selben Abstand
+    const line = {
+      strokeColor: grid,
+      strokeWidth: 1,
+      layer: 1, // unter den Figuren, wie das eingebaute Gitter
+      fixed: true,
+      highlight: false,
+      withLabel: false,
+    }
+    for (const x of gridValues(vx0, vx1, step))
+      board.create(
+        'segment',
+        [
+          [x, vy0],
+          [x, vy1],
+        ],
+        line,
+      )
+    for (const y of gridValues(vy0, vy1, step))
+      board.create(
+        'segment',
+        [
+          [vx0, y],
+          [vx1, y],
+        ],
+        line,
+      )
+  }
+  for (const [axis, from, to] of showAxes ? axesParents : []) {
     board.create('axis', [from, to], {
       strokeColor: ink,
       strokeWidth: beamer ? 2.5 : 1.8,
@@ -127,11 +185,11 @@ export function drawGraph(board: JxgBoard, spec: GraphSpec, variant: GraphVarian
       ticks:
         axis === 'x'
           ? {
-              ...tickStyle(xStep, 1),
+              ...tickStyle(step, 1),
               label: { fontSize, strokeColor: ink, offset: [0, -12], anchorX: 'middle' },
             }
           : {
-              ...tickStyle(yStep, 2),
+              ...tickStyle(step, 2),
               label: {
                 fontSize,
                 strokeColor: ink,
@@ -143,6 +201,36 @@ export function drawGraph(board: JxgBoard, spec: GraphSpec, variant: GraphVarian
       lastArrow: { type: 2, size: beamer ? 8 : 6 },
     })
   }
+
+  const strokeWidth = beamer ? 4 : 2.5
+  ;(spec.polygons ?? []).forEach((poly, i) => {
+    const color = functionColor(poly.color, i)
+    board.create('polygon', poly.points, {
+      fillColor: poly.fill ? color : 'none',
+      fillOpacity: poly.fill ? 0.3 : 0,
+      highlight: false,
+      fixed: true,
+      hasInnerPoints: false,
+      name: poly.label ?? '',
+      withLabel: Boolean(poly.label),
+      label: { fontSize, strokeColor: ink },
+      vertices: { visible: false, fixed: true, withLabel: false },
+      borders: { strokeColor: color, strokeWidth, highlight: false, fixed: true },
+    })
+  })
+
+  ;(spec.segments ?? []).forEach((seg, i) => {
+    board.create('segment', [seg.from, seg.to], {
+      strokeColor: functionColor(seg.color, i),
+      strokeWidth,
+      dash: seg.dashed ? 2 : 0,
+      highlight: false,
+      fixed: true,
+      name: seg.label ?? '',
+      withLabel: Boolean(seg.label),
+      label: { fontSize, strokeColor: ink, offset: [6, 10] },
+    })
+  })
 
   spec.functions.forEach((fn, i) => {
     let compiled: (x: number) => number

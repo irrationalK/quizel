@@ -1,10 +1,11 @@
-/** Eingabe eines Funktionsgraphen (CLAUDE.md 7.2): Ausschnitt, Terme, Punkte. */
+/** Eingabe eines Graphen (CLAUDE.md 7.2): Ausschnitt, Terme, Punkte, Strecken, Vielecke. */
 import type { GraphSpec } from '../../../core/types'
 import { Graph } from '../../../math/Graph'
 import { termError } from '../../../math/terms'
 import { Input, Toggle } from '../../../ui'
 import styles from './Editor.module.css'
 import { AddButton, ItemControls, NumberInput } from './fields'
+import { PolygonFields, SegmentFields } from './GeometryFields'
 import { moveItem, removeItem, replaceItem } from './list'
 
 const MAX_FUNCTIONS = 6
@@ -38,6 +39,14 @@ export function GraphFields({
   const viewportError =
     x0 >= x1 || y0 >= y1 ? 'Der Ausschnitt braucht x von < x bis und y von < y bis.' : null
   const points = value.points ?? []
+  const ratio = (x1 - x0) / (y1 - y0)
+  const shapeHint = viewportError
+    ? null
+    : ratio > 2.5
+      ? 'Der Graph wird sehr breit und flach (gleicher Maßstab in x und y). Vergrößere den y-Bereich, wenn er höher sein soll.'
+      : ratio < 0.4
+        ? 'Der Graph wird sehr hoch und schmal (gleicher Maßstab in x und y). Vergrößere den x-Bereich, wenn er breiter sein soll.'
+        : null
 
   return (
     <div className={styles.section}>
@@ -52,11 +61,19 @@ export function GraphFields({
           ✗ {viewportError}
         </p>
       )}
-      <Toggle
-        label="Gitter"
-        checked={value.grid !== false}
-        onChange={(grid) => set({ grid: grid ? undefined : false })}
-      />
+      {shapeHint && <p className={styles.hint}>{shapeHint}</p>}
+      <div className={styles.row}>
+        <Toggle
+          label="Achsen zeigen"
+          checked={value.axes !== false}
+          onChange={(axes) => set({ axes: axes ? undefined : false })}
+        />
+        <Toggle
+          label="Gitter"
+          checked={value.grid !== false}
+          onChange={(grid) => set({ grid: grid ? undefined : false })}
+        />
+      </div>
 
       <ul className={styles.list} aria-label={`Funktionen – ${name}`}>
         {value.functions.map((f, i) => {
@@ -156,6 +173,9 @@ export function GraphFields({
       >
         Punkt
       </AddButton>
+
+      <SegmentFields value={value} set={set} name={name} />
+      <PolygonFields value={value} set={set} name={name} />
 
       {preview && !viewportError && (
         <div className={styles.graphPreview}>

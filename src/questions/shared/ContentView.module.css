@@ -14,5 +14,6 @@
 
 .graph {
   /* Der Graph füllt die Breite seines Containers; ohne Breite (auto) bitte von außen setzen. */
-  max-width: min(100%, 240px);
+  /* Hohe Graphen (gleicher Maßstab in x und y) nicht höher als 200 px */
+  max-width: min(100%, 240px, calc(200px * var(--aspect)));
 }
