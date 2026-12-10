@@ -352,9 +352,13 @@ Weitere Tiere (für Avatare, Zufallsnamen und zur freien Wahl als Team-Tier): Ha
 lobby → question → closed → reveal → leaderboard → question (nächste) … → finished
                      │
                      └─(Neu abstimmen)→ question (round 2) → closed → reveal …
+
+mit Teamrunde (6.6), je Frage mit richtiger Antwort:
+question (round 1, allein) →(automatisch, ca. 3 s „Jetzt im Team!“)→ question (round 2, Team) → closed → reveal …
 ```
 
 - `question → closed`: Zeit abgelaufen, alle haben geantwortet oder Host beendet.
+- Mit Teamrunde endet Runde 1 genauso, führt aber ohne Klick zu `question` (Runde 2); erst danach folgt `closed`. Bei `poll` und `slide` gibt es keine Teamrunde.
 - `closed → reveal`: Host prüft Antworten, schreibt Ergebnisse (`apply_results`), setzt `reveal`.
 - `reveal → leaderboard`: nur wenn Rangliste aktiv, sonst direkt zur nächsten Frage.
 - Aufgabentyp `slide` (Infofolie) hat keinen Antwortteil: nur `question`, dann weiter.
@@ -393,8 +397,12 @@ type GameSettings = {
   // nur Teammodus:
   teamAssignment: 'choose' | 'random' | 'roster' | 'manual';
   teamScoring: 'avg' | 'sum';    // Standard 'avg' (fair bei ungleich großen Teams)
+  teamRound: boolean;            // Teamrunde (6.6), Standard false; nur im Teammodus wirksam
+  teamRoundTime: number;         // Sekunden für Runde 2 der Teamrunde, Standard 45
 };
 ```
+
+- Ist `teamRound` aktiv, ist `allowRevote` überflüssig und wird ausgegraut. „Spiel einrichten“ empfiehlt dann, `speedPoints` auszuschalten.
 
 ### 6.4 Teammodus
 
@@ -429,6 +437,79 @@ Zwei unabhängige Schalter beim Starten eines Spiels (und jederzeit in der Lobby
 - In `full` ist `scoring` standardmäßig aus (kann für Teampunkte eingeschaltet werden; Einzelrangliste bleibt verborgen).
 - SuS sehen ihre **eigenen** Ergebnisse und die persönliche Zusammenfassung in jeder Stufe.
 - Am Beamer wird die aktive Stufe dezent angezeigt (Sticker „anonym“), damit SuS wissen, dass ihre Antworten nicht öffentlich erscheinen.
+
+
+### 6.6 Teamrunde (Peer Instruction im Team)
+
+**Ziel:** Jede Frage wird zuerst **allein** beantwortet (ehrliche Diagnose für die einzelne Person) und danach **im Team** besprochen und neu beantwortet (Kooperation, Teampunkte). Vorsagen in Runde 1 lohnt sich nicht, weil nur Runde 2 Teampunkte bringt.
+
+**Einstellung**
+- `teamRound: boolean` (Standard `false`), nur im Teammodus wählbar; `teamRoundTime` in Sekunden (Standard 45).
+- Gilt für alle Fragen mit richtiger Antwort; bei `poll` und `slide` gibt es keine Teamrunde.
+- Ist `teamRound` aktiv, ist die manuelle Neuabstimmung (`allowRevote`) überflüssig und wird ausgegraut.
+
+**Ablauf pro Frage**
+```
+question (round 1, allein) → question (round 2, Team) → closed → reveal → …
+```
+1. **Runde 1 – allein**
+   - Zeitlimit wie bei der Frage festgelegt.
+   - Handy: Sticker „Runde 1 · allein · zählt für deine Übersicht“.
+   - Beamer: „Runde 1 – jede*r für sich“ und Zähler „x / y geantwortet“.
+   - Eine eventuelle Sicherheitsabfrage (`confidence`) gibt es nur hier.
+   - Endet, wenn die Zeit abgelaufen ist, alle geantwortet haben oder die Lehrkraft sie beendet.
+2. **Automatischer Übergang**
+   - Der Host startet Runde 2 ohne Klick; davor ca. 3 s Übergangsbildschirm „Jetzt im Team!“.
+   - Der Host berechnet aus den Antworten von Runde 1 die **Verteilung pro Team** (ohne Angabe, was richtig ist).
+3. **Runde 2 – Team**
+   - Zeitlimit `teamRoundTime`.
+   - Handy: Sticker „Runde 2 · im Team · zählt für euer Team“ und die **Verteilung im eigenen Team**:
+     - `mc`, `truefalse`: Anzahl direkt an der jeweiligen Option. Die Zuordnung läuft über die Options-ID, damit sie bei gemischter Reihenfolge (`shuffleOptions`) in der Reihenfolge des jeweiligen Geräts stimmt.
+     - `number`: eingegebene Werte, gleiche zusammengefasst (z. B. „x₁ = 2 (3×), x₁ = −2 (1×)“).
+     - `pin`: Pins aller Teammitglieder blass im Graphen.
+     - `order`, `match`, `categorize`, `slider`, `finderror`: „Ihr seid euch einig“ bzw. „Ihr habt x verschiedene Antworten“; bei `slider` und `finderror` zusätzlich die Werte bzw. Zeilen.
+     - Keine Namen, nur Anzahlen.
+   - Die eigene Antwort aus Runde 1 ist **vorausgewählt**; ein einiges Team tippt nur „Bestätigen“.
+   - Wer in Runde 1 nicht geantwortet hat, kann in Runde 2 trotzdem antworten.
+   - Beamer: „Runde 2 – besprecht euch im Team“, Zähler je Team (Tier-Avatar mit „3 / 6“), keine Antwortverteilung.
+   - Endet, wenn die Zeit abgelaufen ist, alle Spieler aller Teams geantwortet haben oder die Lehrkraft sie beendet.
+4. **Auflösung**
+   - Beamer: richtige Antwort, Verteilung **Runde 1 vs. Runde 2** nebeneinander (Effekt der Diskussion), Erklärung.
+   - Handy: „Runde 1 (für dich): richtig/teilweise/falsch“ und „Runde 2 (fürs Team): … + Punkte“, darunter ggf. das Feedback zur gewählten falschen Option aus Runde 1.
+
+**Wertung**
+
+| Runde | Persönliche Übersicht / Diagnose | Punkte / Teampunkte |
+|---|---|---|
+| 1 (allein) | **ja** (correctness und confidence werden gespeichert) | **nein** |
+| 2 (Team) | nur als Zusatzinfo („in Runde 2 verbessert“) | **ja** (Teampunkte nach `teamScoring`, Standard Durchschnitt) |
+
+- `correctness` wird für beide Runden berechnet und gespeichert.
+- Punkte eines Spielers nur aus Runde 2; Teampunkte daraus wie bisher.
+- Schnelligkeitspunkte beziehen sich auf Runde 2; bei `teamRound` empfohlen aus (Hinweis in „Spiel einrichten“).
+
+**Datenschutz und Sicherheit**
+- Die Verteilung pro Team ist **nur für Mitglieder dieses Teams lesbar** – auch nicht über die Browser-Konsole für andere Teams (eigene Tabelle mit RLS „nur eigenes Team“, siehe Abschnitt 4).
+- Die Lösung bleibt bis zur Auflösung verborgen.
+
+**Persönliche Übersicht am Spielende**
+- Diagnose nach Themen (Tags) auf Basis von **Runde 1**.
+- Zusätzlich „In Runde 2 verbessert“ (Runde 1 falsch, Runde 2 richtig) und bei aktiver Sicherheitsabfrage „falsch, aber sicher“.
+
+**Auswertung für die Lehrkraft** (siehe 9): je Frage Anteil richtig in Runde 1 und 2 und Anteil Verbesserungen; je Team Wechsel falsch → richtig (und umgekehrt); Diagnose nach Tags auf Basis von Runde 1.
+
+**Sonderfälle**
+- Team mit nur einem anwesenden Mitglied: Runde 2 läuft normal; Handy: „Du bist gerade allein im Team. Prüfe deine Antwort noch einmal.“
+- Beitritt während Runde 2: Teilnahme ab der nächsten Frage.
+- Neu laden während einer Runde oder des Übergangs (Spieler und Host): Zustand wird vollständig wiederhergestellt, inklusive Vorauswahl und Teamverteilung.
+- Neu laden des Hosts während des Übergangs löst ihn nicht doppelt aus.
+
+**Testmodus und Tests**
+- Testmodus: Simulierte Mitspieler schließen sich in Runde 2 mit einstellbarer Wahrscheinlichkeit der Mehrheit ihres Teams an oder korrigieren sich zur richtigen Antwort.
+- Unit-Tests: Wertung beider Runden, Verteilung pro Team (auch bei gemischter Reihenfolge), Übersicht auf Basis von Runde 1, Kennzeichnung „verbessert“.
+- RLS-Test: Kein Spieler kann die Verteilung eines fremden Teams lesen.
+- Simulationsskript mit Teamrunde, Prüfung mit 4 Teams à 6 Spielern.
+- E2E-Test: Quiz mit `teamRound` von der Lobby bis zum Podium.
 
 ---
 
@@ -674,6 +755,11 @@ Registrierung zentral in `src/questions/registry.ts`. Neue Typen dürfen nichts 
 - Bei Sicherheitsabfrage: Matrix richtig/falsch × sicher/unsicher („falsch und sicher“ = Fehlvorstellung, hervorheben).
 - Export als CSV (Trennzeichen `;`, UTF-8 mit BOM für Excel).
 - Bei `anonymity: 'full'` nur zusammengefasste Auswertung und zusammengefasster Export (siehe 6.5).
+- **Mit Teamrunde (6.6):**
+  - Pro Frage: Anteil richtig in Runde 1 und Runde 2 sowie Anteil der Verbesserungen (Runde 1 falsch → Runde 2 richtig).
+  - Pro Team: Anzahl der Mitglieder, die von Runde 1 zu Runde 2 von falsch zu richtig bzw. von richtig zu falsch gewechselt sind.
+  - Diagnose nach Tags, Tabelle Spieler × Fragen und Matrix zur Sicherheitsabfrage auf Basis von Runde 1; Punkte stammen aus Runde 2.
+  - CSV mit getrennten Spalten für Runde 1 und Runde 2.
 
 ---
 
