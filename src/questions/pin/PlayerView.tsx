@@ -23,8 +23,16 @@ type Drag = {
 
 const round = (n: number) => Math.round(n * 1000) / 1000
 
-export function PinPlayerView({ data, disabled, onSubmit }: PlayerViewProps<PinPublic, PinAnswer>) {
-  const [pins, setPins] = useState<Pin[]>([])
+export function PinPlayerView({
+  data,
+  disabled,
+  onSubmit,
+  initialAnswer,
+  team,
+  submitLabel,
+}: PlayerViewProps<PinPublic, PinAnswer>) {
+  // Teamrunde: eigene Pins aus Runde 1 vorausgewählt
+  const [pins, setPins] = useState<Pin[]>(() => (initialAnswer?.pins ?? []).slice(0, data.maxPins))
   const [drag, setDrag] = useState<Drag | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const layer = useRef<HTMLDivElement>(null)
@@ -132,6 +140,18 @@ export function PinPlayerView({ data, disabled, onSubmit }: PlayerViewProps<PinP
           onPointerCancel={() => setDrag(null)}
           onContextMenu={(e) => e.preventDefault()}
         >
+          {/* Teamrunde: Pins aller Teammitglieder aus Runde 1, blass und ohne Namen */}
+          {team?.pins?.map((p, i) => {
+            const [u, v] = toUnit(board, p.x, p.y)
+            return (
+              <span
+                key={`t${i}`}
+                className={styles.teamPin}
+                style={at(u, v)}
+                data-testid="team-pin"
+              />
+            )
+          })}
           {activeUnit && (
             <>
               <span className={styles.crossX} style={{ top: `${activeUnit[1] * 100}%` }} />
@@ -185,7 +205,7 @@ export function PinPlayerView({ data, disabled, onSubmit }: PlayerViewProps<PinP
           disabled={disabled || pins.length === 0}
           onClick={() => onSubmit({ pins })}
         >
-          Abgeben
+          {submitLabel ?? 'Abgeben'}
         </Button>
       </div>
     </div>

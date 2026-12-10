@@ -25,8 +25,19 @@ export function CategorizePlayerView({
   shuffleSeed,
   disabled,
   onSubmit,
+  initialAnswer,
+  submitLabel,
 }: PlayerViewProps<CategorizePublic, CategorizeAnswer>) {
-  const [assignment, setAssignment] = useState<Record<string, string>>({})
+  // Teamrunde: eigene Zuordnung aus Runde 1 (nur bekannte Elemente/Kategorien)
+  const [assignment, setAssignment] = useState<Record<string, string>>(() => {
+    const items = new Set(data.items.map((i) => i.id))
+    const cats = new Set(data.categories.map((c) => c.id))
+    return Object.fromEntries(
+      Object.entries(initialAnswer?.assignment ?? {}).filter(
+        ([item, cat]) => items.has(item) && cats.has(cat),
+      ),
+    )
+  })
   const [selected, setSelected] = useState<string | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
   const sensors = useTapOrDragSensors()
@@ -136,7 +147,7 @@ export function CategorizePlayerView({
         disabled={disabled || done === 0}
         onClick={() => onSubmit({ assignment })}
       >
-        Abgeben ({done}/{data.items.length})
+        {submitLabel ?? 'Abgeben'} ({done}/{data.items.length})
       </Button>
       <DragOverlay dropAnimation={null}>
         {draggedContent && (

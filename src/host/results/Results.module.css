@@ -208,3 +208,47 @@
   background: var(--red-soft);
   color: var(--ink);
 }
+
+/* Teamrunde und Sicherheitsabfrage */
+.rounds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: baseline;
+  margin: 0;
+}
+
+.revealRounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--s5);
+}
+
+.revealRounds h4 {
+  margin: 0 0 var(--s2);
+}
+
+.sureWrong {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  background: var(--red-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.sureMark {
+  margin-left: 0.1em;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.round2 {
+  margin-left: 0.25em;
+  font-size: 0.8em;
+  font-weight: 700;
+}
+
+.table td[data-highlight] {
+  font-weight: 800;
+  background: var(--red-soft);
+}

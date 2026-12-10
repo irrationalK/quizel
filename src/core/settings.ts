@@ -16,6 +16,10 @@ export type GameSettings = {
   shuffleOptions: boolean
   teamAssignment: 'choose' | 'random' | 'roster' | 'manual'
   teamScoring: 'avg' | 'sum'
+  /** Teamrunde (CLAUDE.md 6.6): erst allein, dann im Team; nur im Teammodus wirksam */
+  teamRound: boolean
+  /** Zeit für Runde 2 der Teamrunde in Sekunden */
+  teamRoundTime: number
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -33,6 +37,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   shuffleOptions: false,
   teamAssignment: 'choose',
   teamScoring: 'avg',
+  teamRound: false,
+  teamRoundTime: 45,
 }
 
 /** Teilweise Einstellungen, z. B. aus einer Quiz-Datei */
@@ -52,6 +58,8 @@ export const settingsSchema = z
     shuffleOptions: z.boolean(),
     teamAssignment: z.enum(['choose', 'random', 'roster', 'manual']),
     teamScoring: z.enum(['avg', 'sum']),
+    teamRound: z.boolean(),
+    teamRoundTime: z.number().int().min(10).max(600),
   })
   .partial()
   .strict()
@@ -74,6 +82,8 @@ export function resolveSettings(partial: PartialSettings | undefined | null): Ga
     s.nicknameMode = 'generated'
     if (s.teamAssignment === 'roster') s.teamAssignment = 'choose'
   }
+  // Teamrunde ersetzt die manuelle Neuabstimmung (6.6)
+  if (s.teamRound) s.allowRevote = false
   // Mischen nur sinnvoll, wenn die Antworten auch am Gerät stehen
   if (!s.showQuestionOnDevice) s.shuffleOptions = false
   return s

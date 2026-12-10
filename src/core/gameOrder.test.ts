@@ -26,6 +26,12 @@ describe('isOlderGame', () => {
     const next = { ...base, currentIndex: 2, status: 'lobby' } as GameRow
     expect(isOlderGame(base, next)).toBe(true)
   })
+  it('Spielende nach Runde 2 einer Teamrunde ist nie älter (gleiche Zeit)', () => {
+    const reveal = { ...base, status: 'reveal', round: 2 } as GameRow
+    const finished = { ...base, status: 'finished', round: 1 } as GameRow
+    expect(isOlderGame(finished, reveal)).toBe(false)
+    expect(isOlderGame(reveal, finished)).toBe(true)
+  })
   it('nimmt Änderungen innerhalb derselben Phase an (z. B. Einstellungen)', () => {
     expect(isOlderGame({ ...base, settings: { scoring: false } } as GameRow, base)).toBe(false)
   })

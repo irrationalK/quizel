@@ -21,6 +21,10 @@ export function isOlderGame(next: GameRow, current: GameRow | null): boolean {
   const a = next.phaseStartedAt ? Date.parse(next.phaseStartedAt) : -Infinity
   const b = current.phaseStartedAt ? Date.parse(current.phaseStartedAt) : -Infinity
   if (a !== b) return a < b
+  // Spielende kommt immer zuletzt (es trägt Runde 1, auch nach Runde 2 einer Teamrunde)
+  if (next.status === 'finished' || current.status === 'finished') {
+    return STATUS_RANK[next.status] < STATUS_RANK[current.status]
+  }
   if (next.currentIndex !== current.currentIndex) return next.currentIndex < current.currentIndex
   if (next.round !== current.round) return next.round < current.round
   return STATUS_RANK[next.status] < STATUS_RANK[current.status]

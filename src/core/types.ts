@@ -56,6 +56,8 @@ export type PublicQuestion = {
   points: number
   /** typabhängige Daten ohne Lösung */
   data: unknown
+  /** Frage mit Teamrunde (CLAUDE.md 6.6): Runde 1 allein, Runde 2 im Team */
+  teamRound?: boolean
 }
 
 /** Ergebnis eines Prüf-Moduls */
@@ -81,6 +83,31 @@ export type RevealInfo = {
   /** Anteil richtiger Antworten (correctness = 1) bzw. null bei Umfragen */
   correctShare: number | null
   explanation?: string
+  /** nur Teamrunde: Runde 1 (allein) zum Vergleich; distribution/correctShare oben = Runde 2 */
+  round1?: { distribution: Distribution; correctShare: number | null }
+}
+
+/**
+ * Verteilung der Antworten aus Runde 1 innerhalb eines Teams (Teamrunde, CLAUDE.md 6.6).
+ * Ohne Namen und ohne Angabe, was richtig ist; nur für Mitglieder dieses Teams lesbar.
+ */
+export type TeamHint = {
+  /** aktive Mitglieder zu Beginn von Runde 2 */
+  members: number
+  /** Antworten in Runde 1 */
+  answered: number
+  /** verschiedene gültige Antworten */
+  distinct: number
+} & TeamHintDetail
+
+/** Typabhängige Zusatzangaben (vom Aufgabentyp berechnet) */
+export type TeamHintDetail = {
+  /** Anzahl je Antwort-Schlüssel, z. B. Options-ID (mc, truefalse) */
+  counts?: Record<string, number>
+  /** zusammengefasste Werte, z. B. „x₁ = 2“ (number, slider, finderror) */
+  values?: { label: string; count: number }[]
+  /** gesetzte Pins (pin) */
+  pins?: { x: number; y: number }[]
 }
 
 export type LeaderboardEntry = {

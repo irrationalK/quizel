@@ -61,7 +61,7 @@ export function HostGame({
   const rawSettings = game?.settings
   const settings = useMemo(() => resolveSettings(rawSettings), [rawSettings])
   const [managing, setManaging] = useState(false)
-  const activePlayers = players.filter((p) => !p.kicked).length
+  const activePlayers = host.eligible.length
 
   const primary = useMemo(() => {
     if (!game || !questions) return null
@@ -78,7 +78,7 @@ export function HostGame({
       case 'leaderboard': {
         const next = nextPhase(
           { status: game.status, index: game.currentIndex, round: game.round },
-          { questions, settings, logicFor: getLogicFor },
+          { questions, settings, logicFor: getLogicFor, mode: game.mode },
         )
         const label =
           next.status === 'leaderboard'
@@ -203,6 +203,9 @@ export function HostGame({
             answerCount={answerCount}
             playerCount={activePlayers}
             offsetMs={offsetMs}
+            teams={host.teams}
+            players={host.eligible}
+            answeredIds={host.answeredIds}
           />
         )}
         {(game.status === 'reveal' ||

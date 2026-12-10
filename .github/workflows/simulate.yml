@@ -15,6 +15,9 @@ on:
       answer_rate:
         description: 'Anteil, der antwortet (0 bis 1)'
         default: '1'
+      team_agreement:
+        description: 'Teamrunde: Anteil, der sich in Runde 2 der Team-Mehrheit anschließt (0 bis 1)'
+        default: '0.6'
 
 permissions:
   contents: read
@@ -31,10 +34,11 @@ jobs:
           cache: npm
       - run: npm ci
       # Eingaben nur über Umgebungsvariablen weitergeben (keine Shell-Ersetzung)
-      - run: npm run simulate -- --pin "$PIN" --players "$PLAYERS" --answer-rate "$ANSWER_RATE"
+      - run: npm run simulate -- --pin "$PIN" --players "$PLAYERS" --answer-rate "$ANSWER_RATE" --team-agreement "$TEAM_AGREEMENT"
         env:
           PIN: ${{ inputs.pin }}
           PLAYERS: ${{ inputs.players }}
           ANSWER_RATE: ${{ inputs.answer_rate }}
+          TEAM_AGREEMENT: ${{ inputs.team_agreement }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}

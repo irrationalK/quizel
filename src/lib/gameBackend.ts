@@ -16,6 +16,7 @@ import {
   type TeamRow,
   type Unsubscribe,
 } from '../core/backend'
+import type { TeamHint } from '../core/types'
 import { ensureAnonymousSession } from './auth'
 import { requireSupabase } from './supabase'
 
@@ -248,6 +249,21 @@ export function createHostBackend(): HostBackend {
       )
     },
 
+    async saveTeamHints(gameId, index, hints) {
+      if (hints.length === 0) return
+      check(
+        await client.from('team_round_hints').upsert(
+          hints.map(({ teamId, hint }) => ({
+            game_id: gameId,
+            question_index: index,
+            team_id: teamId,
+            hint,
+          })),
+          { onConflict: 'game_id,question_index,team_id' },
+        ),
+      )
+    },
+
     subscribeGame(gameId, onChange) {
       return subscribe(
         client,
@@ -391,6 +407,30 @@ export function createPlayerBackend(client: SupabaseClient = requireSupabase()):
         }),
       ) as Row
       return { answerId: data.answer_id, responseMs: data.response_ms }
+    },
+
+    async setConfidence(gameId, index, round, confidence) {
+      check(
+        await client.rpc('set_confidence', {
+          p_game_id: gameId,
+          p_question_index: index,
+          p_round: round,
+          p_confidence: confidence,
+        }),
+      )
+    },
+
+    async getMyTeamHint(gameId, index) {
+      // RLS: nur die Zeile des eigenen Teams ist lesbar
+      const rows = check(
+        await client
+          .from('team_round_hints')
+          .select('hint')
+          .eq('game_id', gameId)
+          .eq('question_index', index)
+          .limit(1),
+      ) as Row[]
+      return (rows[0]?.hint as TeamHint | undefined) ?? null
     },
 
     subscribeGame(gameId, onChange) {

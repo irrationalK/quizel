@@ -11,6 +11,8 @@ import {
   type PinQuestion,
 } from './schema'
 
+const round4 = (n: number) => Math.round(n * 10000) / 10000
+
 export const pinLogic: QuestionLogic<PinQuestion, PinPublic, PinAnswer> = {
   type: 'pin',
   label: 'Anpinnen',
@@ -23,6 +25,11 @@ export const pinLogic: QuestionLogic<PinQuestion, PinPublic, PinAnswer> = {
   distributionKeys: (a, data) => [
     ...new Set(a.pins.slice(0, data.maxPins).map((p) => pinKey(data.board, p))),
   ],
+  teamHint: (answers, data) => ({
+    pins: answers.flatMap((a) =>
+      a.pins.slice(0, data.maxPins).map((p) => ({ x: round4(p.x), y: round4(p.y) })),
+    ),
+  }),
   solution: (q) => q.targets,
   hasAnswer: true,
   scored: true,

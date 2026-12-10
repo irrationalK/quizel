@@ -1,6 +1,7 @@
 import { BackendError, type GameRow, type PlayerBackend } from '../core/backend'
 import { parseServerTimestamp } from '../core/clock'
 import { isOlderGame } from '../core/gameOrder'
+import { canonicalKey } from '../core/teamRound'
 import type { QuestionType } from '../core/types'
 import { getLogic } from '../questions/logicRegistry'
 
@@ -36,6 +37,13 @@ export type SimulationOptions = {
    * Standard „Index:Runde“; der Testmodus nimmt den Phasenbeginn dazu (Springen, Pause).
    */
   phaseKey?: (game: GameRow) => string
+  /**
+   * Teamrunde (CLAUDE.md 6.6): Wahrscheinlichkeit, sich in Runde 2 der Mehrheit des eigenen
+   * Teams aus Runde 1 anzuschließen (Standard 0,6); sonst `correctionFor` bzw. eigene Antwort.
+   */
+  teamAgreement?: number
+  /** Antwort, wenn sich jemand in Runde 2 nicht der Mehrheit anschließt (z. B. richtige Antwort) */
+  correctionFor?: (game: GameRow, random: () => number) => unknown
   /** Abbruch (z. B. Strg+C); danach wird trotzdem ausgewertet */
   signal?: AbortSignal
   log?: (line: string) => void
@@ -73,9 +81,11 @@ type SimPlayer = {
   finished: boolean
   stopped: boolean
   teamId: string | null
+  /** angenommene Antworten aus Runde 1 je Frage (für die Mehrheit in Runde 2) */
+  round1: Map<number, unknown>
 }
 
-const LATE = new Set(['time_up', 'question_closed', 'wrong_question'])
+const LATE = new Set(['time_up', 'question_closed', 'wrong_question', 'joined_late'])
 
 export async function simulatePlayers(options: SimulationOptions): Promise<SimulationReport> {
   const random = options.random ?? Math.random
@@ -84,6 +94,7 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
   const answerWindow = options.answerWindow ?? 0.8
   const maxDelay = options.maxAnswerDelayMs ?? Infinity
   const answerRate = options.answerRate ?? 1
+  const teamAgreement = options.teamAgreement ?? 0.6
   const log = options.log ?? (() => undefined)
 
   const report: SimulationReport = {
@@ -161,6 +172,7 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
             finished: false,
             stopped: false,
             teamId: null,
+            round1: new Map(),
           }
         } catch (e) {
           if (e instanceof BackendError && e.code === 'nickname_taken') continue
@@ -215,6 +227,7 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
     try {
       await p.backend.submitAnswer(p.gameId, g.currentIndex, g.round, payload, null)
       p.answered.add(`${g.currentIndex}:${g.round}`)
+      if (g.round === 1) p.round1.set(g.currentIndex, payload)
       stats.accepted++
     } catch (e) {
       const code = e instanceof BackendError ? e.code : ''
@@ -244,12 +257,14 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
           const endsAt = g.phaseEndsAt ? parseServerTimestamp(g.phaseEndsAt) : null
           const windowMs = endsAt === null ? 5000 : Math.max(0, endsAt - now()) * answerWindow
           const delay = random() * Math.min(windowMs, maxDelay)
-          const payload = options.payloadFor
-            ? options.payloadFor(g, random)
-            : logic.randomAnswer(q.data, random)
+          const own = () =>
+            options.payloadFor ? options.payloadFor(g, random) : logic.randomAnswer(q.data, random)
+          const teamRound2 = q.teamRound === true && g.round === 2
+          const payload = teamRound2 ? null : own()
           const t = setTimeout(() => {
             timers.delete(t)
-            void answer(p, g, stats, payload)
+            if (!teamRound2) return void answer(p, g, stats, payload)
+            void teamPayload(p, g, own).then((chosen) => answer(p, g, stats, chosen))
           }, delay)
           timers.add(t)
         }
@@ -259,6 +274,52 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
       p.finished = true
       checkDone()
     }
+  }
+
+  /**
+   * Runde 2 der Teamrunde: Verteilung des eigenen Teams lesen, mit den bekannten Antworten
+   * der simulierten Teammitglieder vergleichen und der Mehrheit folgen oder sich korrigieren.
+   */
+  const teamsLoaded = new Map<number, Promise<void>>()
+  const teamPayload = async (p: SimPlayer, g: GameRow, own: () => unknown) => {
+    const index = g.currentIndex
+    try {
+      // Teams aller simulierten Spieler einmal je Frage nachlesen (Zuteilung kann sich ändern)
+      let loaded = teamsLoaded.get(index)
+      if (!loaded) {
+        loaded = Promise.all(
+          players.map(async (o) => {
+            if (o.stopped) return
+            try {
+              o.teamId = (await o.backend.getMyPlayer(o.gameId))?.teamId ?? null
+            } catch {
+              // z. B. entfernt: bleibt beim alten Team
+            }
+          }),
+        ).then(() => undefined)
+        teamsLoaded.set(index, loaded)
+      }
+      await loaded
+      if (p.teamId) {
+        const hint = await p.backend.getMyTeamHint(p.gameId, index)
+        const mates = players.filter((o) => o.teamId === p.teamId && o.round1.has(index))
+        if (!hint) {
+          report.errors.push(`${p.name}, Frage ${index + 1}: Verteilung des Teams fehlt`)
+        } else if (hint.answered < mates.length) {
+          report.errors.push(
+            `${p.name}, Frage ${index + 1}: Verteilung zeigt ${hint.answered} Antworten, ` +
+              `bekannt sind ${mates.length}`,
+          )
+        }
+        if (random() < teamAgreement) {
+          const majority = majorityOf(mates.map((o) => o.round1.get(index)))
+          if (majority !== undefined) return majority
+        }
+      }
+    } catch (e) {
+      warn(`Teamverteilung zeitweise nicht lesbar: ${message(e)}`)
+    }
+    return options.correctionFor ? options.correctionFor(g, random) : own()
   }
 
   for (const p of players) {
@@ -361,6 +422,20 @@ async function checkTeams(players: SimPlayer[], report: SimulationReport) {
   } catch (e) {
     report.errors.push(`Teamprüfung fehlgeschlagen – ${message(e)}`)
   }
+}
+
+/** häufigste Antwort (gleiche Antworten über `canonicalKey`); bei Gleichstand die erste */
+export function majorityOf(payloads: readonly unknown[]): unknown {
+  const counts = new Map<string, { payload: unknown; n: number }>()
+  for (const payload of payloads) {
+    const key = canonicalKey(payload)
+    const entry = counts.get(key) ?? { payload, n: 0 }
+    entry.n++
+    counts.set(key, entry)
+  }
+  let best: { payload: unknown; n: number } | undefined
+  for (const e of counts.values()) if (!best || e.n > best.n) best = e
+  return best?.payload
 }
 
 function message(e: unknown) {

@@ -8,7 +8,8 @@ import type { PartialSettings } from '../core/settings'
 import { defaultTeam, type GameSetup } from '../core/teams'
 import { getLogicFor } from '../questions/logicRegistry'
 import { LocalGameServer } from './localBackend'
-import { formatReport, simulatePlayers } from './simulation'
+import { canonicalKey } from '../core/teamRound'
+import { formatReport, majorityOf, simulatePlayers, type SimulationOptions } from './simulation'
 
 const parsed = parseQuizJson(
   readFileSync(join(__dirname, '../../quizzes/examples/grundversion-mc-truefalse.json'), 'utf8'),
@@ -25,7 +26,12 @@ async function waitFor(cond: () => Promise<boolean>, timeoutMs = 4000) {
 }
 
 /** Host spielt das Quiz durch: weiter, sobald alle geantwortet haben */
-async function runGame(settings: PartialSettings, players = 30, setup?: GameSetup) {
+async function runGame(
+  settings: PartialSettings,
+  players = 30,
+  setup?: GameSetup,
+  extra: Partial<SimulationOptions> = {},
+) {
   const server = new LocalGameServer()
   const quizId = server.addQuiz('Lasttest', questions.length)
   const { gameId, pin } = await server.host.createGame(quizId, settings, setup)
@@ -37,6 +43,7 @@ async function runGame(settings: PartialSettings, players = 30, setup?: GameSetu
     pollMs: 50,
     maxAnswerDelayMs: 30,
     log: (l) => lines.push(l),
+    ...extra,
   })
   await waitFor(async () => (await server.host.listPlayers(gameId)).length === players)
 
@@ -52,6 +59,8 @@ async function runGame(settings: PartialSettings, players = 30, setup?: GameSetu
   }
   const report = await sim
   return {
+    server,
+    gameId,
     report,
     lines,
     players: await server.host.listPlayers(gameId),
@@ -119,6 +128,53 @@ describe('Lasttest-Simulation', () => {
     expect(board).toHaveLength(4)
     expect(board.map((t) => t.score)).toEqual([...board.map((t) => t.score)].sort((a, b) => b - a))
     expect(formatReport(report)).toMatch(/Team Füchse: 6 simulierte Spieler/)
+  })
+
+  it('Teamrunde mit 4 Teams à 6: Runde 2 folgt der Mehrheit, nur Runde 2 bringt Punkte', async () => {
+    const teams = [0, 1, 2, 3].map((t) => ({
+      ...defaultTeam(t),
+      members: Array.from({ length: 6 }, (_, m) => `T${t + 1}-${m + 1}`),
+    }))
+    const {
+      server,
+      gameId,
+      report,
+      players,
+      teams: rows,
+    } = await runGame(
+      { teamAssignment: 'roster', teamRound: true },
+      24,
+      { mode: 'team', teams },
+      { teamAgreement: 1 },
+    )
+    expect(report.errors).toEqual([])
+    expect(report.finished).toBe(true)
+    // jede Frage in zwei Runden, jeweils alle 24
+    expect(report.phases).toHaveLength(questions.length * 2)
+    for (const s of report.phases) expect(s.accepted).toBe(24)
+    const teamOf = new Map(players.map((p) => [p.id, p.teamId]))
+    for (let i = 0; i < questions.length; i++) {
+      const r1 = await server.host.listAnswers(gameId, i, 1)
+      const r2 = await server.host.listAnswers(gameId, i, 2)
+      expect(r1.every((a) => a.points === 0)).toBe(true)
+      for (const t of rows) {
+        const own = (rows: typeof r1) => rows.filter((a) => teamOf.get(a.playerId) === t.id)
+        // Einigung 100 %: alle im Team geben in Runde 2 dieselbe, häufigste Antwort aus Runde 1
+        const counts = new Map<string, number>()
+        for (const a of own(r1)) {
+          const key = canonicalKey(a.payload)
+          counts.set(key, (counts.get(key) ?? 0) + 1)
+        }
+        const chosen = new Set(own(r2).map((a) => canonicalKey(a.payload)))
+        expect(chosen.size).toBe(1)
+        expect(counts.get([...chosen][0])).toBe(Math.max(...counts.values()))
+      }
+    }
+  }, 20_000)
+
+  it('majorityOf: häufigste Antwort, unabhängig von der Feldreihenfolge', () => {
+    expect(majorityOf([{ a: 1, b: 2 }, { b: 2, a: 1 }, { a: 3 }])).toEqual({ a: 1, b: 2 })
+    expect(majorityOf([])).toBeUndefined()
   })
 
   it('Teams zum Selbstwählen und zufällige Zuteilung', async () => {

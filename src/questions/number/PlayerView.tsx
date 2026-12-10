@@ -40,10 +40,18 @@ export function NumberPlayerView({
   data,
   disabled,
   onSubmit,
+  initialAnswer,
+  submitLabel,
 }: PlayerViewProps<NumberPublic, NumberAnswer>) {
-  const [texts, setTexts] = useState<string[]>(() => data.fields.map(() => ''))
+  // Teamrunde: eigene Eingaben aus Runde 1 vorausfüllen
+  const [texts, setTexts] = useState<string[]>(() =>
+    data.fields.map((_, i) => {
+      const v = initialAnswer && 'values' in initialAnswer ? initialAnswer.values[i] : null
+      return v == null ? '' : formatValue(v)
+    }),
+  )
   const [active, setActive] = useState(0)
-  const [choseNone, setChoseNone] = useState(false)
+  const [choseNone, setChoseNone] = useState(() => !!initialAnswer && 'none' in initialAnswer)
   const inputs = useRef<(HTMLInputElement | null)[]>([])
   const coarse = useCoarsePointer()
   const parsed = data.fields.map((f, i) => parseField(texts[i] ?? '', f))
@@ -160,7 +168,7 @@ export function NumberPlayerView({
           </Button>
         )}
         <Button size="lg" disabled={disabled || !anyValue || anyInvalid} onClick={submit}>
-          Abgeben
+          {submitLabel ?? 'Abgeben'}
         </Button>
       </div>
     </div>

@@ -7,6 +7,8 @@ import type {
   PublicQuestion,
   QuestionType,
   RevealInfo,
+  TeamHint,
+  TeamHintDetail,
 } from '../core/types'
 
 /**
@@ -41,6 +43,11 @@ export type QuestionLogic<Q extends BaseQuestion = BaseQuestion, D = unknown, A 
   sampleAnswer(q: Q, correct: boolean, random: () => number): A
   /** Für den Lasttest: zufällige Antwort nur aus den öffentlichen Daten (ohne Lösung) */
   randomAnswer(data: D, random: () => number): A
+  /**
+   * Teamrunde: typabhängige Zusammenfassung der (gültigen) Antworten aus Runde 1 eines Teams,
+   * ohne Lösung. Ohne Angabe zeigt das Gerät nur „einig“ bzw. „x verschiedene Antworten“.
+   */
+  teamHint?(answers: A[], data: D): TeamHintDetail
 }
 
 export type PlayerViewProps<D, A> = {
@@ -52,6 +59,12 @@ export type PlayerViewProps<D, A> = {
   shuffleSeed: string | null
   disabled: boolean
   onSubmit(answer: A): void
+  /** vorausgewählte Antwort (Teamrunde: eigene Antwort aus Runde 1) */
+  initialAnswer?: A | null
+  /** Teamrunde, Runde 2: Verteilung im eigenen Team */
+  team?: TeamHint | null
+  /** Beschriftung des Abgabe-Buttons (Standard „Abgeben“); Einfachwahl gibt damit nicht sofort ab */
+  submitLabel?: string
 }
 
 export type HostViewProps<D> = {

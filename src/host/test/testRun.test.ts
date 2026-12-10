@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { advance } from '../../core/hostFlow'
 import { resolveSettings } from '../../core/settings'
+import { defaultTeam } from '../../core/teams'
 import type { BaseQuestion } from '../../core/types'
 import { getLogicFor } from '../../questions/logicRegistry'
 import { TestRun } from './testRun'
@@ -63,6 +64,40 @@ describe('Testmodus', () => {
     await step()
     const graded = await answersOf(run, 0)
     expect(graded.every((a) => a.correctness === 0)).toBe(true)
+    run.stop()
+  })
+
+  it('Teamrunde: ohne Einigung korrigieren sich alle in Runde 2', async () => {
+    const run = await TestRun.start({
+      title: 'Test',
+      questions,
+      settings: resolveSettings({ teamRound: true, teamAssignment: 'random' }),
+      setup: { mode: 'team', teams: [0, 1].map(defaultTeam) },
+      simulated: 6,
+      hitRate: 0,
+      teamAgreement: 0,
+      pollMs: 500,
+    })
+    await vi.advanceTimersByTimeAsync(10)
+    const step = async () =>
+      advance({
+        backend: run.server.host,
+        game: await run.game(),
+        questions,
+        logicFor: getLogicFor,
+      })
+    await step() // Runde 1
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect((await step()).round).toBe(2) // automatisch Runde 2
+    await vi.advanceTimersByTimeAsync(30_000)
+    await step() // geschlossen
+    await step() // Auflösung
+    const r1 = await answersOf(run, 0)
+    const r2 = await run.server.host.listAnswers(run.gameId, 0, 2)
+    expect(r1).toHaveLength(6)
+    expect(r1.every((a) => a.correctness === 0)).toBe(true)
+    expect(r2).toHaveLength(6)
+    expect(r2.every((a) => a.correctness === 1)).toBe(true)
     run.stop()
   })
 

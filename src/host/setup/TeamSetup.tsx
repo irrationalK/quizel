@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { GameSettings } from '../../core/settings'
 import { presetCodes, type TeamPreset, type TeamSpec } from '../../core/teams'
-import { Animal, Segmented } from '../../ui'
+import { Animal, Input, Segmented, Toggle } from '../../ui'
 import { TeamListEditor } from '../teams/TeamListEditor'
 import styles from './Setup.module.css'
 
@@ -109,6 +109,43 @@ export function TeamSetup({
           ]}
           onChange={(teamScoring) => onSettings({ teamScoring })}
         />
+      )}
+
+      {mode === 'team' && (
+        <>
+          <Toggle
+            label="Teamrunde"
+            hint={
+              s.teamRound
+                ? 'Jede Frage erst allein (für die eigene Übersicht), dann im Team neu (für die Teampunkte).'
+                : 'Aus: Jede Frage wird nur einmal beantwortet.'
+            }
+            checked={s.teamRound}
+            disabled={disabled}
+            onChange={(teamRound) => onSettings({ teamRound })}
+          />
+          {s.teamRound && (
+            <div className={styles.narrowInput}>
+              <Input
+                label="Zeit für die Teamrunde (Sekunden)"
+                hint="Runde 2: Besprechen und gemeinsam neu antworten."
+                type="number"
+                inputMode="numeric"
+                min={10}
+                max={600}
+                step={5}
+                value={s.teamRoundTime}
+                disabled={disabled}
+                onChange={(e) => {
+                  const n = Math.round(Number(e.target.value))
+                  if (Number.isFinite(n)) {
+                    onSettings({ teamRoundTime: Math.min(600, Math.max(10, n)) })
+                  }
+                }}
+              />
+            </div>
+          )}
+        </>
       )}
     </div>
   )

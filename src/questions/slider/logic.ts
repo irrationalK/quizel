@@ -9,7 +9,8 @@ import {
   type SliderQuestion,
   type SliderSolution,
 } from './schema'
-import { snap } from './values'
+import { countLabels } from '../shared/teamHint'
+import { formatValue, snap } from './values'
 
 export const sliderLogic: QuestionLogic<SliderQuestion, SliderPublic, SliderAnswer> = {
   type: 'slider',
@@ -20,6 +21,11 @@ export const sliderLogic: QuestionLogic<SliderQuestion, SliderPublic, SliderAnsw
   publicPart: sliderPublicPart,
   check: sliderCheck,
   distributionKeys: (a, d) => [String(snap(a.value, d.min, d.max, d.step))],
+  teamHint: (answers, d) => ({
+    values: countLabels(
+      answers.map((a) => formatValue(snap(a.value, d.min, d.max, d.step), d.step)),
+    ),
+  }),
   solution: (q): SliderSolution => ({ value: q.solution, tolerance: q.tolerance }),
   hasAnswer: true,
   scored: true,

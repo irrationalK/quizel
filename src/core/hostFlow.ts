@@ -8,7 +8,14 @@ import type {
   PlayerRow,
   TeamRow,
 } from './backend'
-import { nextPhase, skipPhase, timeLimitFor, type Phase } from './gameFlow'
+import {
+  hasTeamRound,
+  nextPhase,
+  skipPhase,
+  TEAM_TRANSITION_S,
+  timeLimitFor,
+  type Phase,
+} from './gameFlow'
 import {
   buildLeaderboard,
   buildTeamBoard,
@@ -17,6 +24,7 @@ import {
   type PreviousScores,
 } from './scoring'
 import { resolveSettings, showNamesOnBeamer, type GameSettings } from './settings'
+import { buildTeamHints } from './teamRound'
 import type { BaseQuestion, Distribution, PublicQuestion, RevealInfo } from './types'
 
 type LogicFor = (q: BaseQuestion) => QuestionLogic
@@ -27,6 +35,7 @@ export function buildPublicQuestion(
   index: number,
   settings: GameSettings,
   logic: QuestionLogic,
+  teamRound?: { round: number },
 ): PublicQuestion {
   return {
     index,
@@ -35,10 +44,33 @@ export function buildPublicQuestion(
     prompt: q.prompt,
     ...(q.media ? { media: q.media } : {}),
     tags: q.tags ?? [],
-    timeLimit: timeLimitFor(q, settings, logic.hasAnswer),
+    timeLimit:
+      teamRound?.round === 2 ? settings.teamRoundTime : timeLimitFor(q, settings, logic.hasAnswer),
     points: settings.scoring && logic.scored ? (q.points ?? DEFAULT_POINTS) : 0,
     data: logic.publicPart(q),
+    ...(teamRound ? { teamRound: true } : {}),
   }
+}
+
+/** Wie wird eine Runde gewertet? (Teamrunde: Runde 1 ohne Punkte, Runde 2 mit eigener Zeit) */
+export type GradeOptions = {
+  /** false = nur prüfen (correctness, Rückmeldung), keine Punkte */
+  points?: boolean
+  /** Zeitlimit für die Schnelligkeit in Sekunden (Standard: Zeit der Frage) */
+  timeLimitS?: number | null
+  /** so viel von der gemessenen Antwortzeit abziehen (Übergang vor Runde 2) */
+  responseOffsetMs?: number
+}
+
+/** Wertung einer Runde nach CLAUDE.md 6.6 */
+export function gradeOptionsFor(
+  round: number,
+  teamRound: boolean,
+  settings: GameSettings,
+): GradeOptions {
+  if (!teamRound) return {}
+  if (round === 1) return { points: false }
+  return { timeLimitS: settings.teamRoundTime, responseOffsetMs: TEAM_TRANSITION_S * 1000 }
 }
 
 /** Antwortverteilung (ohne Lösung). Ungültige Antworten werden nicht gezählt. */
@@ -67,23 +99,31 @@ export function gradeAnswers(
   answers: readonly AnswerRow[],
   settings: GameSettings,
   logic: QuestionLogic,
+  options: GradeOptions = {},
 ): AnswerResult[] {
   const basePoints = q.points ?? DEFAULT_POINTS
-  const limit = timeLimitFor(q, settings, logic.hasAnswer)
+  const limit =
+    options.timeLimitS !== undefined
+      ? options.timeLimitS
+      : timeLimitFor(q, settings, logic.hasAnswer)
+  const offset = options.responseOffsetMs ?? 0
   return answers.map((a) => {
     const parsed = logic.answerSchema.safeParse(a.payload)
     if (!parsed.success || !logic.scored) {
       return { answerId: a.id, correctness: 0, points: 0, feedback: null }
     }
     const result = logic.check(q, parsed.data)
-    const points = computePoints({
-      basePoints,
-      correctness: result.correctness,
-      responseMs: a.responseMs,
-      timeLimitMs: limit ? limit * 1000 : null,
-      stake: a.confidence,
-      settings,
-    })
+    const points =
+      options.points === false
+        ? 0
+        : computePoints({
+            basePoints,
+            correctness: result.correctness,
+            responseMs: a.responseMs == null ? null : Math.max(0, a.responseMs - offset),
+            timeLimitMs: limit ? limit * 1000 : null,
+            stake: a.confidence,
+            settings,
+          })
     return {
       answerId: a.id,
       correctness: result.correctness,
@@ -99,14 +139,24 @@ export function buildReveal(
   answers: readonly AnswerRow[],
   results: readonly AnswerResult[],
   logic: QuestionLogic,
+  round1?: { answers: readonly AnswerRow[]; results: readonly AnswerResult[] },
 ): RevealInfo {
-  const fullyCorrect = results.filter((r) => r.correctness >= 1).length
+  const share = (rs: readonly AnswerResult[], n: number) =>
+    logic.scored ? (n ? rs.filter((r) => r.correctness >= 1).length / n : 0) : null
   return {
     index,
     solution: logic.solution(q),
     distribution: buildDistribution(q, answers, logic),
-    correctShare: logic.scored ? (answers.length ? fullyCorrect / answers.length : 0) : null,
+    correctShare: share(results, answers.length),
     ...(q.explanation ? { explanation: q.explanation } : {}),
+    ...(round1
+      ? {
+          round1: {
+            distribution: buildDistribution(q, round1.answers, logic),
+            correctShare: share(round1.results, round1.answers.length),
+          },
+        }
+      : {}),
   }
 }
 
@@ -160,13 +210,35 @@ export async function goToPhase(ctx: HostContext, target: Phase): Promise<GameRo
   const settings = resolveSettings(game.settings)
   const q = questions[target.index]
   const change: PhaseChange = { ...target, durationS: null, fields: {} }
+  const teamRound = q ? hasTeamRound(logicFor(q), settings, game.mode) : false
 
   switch (target.status) {
     case 'question': {
       const logic = logicFor(q)
-      change.durationS = timeLimitFor(q, settings, logic.hasAnswer)
+      if (teamRound && target.round === 2) {
+        // Verteilung je Team aus Runde 1 – vor dem Phasenwechsel speichern, damit sie
+        // da ist, sobald die Geräte Runde 2 sehen (Lösung wird erst bei 'reveal' geprüft)
+        const [players, round1] = await Promise.all([
+          backend.listPlayers(game.id),
+          backend.listAnswers(game.id, target.index, 1),
+        ])
+        await backend.saveTeamHints(
+          game.id,
+          target.index,
+          buildTeamHints(q, round1, players, logic),
+        )
+        change.durationS = settings.teamRoundTime + TEAM_TRANSITION_S
+      } else {
+        change.durationS = timeLimitFor(q, settings, logic.hasAnswer)
+      }
       change.fields = {
-        publicQuestion: buildPublicQuestion(q, target.index, settings, logic),
+        publicQuestion: buildPublicQuestion(
+          q,
+          target.index,
+          settings,
+          logic,
+          teamRound ? { round: target.round } : undefined,
+        ),
         reveal: null,
         distribution: null,
       }
@@ -180,9 +252,25 @@ export async function goToPhase(ctx: HostContext, target: Phase): Promise<GameRo
     case 'reveal': {
       const logic = logicFor(q)
       const answers = await backend.listAnswers(game.id, target.index, target.round)
-      const results = gradeAnswers(q, answers, settings, logic)
-      if (results.length) await backend.applyResults(game.id, results)
-      change.fields = { reveal: buildReveal(q, target.index, answers, results, logic) }
+      const results = gradeAnswers(
+        q,
+        answers,
+        settings,
+        logic,
+        gradeOptionsFor(target.round, teamRound, settings),
+      )
+      // Teamrunde: Runde 1 erst jetzt prüfen – sonst sähe das Gerät vorab, ob es richtig lag
+      let round1: { answers: AnswerRow[]; results: AnswerResult[] } | undefined
+      if (teamRound && target.round === 2) {
+        const r1 = await backend.listAnswers(game.id, target.index, 1)
+        round1 = {
+          answers: r1,
+          results: gradeAnswers(q, r1, settings, logic, gradeOptionsFor(1, true, settings)),
+        }
+      }
+      const all = [...(round1?.results ?? []), ...results]
+      if (all.length) await backend.applyResults(game.id, all)
+      change.fields = { reveal: buildReveal(q, target.index, answers, results, logic, round1) }
       break
     }
     case 'leaderboard': {
@@ -233,7 +321,7 @@ function phaseOf(game: GameRow): Phase {
 /** „Weiter“ (Leertaste) */
 export function advance(ctx: HostContext): Promise<GameRow> {
   const settings = resolveSettings(ctx.game.settings)
-  return goToPhase(ctx, nextPhase(phaseOf(ctx.game), { ...ctx, settings }))
+  return goToPhase(ctx, nextPhase(phaseOf(ctx.game), { ...ctx, settings, mode: ctx.game.mode }))
 }
 
 /** „Überspringen“ */

@@ -1,5 +1,6 @@
 /** CSV-Export der Auswertung (CLAUDE.md 9): Trennzeichen „;“, UTF-8 mit BOM für Excel. */
 import type { GameResults } from './results'
+import { CONFIDENCE_LABELS } from './summary'
 
 export type Cell = string | number | null | undefined
 
@@ -29,22 +30,17 @@ const seconds = (ms: number | null) => (ms == null ? null : Math.round(ms / 100)
 
 /** Zusammengefasst: je Frage und je Thema (auch bei voller Anonymität) */
 export function summaryRows(results: GameResults): Cell[][] {
-  const rows: Cell[][] = [
-    [
-      'Frage',
-      'Typ',
-      'Aufgabe',
-      'Themen',
-      'Antworten',
-      'Teilnehmende',
-      'Richtig (%)',
-      '⌀ Zeit (s)',
-      'Häufigster Fehler',
-      'Anzahl',
-    ],
-  ]
+  const teamRound = results.teamRound
+  const withConfidence = results.confidence !== null
+  const header: Cell[] = ['Frage', 'Typ', 'Aufgabe', 'Themen', 'Antworten', 'Teilnehmende']
+  // mit Teamrunde: Runde 1 (allein) und Runde 2 (Team) getrennt
+  header.push(teamRound ? 'Richtig Runde 1 (%)' : 'Richtig (%)')
+  if (teamRound) header.push('Richtig Runde 2 (%)', 'Verbessert', 'Verschlechtert')
+  header.push('⌀ Zeit (s)', 'Häufigster Fehler', 'Anzahl')
+  if (withConfidence) header.push('Falsch, aber sicher')
+  const rows: Cell[][] = [header]
   for (const s of results.questions) {
-    rows.push([
+    const row: Cell[] = [
       s.index + 1,
       s.typeLabel,
       s.question.prompt,
@@ -52,10 +48,22 @@ export function summaryRows(results: GameResults): Cell[][] {
       s.answered,
       s.participants,
       percent(s.share),
-      seconds(s.avgResponseMs),
-      s.topMistake?.text ?? null,
-      s.topMistake?.count ?? null,
-    ])
+    ]
+    if (teamRound) {
+      row.push(
+        s.round2 ? percent(s.round2.share) : null,
+        s.round2?.improved ?? null,
+        s.round2?.worsened ?? null,
+      )
+    }
+    row.push(seconds(s.avgResponseMs), s.topMistake?.text ?? null, s.topMistake?.count ?? null)
+    if (withConfidence) row.push(s.scored ? s.sureWrong : null)
+    rows.push(row)
+  }
+  if (teamRound) {
+    rows.push([])
+    rows.push(['Team', 'Mitglieder', 'Falsch → richtig', 'Richtig → falsch'])
+    for (const t of results.teams) rows.push([t.team.name, t.members, t.improved, t.worsened])
   }
   rows.push([])
   rows.push(['Thema', 'Fragen', 'Richtig (%)', 'Einschätzung'])
@@ -74,9 +82,11 @@ export function personRows(results: GameResults): Cell[][] {
   for (const s of results.questions) {
     if (!s.scored) continue
     const n = s.index + 1
-    header.push(`F${n} richtig (%)`)
+    header.push(results.teamRound ? `F${n} Runde 1 richtig (%)` : `F${n} richtig (%)`)
+    if (results.teamRound) header.push(`F${n} Runde 2 richtig (%)`)
     if (withPoints) header.push(`F${n} Punkte`)
     header.push(`F${n} Zeit (s)`)
+    if (results.confidence) header.push(`F${n} Sicherheit`)
   }
   const scoredCount = results.questions.filter((s) => s.scored).length
   const rows: Cell[][] = [header]
@@ -88,8 +98,12 @@ export function personRows(results: GameResults): Cell[][] {
       if (!s.scored) continue
       const cell = p.cells[s.index]
       row.push(cell ? percent(cell.correctness) : null)
+      if (results.teamRound) row.push(cell ? percent(cell.correctness2 ?? null) : null)
       if (withPoints) row.push(cell?.points ?? null)
       row.push(cell ? seconds(cell.responseMs) : null)
+      if (results.confidence) {
+        row.push(cell?.confidence ? CONFIDENCE_LABELS[cell.confidence] : null)
+      }
     }
     rows.push(row)
   }

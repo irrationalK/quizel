@@ -2,13 +2,18 @@ import { describe, expect, it } from 'vitest'
 import type { AnswerRow } from './backend'
 import { buildSummary, resultKind, UNTAGGED } from './summary'
 
-const answer = (questionIndex: number, correctness: number | null, round = 1): AnswerRow => ({
+const answer = (
+  questionIndex: number,
+  correctness: number | null,
+  round = 1,
+  confidence: number | null = null,
+): AnswerRow => ({
   id: `${questionIndex}-${round}`,
   playerId: 'p',
   questionIndex,
   round,
   payload: {},
-  confidence: null,
+  confidence,
   responseMs: 1000,
   correctness,
   points: null,
@@ -37,6 +42,8 @@ describe('buildSummary', () => {
         { tag: 'Symmetrie', correct: 1, total: 3 },
         { tag: 'Nullstellen', correct: 1, total: 2 },
       ],
+      improved: [],
+      sureWrong: [],
     })
   })
 
@@ -46,8 +53,32 @@ describe('buildSummary', () => {
     expect(s.byTag).toEqual([{ tag: UNTAGGED, correct: 1, total: 2 }])
   })
 
-  it('nimmt bei Neuabstimmung die letzte Runde', () => {
-    const s = buildSummary([['A']], [answer(0, 1, 2), answer(0, 0, 1)])
+  it('wertet Runde 1 (allein) und markiert Verbesserungen in Runde 2', () => {
+    const s = buildSummary(
+      [['A'], ['A'], ['B'], ['B']],
+      [
+        answer(0, 1, 2),
+        answer(0, 0, 1), // verbessert
+        answer(1, 1, 1),
+        answer(1, 0, 2), // verschlechtert: zählt trotzdem als richtig
+        answer(2, 0.5, 1),
+        answer(2, 0.5, 2), // teilweise bleibt teilweise
+        answer(3, 1, 2), // Runde 1 nicht beantwortet → verbessert
+      ],
+    )
     expect(s.correct).toBe(1)
+    expect(s.byTag).toEqual([
+      { tag: 'A', correct: 1, total: 2 },
+      { tag: 'B', correct: 0, total: 2 },
+    ])
+    expect(s.improved).toEqual([0, 3])
+  })
+
+  it('markiert „falsch, aber sicher“ nur in Runde 1', () => {
+    const s = buildSummary(
+      [['A'], ['A'], ['A'], ['A']],
+      [answer(0, 0, 1, 1), answer(1, 0.5, 1, 1), answer(2, 1, 1, 1), answer(3, 0, 1, 3)],
+    )
+    expect(s.sureWrong).toEqual([0, 1])
   })
 })

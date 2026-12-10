@@ -217,3 +217,70 @@ div.media {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
+
+/* Teamrunde */
+.roundSticker {
+  align-self: center;
+  text-align: center;
+}
+
+.teamHint {
+  display: block;
+}
+
+.teamValues {
+  margin: var(--s2) 0 0;
+  padding-left: var(--s5);
+}
+
+.rounds {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rounds li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.rounds li > span {
+  flex: 1 1 100%;
+  font-weight: 700;
+}
+
+.roundPoints {
+  font-size: var(--fs-lg);
+}
+
+.marker {
+  margin: var(--s3) 0 0;
+}
+
+/* Sicherheitsabfrage */
+.confidence {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.confidence legend {
+  margin-bottom: var(--s2);
+  font-weight: 700;
+}
+
+.confidence div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s2);
+}

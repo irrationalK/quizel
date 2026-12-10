@@ -4,6 +4,7 @@ import { remainingMs, parseServerTimestamp } from '../../core/clock'
 import { advance, skip } from '../../core/hostFlow'
 import { isOlderGame } from '../../core/gameOrder'
 import type { PartialSettings } from '../../core/settings'
+import { joinedDuringRound2 } from '../../core/teamRound'
 import type { BaseQuestion } from '../../core/types'
 import { getLogicFor } from '../../questions/logicRegistry'
 
@@ -29,6 +30,10 @@ export type HostGameState = {
   /** Teams des Spiels (leer im Einzelmodus) */
   teams: TeamRow[]
   answerCount: number
+  /** Spieler, die in der aktuellen Phase antworten (aktiv; Teamrunde: ohne Beitritt in Runde 2) */
+  eligible: PlayerRow[]
+  /** IDs der Spieler, die in der aktuellen Frage/Runde schon geantwortet haben */
+  answeredIds: Set<string>
   error: string | null
   busy: boolean
   advance(): void
@@ -147,12 +152,14 @@ export function useHostGame({
 
   // Neue Frage/Runde → Zähler neu einlesen
   const phaseKey = game ? `${game.currentIndex}:${game.round}` : ''
-  // nur Antworten aktiver (nicht entfernter) Spieler zählen
-  const activeIds = new Set(players.filter((p) => !p.kicked).map((p) => p.id))
-  const answerCount =
-    answerTally.key === phaseKey
-      ? answerTally.playerIds.filter((id) => activeIds.has(id)).length
-      : 0
+  // nur Antworten aktiver (nicht entfernter) Spieler zählen; wer während Runde 2 der
+  // Teamrunde beitritt, ist erst ab der nächsten Frage dabei (CLAUDE.md 6.6)
+  const eligible = players.filter((p) => !p.kicked && !(game && joinedDuringRound2(game, p)))
+  const eligibleIds = new Set(eligible.map((p) => p.id))
+  const answeredIds = new Set(
+    answerTally.key === phaseKey ? answerTally.playerIds.filter((id) => eligibleIds.has(id)) : [],
+  )
+  const answerCount = answeredIds.size
   useEffect(() => {
     void refreshAnswers()
   }, [phaseKey, refreshAnswers])
@@ -177,7 +184,7 @@ export function useHostGame({
     [backend, acceptGame],
   )
 
-  const activePlayers = players.filter((p) => !p.kicked).length
+  const activePlayers = eligible.length
 
   // Automatisch schließen: Zeit abgelaufen oder alle haben geantwortet (CLAUDE.md 6.1)
   useEffect(() => {
@@ -249,6 +256,8 @@ export function useHostGame({
     questions,
     players,
     answerCount,
+    eligible,
+    answeredIds,
     error: error ?? syncError,
     busy,
     advance: () => void run(advance),

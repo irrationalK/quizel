@@ -10,8 +10,12 @@ export function FinderrorPlayerView({
   data,
   disabled,
   onSubmit,
+  initialAnswer,
+  submitLabel,
 }: PlayerViewProps<FinderrorPublic, FinderrorAnswer>) {
-  const [line, setLine] = useState<number | null>(null)
+  const [line, setLine] = useState<number | null>(() =>
+    initialAnswer && initialAnswer.line < data.lines.length ? initialAnswer.line : null,
+  )
   return (
     <div>
       <p className={styles.hint}>Tippe die erste Zeile an, in der ein Fehler steckt.</p>
@@ -41,7 +45,7 @@ export function FinderrorPlayerView({
         disabled={disabled || line === null}
         onClick={() => line !== null && onSubmit({ line })}
       >
-        Abgeben
+        {submitLabel ?? 'Abgeben'}
       </Button>
     </div>
   )

@@ -11,6 +11,7 @@ import type {
   Leaderboard,
   PublicQuestion,
   RevealInfo,
+  TeamHint,
 } from './types'
 
 export type GameRow = {
@@ -152,6 +153,12 @@ export interface HostBackend {
   listAnswers(gameId: string, index: number, round: number): Promise<AnswerRow[]>
   startPhase(gameId: string, change: PhaseChange): Promise<GameRow>
   applyResults(gameId: string, results: AnswerResult[]): Promise<void>
+  /** Teamrunde: Verteilung aus Runde 1 je Team speichern (vor dem Start von Runde 2) */
+  saveTeamHints(
+    gameId: string,
+    index: number,
+    hints: { teamId: string; hint: TeamHint }[],
+  ): Promise<void>
   subscribeGame(gameId: string, onChange: (game: GameRow) => void): Unsubscribe
   /** meldet neue/geänderte Spieler bzw. Antworten (Inhalt wird neu abgefragt) */
   subscribePlayers(gameId: string, onChange: () => void): Unsubscribe
@@ -174,6 +181,10 @@ export interface PlayerBackend {
     payload: unknown,
     confidence?: number | null,
   ): Promise<{ answerId: string; responseMs: number }>
+  /** Sicherheitsabfrage nachtragen (1 sicher, 2 unsicher, 3 geraten), solange die Frage läuft */
+  setConfidence(gameId: string, index: number, round: number, confidence: number): Promise<void>
+  /** Teamrunde: Verteilung aus Runde 1 im eigenen Team (null ohne Team bzw. noch nicht da) */
+  getMyTeamHint(gameId: string, index: number): Promise<TeamHint | null>
   subscribeGame(gameId: string, onChange: (game: GameRow) => void): Unsubscribe
 }
 
@@ -211,6 +222,9 @@ const MESSAGES: Record<string, string> = {
   wrong_question: 'Diese Frage ist nicht mehr aktuell.',
   time_up: 'Die Zeit ist abgelaufen.',
   already_answered: 'Du hast schon geantwortet.',
+  joined_late: 'Du bist ab der nächsten Frage dabei.',
+  confidence_invalid: 'Ungültige Angabe zur Sicherheit.',
+  answer_not_found: 'Zu dieser Frage gibt es keine Antwort von dir.',
   payload_invalid: 'Die Antwort ist ungültig.',
   forbidden: 'Keine Berechtigung.',
   quiz_not_found: 'Das Quiz wurde nicht gefunden.',
