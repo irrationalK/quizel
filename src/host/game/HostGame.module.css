@@ -475,3 +475,70 @@ div.media {
     transform: scale(1);
   }
 }
+
+/* Teamrunde (CLAUDE.md 6.6) */
+.roundTitle {
+  margin: 0;
+}
+
+.transition {
+  display: grid;
+  justify-items: center;
+  gap: var(--s5);
+  padding: var(--s7) 0;
+  font-size: var(--fs-xl);
+  text-align: center;
+}
+
+.transition > span {
+  font-size: clamp(2rem, 6vw, 5rem);
+}
+
+.teamCounters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.teamCounters li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s4);
+  font-size: var(--fs-lg);
+  background: var(--team);
+  border: var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.teamCounters strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.teamDone {
+  outline: 4px solid var(--correct);
+  outline-offset: 2px;
+}
+
+.teamName {
+  font-weight: 700;
+}
+
+.rounds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s6);
+  align-items: start;
+}
+
+.rounds h3 {
+  margin: 0 0 var(--s3);
+}
+
+.rounds h3 span {
+  font-weight: 600;
+}

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { PlayerBackend } from '../../core/backend'
-import { remainingMs } from '../../core/clock'
 import { resolveSettings } from '../../core/settings'
-import { joinedDuringRound2, transitionEndsAt } from '../../core/teamRound'
+import { joinedDuringRound2 } from '../../core/teamRound'
+import { useTransitionLeft } from '../../lib/useTransitionLeft'
 import { getModule } from '../../questions/registry'
 import { createPlayerBackend } from '../../lib/gameBackend'
 import { useClockOffset } from '../../lib/useClockOffset'
@@ -216,20 +216,4 @@ function KickedNotice({
       <Link to="/">Zur Startseite</Link>
     </div>
   )
-}
-
-/** Teamrunde: verbleibende ms des Übergangs „Jetzt im Team!“ (Serverzeit), sonst 0 */
-function useTransitionLeft(
-  game: Parameters<typeof transitionEndsAt>[0] | null,
-  offsetMs: number,
-): number {
-  const endsAt = game ? transitionEndsAt(game) : null
-  const [, tick] = useState(0)
-  const left = endsAt === null ? 0 : remainingMs(endsAt, offsetMs)
-  useEffect(() => {
-    if (left <= 0) return
-    const t = setTimeout(() => tick((n) => n + 1), Math.min(left, 250))
-    return () => clearTimeout(t)
-  }, [left])
-  return Math.max(0, left)
 }

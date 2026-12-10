@@ -141,6 +141,45 @@ describe('ResultsView', () => {
     expect(text).toContain('Anna')
   })
 
+  it('Teamrunde und Sicherheitsabfrage: Runden im Vergleich, Wechsel je Team, Matrix', () => {
+    const team = {
+      id: 't1',
+      gameId: 'g1',
+      name: 'Füchse',
+      color: null,
+      icon: null,
+      sort: 0,
+      score: 0,
+    }
+    const d = data({ teamRound: true, confidence: 'ask' })
+    d.game = { ...d.game, mode: 'team' }
+    d.teams = [team]
+    d.players = d.players.map((p) => ({ ...p, teamId: 't1' }))
+    d.answers = [
+      { ...answer('p1', 0, { selected: ['b'] }, 1), points: 0, confidence: 1 },
+      {
+        ...answer('p2', 0, { selected: ['a'] }, 0, 'Vorzeichen beachten.'),
+        points: 0,
+        confidence: 1,
+      },
+      { ...answer('p1', 0, { selected: ['b'] }, 1), round: 2 },
+      { ...answer('p2', 0, { selected: ['b'] }, 1), round: 2 },
+    ]
+    renderView(d)
+    expect(
+      screen.getByRole('heading', { name: 'Diagnose nach Themen (Runde 1, allein)' }),
+    ).toBeTruthy()
+    expect(screen.getByText(/1 verbessert/)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Teamrunde: Wechsel je Team' })).toBeTruthy()
+    expect(screen.getByText(/1× falsch, aber sicher/)).toBeTruthy()
+    const matrix = screen.getByRole('table', { name: 'Ergebnis und Sicherheit' })
+    expect(within(matrix).getAllByRole('row')).toHaveLength(4)
+    // Zelle von Ben: Runde 1 falsch (sicher), Runde 2 richtig
+    expect(
+      screen.getByLabelText('Runde 1: falsch · sicher · Runde 2: richtig · 1000 Punkte · 3 s'),
+    ).toBeTruthy()
+  })
+
   it('Löschen ruft onDelete', () => {
     const onDelete = vi.fn()
     renderView(data(), onDelete)

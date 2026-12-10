@@ -9,7 +9,7 @@ import {
   type Level,
   type QuestionStats,
 } from '../../core/results'
-import { resultKind } from '../../core/summary'
+import { CONFIDENCE_LABELS, isSureWrong, resultKind } from '../../core/summary'
 import { MathText } from '../../math/MathText'
 import type { GameResultData } from '../../lib/gameResults'
 import { getLogicFor } from '../../questions/logicRegistry'
@@ -122,6 +122,8 @@ export function ResultsView({ data, onDelete, busy = false }: Props) {
       ) : (
         <>
           <TagCard results={results} />
+          {results.teamRound && <TeamChangeCard results={results} />}
+          {results.confidence && <ConfidenceCard results={results} />}
           <section className={page.stack} aria-label="Fragen">
             <h2>Fragen</h2>
             {results.questions.map((s) => (
@@ -146,7 +148,7 @@ function TagCard({ results }: { results: GameResults }) {
   return (
     <Card className={page.stack}>
       <div className={styles.cardHead}>
-        <h2>Diagnose nach Themen</h2>
+        <h2>Diagnose nach Themen{results.teamRound ? ' (Runde 1, allein)' : ''}</h2>
         {results.share !== null && (
           <Sticker tone="yellow" rotate={2}>
             gesamt {percent.format(results.share)} richtig
@@ -189,10 +191,26 @@ function QuestionCard({ stats: s }: { stats: QuestionStats }) {
         </h3>
         {s.share !== null && (
           <span className={styles.share} data-level={levelFor(s.share)}>
+            {s.round2 ? 'Runde 1: ' : ''}
             {percent.format(s.share)} richtig
           </span>
         )}
       </div>
+      {s.round2 && (
+        <p className={styles.rounds}>
+          <span>
+            Runde 1 (allein): <strong>{percent.format(s.share ?? 0)}</strong>
+          </span>
+          <span aria-hidden="true">→</span>
+          <span>
+            Runde 2 (Team): <strong>{percent.format(s.round2.share)}</strong>
+          </span>
+          <span>
+            · {s.round2.improved} verbessert ({percent.format(s.round2.improved / s.participants)})
+            {s.round2.worsened > 0 && ` · ${s.round2.worsened} verschlechtert`}
+          </span>
+        </p>
+      )}
       <MathText block text={s.question.prompt} />
       <p className={styles.small}>
         {s.answered} von {s.participants} haben geantwortet
@@ -202,6 +220,11 @@ function QuestionCard({ stats: s }: { stats: QuestionStats }) {
         {s.avgResponseMs !== null && ` · ⌀ ${seconds.format(s.avgResponseMs / 1000)} s`}
         {s.question.tags?.length ? ` · Themen: ${s.question.tags.join(', ')}` : ''}
       </p>
+      {s.sureWrong > 0 && (
+        <p className={styles.sureWrong}>
+          <strong>{s.sureWrong}× falsch, aber sicher</strong> – Hinweis auf eine Fehlvorstellung
+        </p>
+      )}
       {s.topMistake && (
         <div className={styles.mistake}>
           <strong>Häufigster Fehler ({s.topMistake.count}×):</strong>{' '}
@@ -210,9 +233,34 @@ function QuestionCard({ stats: s }: { stats: QuestionStats }) {
       )}
       {mod && (
         <details className={styles.details}>
-          <summary>{s.scored ? 'Verteilung und Lösung' : 'Verteilung'}</summary>
+          <summary>
+            {s.scored ? 'Verteilung und Lösung' : 'Verteilung'}
+            {s.round2 ? ' (Runde 2, Runde 1 zum Vergleich)' : ''}
+          </summary>
           <div className={styles.reveal}>
-            <mod.RevealView question={q} data={q.data} reveal={s.reveal} />
+            {s.reveal.round1 ? (
+              <div className={styles.revealRounds}>
+                <section>
+                  <h4>Runde 1 · allein</h4>
+                  <mod.RevealView
+                    question={q}
+                    data={q.data}
+                    reveal={{
+                      ...s.reveal,
+                      distribution: s.reveal.round1.distribution,
+                      correctShare: s.reveal.round1.correctShare,
+                    }}
+                    compact
+                  />
+                </section>
+                <section>
+                  <h4>Runde 2 · im Team</h4>
+                  <mod.RevealView question={q} data={q.data} reveal={s.reveal} compact />
+                </section>
+              </div>
+            ) : (
+              <mod.RevealView question={q} data={q.data} reveal={s.reveal} />
+            )}
           </div>
         </details>
       )}
@@ -268,10 +316,22 @@ function PersonTable({ results }: { results: GameResults }) {
                   }
                   const kind = resultKind(cell.correctness)
                   const c = CELL[kind]
+                  const kind2 =
+                    cell.correctness2 === undefined
+                      ? null
+                      : cell.correctness2 === null
+                        ? 'none'
+                        : resultKind(cell.correctness2)
+                  const sure = isSureWrong(cell)
                   const detail = [
-                    kind === 'partial' && cell.correctness !== null
-                      ? percent.format(cell.correctness)
-                      : c.label,
+                    (kind2 ? 'Runde 1: ' : '') +
+                      (kind === 'partial' && cell.correctness !== null
+                        ? percent.format(cell.correctness)
+                        : c.label),
+                    cell.confidence ? CONFIDENCE_LABELS[cell.confidence] : null,
+                    kind2
+                      ? `Runde 2: ${kind2 === 'none' ? 'keine Antwort' : CELL[kind2].label}`
+                      : null,
                     withPoints && cell.points !== null ? `${Math.round(cell.points)} Punkte` : null,
                     cell.responseMs !== null ? `${seconds.format(cell.responseMs / 1000)} s` : null,
                   ]
@@ -284,8 +344,15 @@ function PersonTable({ results }: { results: GameResults }) {
                       data-result={kind}
                       title={detail}
                       aria-label={detail}
+                      data-sure-wrong={sure || undefined}
                     >
                       {c.symbol}
+                      {sure && <span className={styles.sureMark}>!</span>}
+                      {kind2 && (
+                        <span className={styles.round2}>
+                          →{kind2 === 'none' ? '–' : CELL[kind2].symbol}
+                        </span>
+                      )}
                     </td>
                   )
                 })}
@@ -294,7 +361,102 @@ function PersonTable({ results }: { results: GameResults }) {
           </tbody>
         </table>
       </div>
-      <p className={styles.small}>✓ richtig · ½ teilweise richtig · ✗ falsch · – keine Antwort</p>
+      <p className={styles.small}>
+        ✓ richtig · ½ teilweise richtig · ✗ falsch · – keine Antwort
+        {results.teamRound && ' · →✓ Ergebnis in Runde 2 (Team)'}
+        {results.confidence && ' · ! falsch, aber sicher'}
+      </p>
+    </Card>
+  )
+}
+
+/** Teamrunde: Wechsel je Team von Runde 1 zu Runde 2 (über alle Fragen) */
+function TeamChangeCard({ results }: { results: GameResults }) {
+  return (
+    <Card className={page.stack}>
+      <h2>Teamrunde: Wechsel je Team</h2>
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">Team</th>
+              <th scope="col" className={styles.num}>
+                Mitglieder
+              </th>
+              <th scope="col" className={styles.num}>
+                falsch → richtig
+              </th>
+              <th scope="col" className={styles.num}>
+                richtig → falsch
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {results.teams.map((t) => (
+              <tr key={t.team.id}>
+                <th scope="row">{t.team.name}</th>
+                <td className={styles.num}>{t.members}</td>
+                <td className={styles.num}>{t.improved}</td>
+                <td className={styles.num}>{t.worsened}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className={styles.small}>
+        Gezählt über alle Fragen: wie oft ein Mitglied in Runde 1 nicht vollständig richtig und in
+        Runde 2 richtig lag (bzw. umgekehrt).
+      </p>
+    </Card>
+  )
+}
+
+const KIND_LABEL: Record<ResultKind, string> = {
+  correct: 'richtig',
+  partial: 'teilweise',
+  wrong: 'falsch',
+}
+
+/** Sicherheitsabfrage: Ergebnis × Angabe (CLAUDE.md 9) */
+function ConfidenceCard({ results }: { results: GameResults }) {
+  const matrix = results.confidence ?? []
+  return (
+    <Card className={page.stack}>
+      <h2>Sicherheit{results.teamRound ? ' (Runde 1)' : ''}</h2>
+      <div className={styles.tableWrap}>
+        <table className={styles.table} aria-label="Ergebnis und Sicherheit">
+          <thead>
+            <tr>
+              <th scope="col">Ergebnis</th>
+              {[1, 2, 3].map((c) => (
+                <th key={c} scope="col" className={styles.num}>
+                  {CONFIDENCE_LABELS[c]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {matrix.map((row) => (
+              <tr key={row.kind}>
+                <th scope="row">{KIND_LABEL[row.kind]}</th>
+                {row.counts.map((n, i) => (
+                  <td
+                    key={i}
+                    className={styles.num}
+                    data-highlight={(row.kind !== 'correct' && i === 0 && n > 0) || undefined}
+                  >
+                    {n}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className={styles.small}>
+        Hervorgehoben: falsch bzw. teilweise richtig, aber „sicher“ – Hinweis auf eine
+        Fehlvorstellung.
+      </p>
     </Card>
   )
 }

@@ -68,7 +68,11 @@ export function SettingsForm({
             <h3 className={styles.heading}>Punkte und Rangliste</h3>
             <Toggle
               label="Schnelligkeit zählt"
-              hint="Wer schneller richtig antwortet, bekommt mehr Punkte."
+              hint={
+                mode === 'team' && s.teamRound
+                  ? 'Zählt nur in Runde 2. Bei der Teamrunde empfohlen: aus – Besprechen braucht Zeit.'
+                  : 'Wer schneller richtig antwortet, bekommt mehr Punkte.'
+              }
               checked={s.speedPoints}
               disabled={disabled || noScoring}
               onChange={(speedPoints) => set({ speedPoints })}
@@ -118,6 +122,13 @@ export function SettingsForm({
               checked={s.shuffleOptions}
               disabled={disabled || !s.showQuestionOnDevice}
               onChange={(shuffleOptions) => set({ shuffleOptions })}
+            />
+            <Toggle
+              label="Sicherheitsabfrage"
+              hint="Nach der Antwort: sicher, unsicher oder geraten? Nur für die Auswertung, ohne Einfluss auf Punkte."
+              checked={s.confidence !== 'off'}
+              disabled={disabled}
+              onChange={(on) => set({ confidence: on ? 'ask' : 'off' })}
             />
             <Toggle
               label="Späteres Beitreten erlauben"

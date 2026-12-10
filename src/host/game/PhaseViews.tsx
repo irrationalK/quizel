@@ -11,6 +11,7 @@ import type {
 import { MathText } from '../../math/MathText'
 import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
+import { useTransitionLeft } from '../../lib/useTransitionLeft'
 import { Animal, Card, Sticker } from '../../ui'
 import { AnimatedRanking, type RankingRow } from './AnimatedRanking'
 import { SettingsForm } from '../setup/SettingsForm'
@@ -117,21 +118,85 @@ function Media({ q }: { q: PublicQuestion }) {
   return <QuestionMedia media={q.media} variant="beamer" className={styles.media} />
 }
 
+/** Teamrunde, Runde 2: Zähler je Team (Tier mit „3 / 6“), keine Antwortverteilung */
+function TeamCounters({
+  teams,
+  players,
+  answeredIds,
+}: {
+  teams: TeamRow[]
+  players: PlayerRow[]
+  answeredIds: Set<string>
+}) {
+  const groups: { key: string; team: TeamRow | null; members: PlayerRow[] }[] = teams.map(
+    (team) => ({ key: team.id, team, members: players.filter((p) => p.teamId === team.id) }),
+  )
+  const without = players.filter((p) => !teams.some((t) => t.id === p.teamId))
+  if (without.length > 0) groups.push({ key: 'ohne', team: null, members: without })
+  return (
+    <ul className={styles.teamCounters} aria-label="Antworten je Team">
+      {groups
+        .filter((g) => g.members.length > 0)
+        .map(({ key, team, members }) => {
+          const done = members.filter((p) => answeredIds.has(p.id)).length
+          return (
+            <li
+              key={key}
+              className={done === members.length ? styles.teamDone : undefined}
+              style={{ ['--team' as string]: teamColor(team?.color ?? null) }}
+            >
+              {team?.icon && <Animal kind={team.icon} color="var(--paper)" size="1.6em" />}
+              <span className={styles.teamName}>{team?.name ?? 'ohne Team'}</span>
+              <strong>
+                {done} / {members.length}
+              </strong>
+            </li>
+          )
+        })}
+    </ul>
+  )
+}
+
 export function QuestionView({
   game,
   question,
   answerCount,
   playerCount,
   offsetMs,
+  teams = [],
+  players = [],
+  answeredIds = new Set(),
 }: {
   game: GameRow
   question: PublicQuestion
   answerCount: number
   playerCount: number
   offsetMs: number
+  /** Teamrunde: Teams, antwortberechtigte Spieler und wer schon geantwortet hat */
+  teams?: TeamRow[]
+  players?: PlayerRow[]
+  answeredIds?: Set<string>
 }) {
   const mod = getModule(question.type)
   const closed = game.status === 'closed'
+  const teamRound = !!question.teamRound
+  const round2 = teamRound && game.round === 2
+  const transitionLeft = useTransitionLeft(
+    round2 && game.status === 'question' ? game : null,
+    offsetMs,
+  )
+  if (transitionLeft > 0) {
+    return (
+      <FitStage>
+        <div className={styles.transition}>
+          <Sticker tone="yellow" size="lg" rotate={-3}>
+            Jetzt im Team!
+          </Sticker>
+          <p>Besprecht euch und antwortet dann gemeinsam neu.</p>
+        </div>
+      </FitStage>
+    )
+  }
   if (mod && !mod.hasAnswer) {
     // Infofolie: Titel, Inhalt und Medien – ohne Countdown und Zähler
     return (
@@ -151,7 +216,23 @@ export function QuestionView({
     <div className={styles.questionLayout}>
       <FitStage>
         <div className={styles.question}>
+          {teamRound && !closed && (
+            <p className={styles.roundTitle}>
+              {round2 ? (
+                <Sticker tone="green-soft" size="lg" rotate={-2}>
+                  Runde 2 – besprecht euch im Team
+                </Sticker>
+              ) : (
+                <Sticker tone="blue-soft" size="lg" rotate={-2}>
+                  Runde 1 – jede*r für sich
+                </Sticker>
+              )}
+            </p>
+          )}
           <MathText block text={question.prompt} className={styles.prompt} />
+          {round2 && !closed && (
+            <TeamCounters teams={teams} players={players} answeredIds={answeredIds} />
+          )}
           <div className={question.media ? styles.withMedia : styles.body}>
             <Media q={question} />
             {mod && (
@@ -200,7 +281,40 @@ export function RevealStage({ game, question }: { game: GameRow; question: Publi
           </Sticker>
         )}
       </div>
-      <mod.RevealView question={question} data={question.data} reveal={reveal} />
+      {reveal.round1 ? (
+        // Teamrunde: Effekt der Diskussion – Runde 1 und Runde 2 nebeneinander
+        <div className={styles.rounds}>
+          <section>
+            <h3>
+              Runde 1 · allein
+              {reveal.round1.correctShare !== null && (
+                <span> – {percent.format(reveal.round1.correctShare)} richtig</span>
+              )}
+            </h3>
+            <mod.RevealView
+              question={question}
+              data={question.data}
+              reveal={{
+                ...reveal,
+                distribution: reveal.round1.distribution,
+                correctShare: reveal.round1.correctShare,
+              }}
+              compact
+            />
+          </section>
+          <section>
+            <h3>
+              Runde 2 · im Team
+              {reveal.correctShare !== null && (
+                <span> – {percent.format(reveal.correctShare)} richtig</span>
+              )}
+            </h3>
+            <mod.RevealView question={question} data={question.data} reveal={reveal} compact />
+          </section>
+        </div>
+      ) : (
+        <mod.RevealView question={question} data={question.data} reveal={reveal} />
+      )}
       {reveal.explanation && (
         <Card tone="yellow-soft" className={styles.explanation}>
           <strong>Erklärung</strong>
