@@ -22,8 +22,10 @@ export type PastGame = {
 export async function listGames(): Promise<PastGame[]> {
   const { data, error } = await requireSupabase()
     .from('games')
+    // Fremdschlüssel ausdrücklich nennen: answer_drafts verbindet games und players ein
+    // zweites Mal, sonst meldet PostgREST „more than one relationship was found“
     .select(
-      'id, quiz_title, mode, status, settings, question_count, created_at, expires_at, players(count)',
+      'id, quiz_title, mode, status, settings, question_count, created_at, expires_at, players!players_game_id_fkey(count)',
     )
     .order('created_at', { ascending: false })
   if (error) throw new BackendError('unknown', `Spiele: ${error.message}`)
