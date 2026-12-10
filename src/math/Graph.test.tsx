@@ -9,6 +9,7 @@ import {
   graphAspect,
   gridStep,
   gridValues,
+  labelNormal,
   tickStep,
   type JxgBoard,
 } from './graphBoard'
@@ -133,16 +134,47 @@ describe('drawGraph', () => {
 
   it('zeichnet Strecken (auch senkrecht) und Vielecke', () => {
     const calls = record(geometry)
-    const segment = calls.find((c) => c.type === 'segment' && c.attrs?.name === 'h')
+    const segment = calls.find((c) => c.type === 'segment' && c.attrs?.dash === 2)
     expect(segment?.parents).toEqual([
       [1, 0],
       [1, 3],
     ])
-    expect(segment?.attrs?.dash).toBe(2)
     const polygon = calls.find((c) => c.type === 'polygon')
     expect(polygon?.parents).toHaveLength(4)
     expect(polygon?.attrs?.fillOpacity).toBe(0.3)
     expect(calls.filter((c) => c.type === 'axis')).toHaveLength(2)
+  })
+
+  it('beschriftet Strecken mit Abstand zur Linie und Vielecke in der Mitte', () => {
+    const texts = record(geometry).filter((c) => c.type === 'text')
+    const at = (name: string) => {
+      const [x, y] = texts.find((t) => t.parents[2] === name)!.parents as [
+        () => number,
+        () => number,
+      ]
+      return [x(), y()]
+    }
+    // senkrechte Strecke h: links daneben (weg vom Rechteck), 20 px bei 50 px je Einheit
+    expect(at('h')).toEqual([0.6, 1.5])
+    expect(at('R')).toEqual([3.5, 2])
+    expect(texts[0].attrs?.fontSize).toBe(18)
+  })
+
+  it('legt Beschriftungen außen an ein Dreieck', () => {
+    const triangle: [number, number][][] = [
+      [
+        [0, 0],
+        [4, 0],
+        [4, 3],
+      ],
+    ]
+    const round = (v: number[]) => v.map((x) => Math.round(x) + 0)
+    expect(round(labelNormal([0, 0], [4, 0], triangle))).toEqual([0, -1]) // unten
+    expect(round(labelNormal([4, 0], [4, 3], triangle))).toEqual([1, 0]) // rechts
+    const [nx, ny] = labelNormal([0, 0], [4, 3], triangle) // Hypotenuse: links oben
+    expect(nx).toBeLessThan(0)
+    expect(ny).toBeGreaterThan(0)
+    expect(round(labelNormal([0, 0], [2, 0]))).toEqual([0, 1]) // ohne Vieleck: oben
   })
 
   it('ohne Achsen bleibt das Gitter als eigene Linien', () => {

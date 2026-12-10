@@ -9,6 +9,9 @@ export type JxgBoard = {
   on: (event: string, handler: (...args: never[]) => void) => void
   getUsrCoordsOfMouse: (event: unknown) => [number, number]
   update: () => void
+  /** Pixel je Einheit (von JSXGraph gesetzt, ändert sich beim Vergrößern) */
+  unitX?: number
+  unitY?: number
 }
 export type Jxg = {
   JSXGraph: {
@@ -121,6 +124,42 @@ const axesParents = [
   ['y', [0, 0], [0, 1]],
 ] as const
 
+type Coord = [number, number]
+
+/** Schwerpunkt der Ecken (Beschriftung eines Vielecks) */
+export function centroid(points: Coord[]): Coord {
+  const n = points.length || 1
+  return [points.reduce((s, p) => s + p[0], 0) / n, points.reduce((s, p) => s + p[1], 0) / n]
+}
+
+/**
+ * Richtung (Einheitsvektor) senkrecht zur Strecke, auf der die Beschriftung steht:
+ * weg vom nächsten Vieleck (z. B. außen an der Seite eines Dreiecks), sonst nach oben bzw. rechts.
+ */
+export function labelNormal(from: Coord, to: Coord, polygons: Coord[][] = []): Coord {
+  const dx = to[0] - from[0]
+  const dy = to[1] - from[1]
+  const len = Math.hypot(dx, dy) || 1
+  let n: Coord = [-dy / len, dx / len]
+  const mid: Coord = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]
+  const centers = polygons.map(centroid)
+  if (centers.length) {
+    const near = centers.reduce((a, b) =>
+      Math.hypot(b[0] - mid[0], b[1] - mid[1]) < Math.hypot(a[0] - mid[0], a[1] - mid[1]) ? b : a,
+    )
+    const side = (near[0] - mid[0]) * n[0] + (near[1] - mid[1]) * n[1]
+    if (side > 1e-9) n = [-n[0], -n[1]]
+    else if (Math.abs(side) <= 1e-9 && (n[1] < 0 || (n[1] === 0 && n[0] < 0))) n = [-n[0], -n[1]]
+  } else if (n[1] < 0 || (n[1] === 0 && n[0] < 0)) {
+    n = [-n[0], -n[1]]
+  }
+  return n
+}
+
+/** Heller Rand um Beschriftungen: bleibt lesbar, auch wo eine Linie in der Nähe ist */
+const LABEL_HALO =
+  'text-shadow: 0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 4px var(--paper); font-weight: 700;'
+
 let jxgPromise: Promise<Jxg> | null = null
 export function loadJxg(): Promise<Jxg> {
   jxgPromise ??= import('jsxgraph').then((m) => ((m as { default?: unknown }).default ?? m) as Jxg)
@@ -209,6 +248,20 @@ export function drawGraph(board: JxgBoard, spec: GraphSpec, variant: GraphVarian
   }
 
   const strokeWidth = beamer ? 4 : 2.5
+  // Beschriftungen von Strecken und Vielecken: größer, mit Abstand zur Linie
+  const labelSize = beamer ? 28 : 18
+  const label = (x: () => number, y: () => number, text: string) =>
+    board.create('text', [x, y, text], {
+      fontSize: labelSize,
+      strokeColor: ink,
+      anchorX: 'middle',
+      anchorY: 'middle',
+      fixed: true,
+      highlight: false,
+      display: 'html',
+      cssStyle: LABEL_HALO,
+    })
+  const polygonPoints = (spec.polygons ?? []).map((p) => p.points)
   ;(spec.polygons ?? []).forEach((poly, i) => {
     const color = functionColor(poly.color, i)
     board.create('polygon', poly.points, {
@@ -217,12 +270,18 @@ export function drawGraph(board: JxgBoard, spec: GraphSpec, variant: GraphVarian
       highlight: false,
       fixed: true,
       hasInnerPoints: false,
-      name: poly.label ?? '',
-      withLabel: Boolean(poly.label),
-      label: { fontSize, strokeColor: ink },
+      withLabel: false,
       vertices: { visible: false, fixed: true, withLabel: false },
       borders: { strokeColor: color, strokeWidth, highlight: false, fixed: true },
     })
+    if (poly.label) {
+      const [cx, cy] = centroid(poly.points)
+      label(
+        () => cx,
+        () => cy,
+        poly.label,
+      )
+    }
   })
 
   ;(spec.segments ?? []).forEach((seg, i) => {
@@ -232,10 +291,20 @@ export function drawGraph(board: JxgBoard, spec: GraphSpec, variant: GraphVarian
       dash: seg.dashed ? 2 : 0,
       highlight: false,
       fixed: true,
-      name: seg.label ?? '',
-      withLabel: Boolean(seg.label),
-      label: { fontSize, strokeColor: ink, offset: [6, 10] },
+      withLabel: false,
     })
+    if (seg.label) {
+      const [nx, ny] = labelNormal(seg.from, seg.to, polygonPoints)
+      const mx = (seg.from[0] + seg.to[0]) / 2
+      const my = (seg.from[1] + seg.to[1]) / 2
+      // Abstand in Pixeln: halbe Schrifthöhe plus Linie plus Luft
+      const gap = labelSize * 0.75 + strokeWidth + 4
+      label(
+        () => mx + (nx * gap) / (board.unitX || 50),
+        () => my + (ny * gap) / (board.unitY || 50),
+        seg.label,
+      )
+    }
   })
 
   spec.functions.forEach((fn, i) => {
