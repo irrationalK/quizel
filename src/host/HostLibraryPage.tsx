@@ -129,6 +129,9 @@ export function HostLibraryPage() {
         <Link to="/host/teams" className={styles.toolbarLink}>
           Team-Listen
         </Link>
+        <Link to="/host/games" className={styles.toolbarLink}>
+          Vergangene Spiele
+        </Link>
         <div className={styles.search}>
           <Input
             label="Suchen"

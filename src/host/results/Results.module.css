@@ -1,0 +1,210 @@
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.head h1 {
+  margin: 0;
+}
+
+.head p {
+  margin: 0;
+}
+
+.kicker {
+  font-size: var(--fs-sm);
+}
+
+.stickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+
+.stickers:empty {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.cardHead h2,
+.cardHead h3 {
+  margin: 0;
+}
+
+.small {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  margin: 0;
+}
+
+/* Diagnose nach Themen */
+.tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+}
+
+.tags li {
+  display: grid;
+  grid-template-columns: minmax(8em, 14em) 1fr 3.5em 10em;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.tagName {
+  display: flex;
+  flex-direction: column;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.tags li > :last-child {
+  justify-self: start;
+}
+
+.tagShare {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  display: block;
+  height: 1.1em;
+  background: var(--sand);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--red);
+}
+
+.bar > span[data-level='medium'] {
+  background: var(--yellow);
+}
+
+.bar > span[data-level='good'] {
+  background: var(--green);
+}
+
+@media (max-width: 640px) {
+  .tags li {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .tagName {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Fragen */
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.share {
+  padding: 0 var(--s3);
+  font-weight: 700;
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--red-soft);
+}
+
+.share[data-level='medium'] {
+  background: var(--yellow-soft);
+}
+
+.share[data-level='good'] {
+  background: var(--green-soft);
+}
+
+.mistake {
+  padding: var(--s3) var(--s4);
+  background: var(--red-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.reveal {
+  margin-top: var(--s3);
+}
+
+/* Tabelle je Person */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  border-collapse: collapse;
+  min-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--s2) var(--s3);
+  border-bottom: 1.5px solid var(--sand);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table thead th {
+  border-bottom: var(--line);
+}
+
+.num {
+  text-align: right !important;
+}
+
+.qcol,
+.cell {
+  text-align: center !important;
+}
+
+.cell {
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.cell[data-result='correct'] {
+  background: var(--green-soft);
+  color: var(--ink);
+}
+
+.cell[data-result='partial'] {
+  background: var(--yellow-soft);
+  color: var(--ink);
+}
+
+.cell[data-result='wrong'] {
+  background: var(--red-soft);
+  color: var(--ink);
+}

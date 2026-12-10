@@ -6,6 +6,7 @@ import { nextPhase } from '../../core/gameFlow'
 import { DEFAULT_SETTINGS, resolveSettings } from '../../core/settings'
 import type { BaseQuestion } from '../../core/types'
 import { createHostBackend } from '../../lib/gameBackend'
+import { getGameQuestions } from '../../lib/gameResults'
 import { getQuiz } from '../../lib/quizzes'
 import { useClockOffset } from '../../lib/useClockOffset'
 import { getLogicFor } from '../../questions/logicRegistry'
@@ -16,7 +17,10 @@ import { FinishedStage, LeaderboardStage, LobbyView, QuestionView, RevealStage }
 import { PlayerManager } from './PlayerManager'
 import { useHostGame } from './useHostGame'
 
+/** Fragen, wie sie beim Start galten (Schnappschuss); ältere Spiele ohne: aus dem Quiz. */
 async function loadQuizQuestions(game: GameRow): Promise<BaseQuestion[]> {
+  const snapshot = await getGameQuestions(game.id)
+  if (snapshot) return snapshot
   if (!game.quizId) throw new Error('Das Quiz zu diesem Spiel wurde gelöscht.')
   return (await getQuiz(game.quizId)).questions
 }
@@ -25,7 +29,7 @@ async function loadQuizQuestions(game: GameRow): Promise<BaseQuestion[]> {
 export function HostGamePage() {
   const { id = '' } = useParams()
   const backend = useMemo(() => createHostBackend(), [])
-  return <HostGame backend={backend} gameId={id} loadQuestions={loadQuizQuestions} />
+  return <HostGame backend={backend} gameId={id} loadQuestions={loadQuizQuestions} resultsLink />
 }
 
 function toggleFullscreen() {
@@ -38,9 +42,17 @@ type Props = {
   gameId: string
   loadQuestions(game: GameRow): Promise<BaseQuestion[]>
   offsetMs?: number
+  /** am Ende „Zur Auswertung“ anbieten (nicht im Testmodus) */
+  resultsLink?: boolean
 }
 
-export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset }: Props) {
+export function HostGame({
+  backend,
+  gameId,
+  loadQuestions,
+  offsetMs: fixedOffset,
+  resultsLink = false,
+}: Props) {
   const measured = useClockOffset()
   const offsetMs = fixedOffset ?? measured
   const host = useHostGame({ backend, gameId, loadQuestions, offsetMs })
@@ -220,9 +232,16 @@ export function HostGame({ backend, gameId, loadQuestions, offsetMs: fixedOffset
           {game.status !== 'finished' && 'Leertaste = weiter · F = Vollbild'}
         </span>
         {game.status === 'finished' ? (
-          <Link to="/host" className={styles.backLink}>
-            Zur Bibliothek
-          </Link>
+          <>
+            <Link to="/host" className={styles.backLink}>
+              Zur Bibliothek
+            </Link>
+            {resultsLink && (
+              <Link to={`/host/game/${game.id}/results`} className={styles.backLink}>
+                Zur Auswertung
+              </Link>
+            )}
+          </>
         ) : (
           <>
             {(game.status === 'question' || game.status === 'closed') && (
