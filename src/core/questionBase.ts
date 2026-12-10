@@ -61,8 +61,38 @@ export function graphSchemaWith(variables: readonly string[] = ['x']) {
       .array(z.object({ x: z.number(), y: z.number(), label: z.string().max(40).optional() }))
       .max(20)
       .optional(),
+    segments: z
+      .array(
+        z.object({
+          from: coordSchema,
+          to: coordSchema,
+          color: z.string().max(40).optional(),
+          dashed: z.boolean().optional(),
+          label: z.string().max(40).optional(),
+        }),
+      )
+      .max(40)
+      .optional(),
+    polygons: z
+      .array(
+        z.object({
+          points: z
+            .array(coordSchema)
+            .min(3, 'Ein Vieleck braucht mindestens 3 Ecken.')
+            .max(20, 'Ein Vieleck hat höchstens 20 Ecken.'),
+          color: z.string().max(40).optional(),
+          fill: z.boolean().optional(),
+          label: z.string().max(40).optional(),
+        }),
+      )
+      .max(10)
+      .optional(),
+    axes: z.boolean().optional(),
   })
 }
+
+/** Punkt als [x, y] (Strecken, Vielecke) */
+const coordSchema = z.tuple([z.number(), z.number()])
 
 export const graphSchema = graphSchemaWith()
 

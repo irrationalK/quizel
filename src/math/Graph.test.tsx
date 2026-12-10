@@ -2,7 +2,16 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { GraphSpec } from '../core/types'
 import { Graph } from './Graph'
-import { formatTick, graphAspect, tickStep } from './graphBoard'
+import {
+  describeGraph,
+  drawGraph,
+  formatTick,
+  graphAspect,
+  gridStep,
+  gridValues,
+  tickStep,
+  type JxgBoard,
+} from './graphBoard'
 
 const created: { type: string; parents: unknown[] }[] = []
 const initBoard = vi.fn()
@@ -71,9 +80,79 @@ describe('Hilfsfunktionen', () => {
     expect(formatTick(0.1 + 0.2)).toBe('0,3')
   })
 
-  it('begrenzt das Seitenverhältnis', () => {
+  it('übernimmt das Seitenverhältnis genau (quadratische Kästchen)', () => {
     expect(graphAspect([-3, 3, -2, 4])).toBe(1)
-    expect(graphAspect([-10, 10, -1, 1])).toBe(1.8)
-    expect(graphAspect([-1, 1, -10, 10])).toBe(0.8)
+    expect(graphAspect([-10, 10, -1, 1])).toBe(10)
+    expect(graphAspect([-3, 3, -6, 6])).toBe(0.5)
+    expect(graphAspect([0, 0, 0, 1])).toBe(4 / 3)
+  })
+
+  it('nimmt für x und y denselben Gitterabstand', () => {
+    expect(gridStep([-3, 3, -6, 6], 'device')).toBe(2)
+    expect(gridStep([-3, 3, -2, 4], 'device')).toBe(1)
+    expect(gridValues(-3, 3, 2)).toEqual([-2, 0, 2])
+    expect(gridValues(0.5, 2, 0.5)).toEqual([0.5, 1, 1.5, 2])
+  })
+})
+
+describe('drawGraph', () => {
+  function record(s: GraphSpec) {
+    const calls: { type: string; parents: unknown[]; attrs?: Record<string, unknown> }[] = []
+    const board = {
+      create: (type: string, parents: unknown[], attrs?: Record<string, unknown>) => {
+        calls.push({ type, parents, attrs })
+        return {}
+      },
+    } as unknown as JxgBoard
+    drawGraph(board, s, 'device')
+    return calls
+  }
+  const geometry: GraphSpec = {
+    kind: 'graph',
+    viewport: [0, 6, 0, 4],
+    functions: [],
+    segments: [{ from: [1, 0], to: [1, 3], dashed: true, label: 'h' }],
+    polygons: [
+      {
+        points: [
+          [2, 1],
+          [5, 1],
+          [5, 3],
+          [2, 3],
+        ],
+        fill: true,
+        label: 'R',
+      },
+    ],
+  }
+
+  it('zeichnet Strecken (auch senkrecht) und Vielecke', () => {
+    const calls = record(geometry)
+    const segment = calls.find((c) => c.type === 'segment' && c.attrs?.name === 'h')
+    expect(segment?.parents).toEqual([
+      [1, 0],
+      [1, 3],
+    ])
+    expect(segment?.attrs?.dash).toBe(2)
+    const polygon = calls.find((c) => c.type === 'polygon')
+    expect(polygon?.parents).toHaveLength(4)
+    expect(polygon?.attrs?.fillOpacity).toBe(0.3)
+    expect(calls.filter((c) => c.type === 'axis')).toHaveLength(2)
+  })
+
+  it('ohne Achsen bleibt das Gitter als eigene Linien', () => {
+    const calls = record({ ...geometry, segments: [], polygons: [], axes: false })
+    expect(calls.filter((c) => c.type === 'axis')).toHaveLength(0)
+    // Abstand 1: 7 senkrechte und 5 waagerechte Linien
+    expect(calls.filter((c) => c.type === 'segment')).toHaveLength(12)
+    const none = record({ ...geometry, segments: [], polygons: [], axes: false, grid: false })
+    expect(none).toHaveLength(0)
+  })
+
+  it('beschreibt Strecken und Vielecke für Screenreader', () => {
+    const text = describeGraph({ ...geometry, axes: false })
+    expect(text).toContain('Kästchengitter')
+    expect(text).toContain('h von (1 | 0) bis (1 | 3)')
+    expect(text).toContain('R mit den Ecken (2 | 1), (5 | 1), (5 | 3), (2 | 3)')
   })
 })

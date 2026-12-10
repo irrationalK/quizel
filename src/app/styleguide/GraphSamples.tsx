@@ -15,11 +15,36 @@ const SAMPLE_GRAPH: GraphSpec = {
   ],
 }
 
+const GEOMETRY: GraphSpec = {
+  kind: 'graph',
+  viewport: [0, 8, 0, 6],
+  axes: false,
+  functions: [],
+  polygons: [
+    {
+      points: [
+        [1, 1],
+        [6, 1],
+        [6, 4],
+        [1, 4],
+      ],
+      fill: true,
+      color: 'blau',
+      label: 'R',
+    },
+  ],
+  segments: [
+    { from: [1, 1], to: [6, 4], color: 'rot' },
+    { from: [7, 1], to: [7, 5], dashed: true, label: 'h' },
+  ],
+}
+
 export default function GraphSamples() {
   return (
     <div className={styles.grid2}>
       <Graph spec={SAMPLE_GRAPH} />
       <Graph spec={SAMPLE_GRAPH} variant="beamer" />
+      <Graph spec={GEOMETRY} />
     </div>
   )
 }

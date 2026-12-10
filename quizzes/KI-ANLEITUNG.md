@@ -520,7 +520,7 @@ Lass `timeLimit` weg, wenn 30 s passen.
 
 ---
 
-## 6. Funktionsgraphen
+## 6. Graphen (Funktionen und Geometrie)
 
 Ein Graph kann als `media` (Graph zur Aufgabe), als `board` (bei `pin`), als Inhalt in `match`/`categorize` (`"graph"`) oder als `liveGraph` (bei `slider`) vorkommen.
 
@@ -546,6 +546,39 @@ Ein Graph kann als `media` (Graph zur Aufgabe), als `board` (bei `pin`), als Inh
 - `color` (optional): `"blue"`, `"red"`, `"green"`, `"yellow"`, `"purple"`. `label` (optional, höchstens 60 Zeichen), `domain` (optional) `[von, bis]`.
 - `points` (optional, höchstens 20): Punkte mit `x`, `y`, `label` (höchstens 40 Zeichen).
 - `grid` weglassen (Standard: Gitter an).
+- **Gleicher Maßstab:** Eine Einheit ist in x- und y-Richtung gleich lang, die Kästchen sind immer quadratisch. Das Seitenverhältnis des Graphen ist also genau (xmax − xmin) : (ymax − ymin). Sehr flache oder sehr hohe Ausschnitte vermeiden (Verhältnis zwischen 1 : 2 und 2 : 1).
+
+**Geometrie:** Für Figuren gibt es Strecken und Vielecke; `functions` darf dann leer sein. Mit `"axes": false` werden die Achsen ausgeblendet, das Kästchengitter bleibt (wie auf Kästchenpapier).
+
+```json
+{
+  "kind": "graph",
+  "viewport": [0, 8, 0, 6],
+  "axes": false,
+  "functions": [],
+  "polygons": [
+    {
+      "points": [
+        [1, 1],
+        [6, 1],
+        [6, 4],
+        [1, 4]
+      ],
+      "fill": true,
+      "color": "blue",
+      "label": "R"
+    }
+  ],
+  "segments": [
+    { "from": [1, 1], "to": [6, 4], "color": "red" },
+    { "from": [7, 1], "to": [7, 5], "dashed": true, "label": "h" }
+  ]
+}
+```
+
+- `segments` (optional, höchstens 40): Strecken von `from` `[x, y]` bis `to` `[x, y]` – auch senkrecht. `color` (wie bei Funktionen), `dashed: true` für gestrichelt, `label` (höchstens 40 Zeichen).
+- `polygons` (optional, höchstens 10): Vielecke mit 3–20 Ecken in `points` (Liste von `[x, y]`, in Umlaufreihenfolge; die letzte Ecke wird automatisch mit der ersten verbunden). `fill: true` färbt die Fläche blass, `color`, `label` wie oben.
+- `axes` (optional): `false` blendet die Achsen samt Beschriftung aus. Weglassen = Achsen an.
 
 ---
 
