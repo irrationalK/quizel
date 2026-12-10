@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
-import { parseQuizJson } from '../../core/quizSchema'
-import { createQuiz } from '../../lib/quizzes'
+import { parseQuizJson, type QuizContent } from '../../core/quizSchema'
 import { Button, Card } from '../../ui'
 import page from '../../app/Page.module.css'
 import aiGuide from '../../../quizzes/KI-ANLEITUNG.md?raw'
@@ -8,7 +7,17 @@ import { downloadFile } from './download'
 import styles from './Library.module.css'
 
 /** JSON-Import per Datei oder Einfügen (CLAUDE.md 8). */
-export function ImportCard({ onImported }: { onImported(id: string): void }) {
+export function ImportCard({
+  onImported,
+  create,
+  folderName,
+}: {
+  onImported(id: string): void
+  /** speichert das Quiz (im aktuell geöffneten Ordner) */
+  create(quiz: QuizContent): Promise<string>
+  /** geöffneter Ordner, in den importiert wird */
+  folderName?: string
+}) {
   const [text, setText] = useState('')
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
@@ -23,7 +32,7 @@ export function ImportCard({ onImported }: { onImported(id: string): void }) {
     }
     setBusy(true)
     try {
-      const id = await createQuiz(parsed.value)
+      const id = await create(parsed.value)
       setText('')
       onImported(id)
     } catch (e) {
@@ -41,7 +50,7 @@ export function ImportCard({ onImported }: { onImported(id: string): void }) {
 
   return (
     <Card tone="blue-soft" className={page.stack}>
-      <h3>Quiz importieren</h3>
+      <h3>{folderName ? `Quiz in „${folderName}“ importieren` : 'Quiz importieren'}</h3>
       <p className={page.muted}>
         JSON-Datei im Quizel-Format auswählen oder den Inhalt unten einfügen.
       </p>

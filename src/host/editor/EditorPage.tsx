@@ -22,6 +22,7 @@ import { QuestionForm } from './QuestionForm'
 import { QuestionList, type Selection } from './QuestionList'
 import { QuizSettingsForm } from './QuizSettingsForm'
 import { TypePicker } from './TypePicker'
+import { libraryPath } from '../library/libraryPath'
 import { useAutosave, type SaveStatus } from './useAutosave'
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
@@ -54,7 +55,7 @@ export function EditorPage() {
 
 type EditorProps = {
   id: string
-  load(): Promise<EditorQuiz>
+  load(): Promise<EditorQuiz & { folderId?: string | null }>
   save(quiz: EditorQuiz): Promise<void>
 }
 
@@ -64,6 +65,7 @@ export function QuizEditor({ id, load, save }: EditorProps) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Selection>(0)
   const [picking, setPicking] = useState(false)
+  const [folderId, setFolderId] = useState<string | null>(null)
   const autosave = useAutosave(quiz, save)
   const { reset } = autosave
 
@@ -81,6 +83,7 @@ export function QuizEditor({ id, load, save }: EditorProps) {
         }
         reset(q)
         setQuiz(q)
+        setFolderId(draft.folderId ?? null)
         setSelected(q.questions.length ? 0 : 'quiz')
       },
       (e: unknown) => active && setLoadError(e instanceof Error ? e.message : String(e)),
@@ -147,7 +150,7 @@ export function QuizEditor({ id, load, save }: EditorProps) {
   return (
     <div className={styles.page}>
       <div className={styles.bar}>
-        <Link to="/host" className={styles.back}>
+        <Link to={libraryPath(folderId)} className={styles.back}>
           ← Bibliothek
         </Link>
         <h1 className={styles.barTitle}>{quiz.title || 'Ohne Titel'}</h1>
