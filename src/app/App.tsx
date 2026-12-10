@@ -32,6 +32,12 @@ const EditorPage = lazy(() =>
 const TestModePage = lazy(() =>
   import('../host/test/TestModePage').then((m) => ({ default: m.TestModePage })),
 )
+const ResultsPage = lazy(() =>
+  import('../host/results/ResultsPage').then((m) => ({ default: m.ResultsPage })),
+)
+const GamesPage = lazy(() =>
+  import('../host/games/GamesPage').then((m) => ({ default: m.GamesPage })),
+)
 const PreviewPage = lazy(() =>
   import('../host/preview/PreviewPage').then((m) => ({ default: m.PreviewPage })),
 )
@@ -121,6 +127,22 @@ export function AppRoutes() {
           element={
             <Teacher>
               <GameSetupPage />
+            </Teacher>
+          }
+        />
+        <Route
+          path="host/game/:id/results"
+          element={
+            <Teacher>
+              <ResultsPage />
+            </Teacher>
+          }
+        />
+        <Route
+          path="host/games"
+          element={
+            <Teacher>
+              <GamesPage />
             </Teacher>
           }
         />

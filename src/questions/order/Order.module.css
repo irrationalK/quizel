@@ -110,6 +110,11 @@
 
 /* Beamer */
 .hostList {
+  font-size: var(--fs-md);
+}
+
+/* am Beamer aus der Entfernung lesbar (außerhalb, z. B. Auswertung, normale Größe) */
+:global(.beamer) .hostList {
   font-size: clamp(1.1rem, 2vw, 1.75rem);
 }
 

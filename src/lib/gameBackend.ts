@@ -44,7 +44,7 @@ export function mapGame(r: Row): GameRow {
   }
 }
 
-function mapTeam(r: Row): TeamRow {
+export function mapTeam(r: Row): TeamRow {
   return {
     id: r.id,
     gameId: r.game_id,
@@ -56,7 +56,7 @@ function mapTeam(r: Row): TeamRow {
   }
 }
 
-function mapPlayer(r: Row): PlayerRow {
+export function mapPlayer(r: Row): PlayerRow {
   return {
     id: r.id,
     gameId: r.game_id,
@@ -69,7 +69,7 @@ function mapPlayer(r: Row): PlayerRow {
   }
 }
 
-function mapAnswer(r: Row): AnswerRow {
+export function mapAnswer(r: Row): AnswerRow {
   return {
     id: r.id,
     playerId: r.player_id,

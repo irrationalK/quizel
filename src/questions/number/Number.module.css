@@ -89,8 +89,12 @@
   display: flex;
   align-items: center;
   gap: var(--s3);
-  font-size: clamp(1.5rem, 3vw, 3rem);
+  font-size: var(--fs-lg);
   font-weight: 800;
+}
+
+:global(.beamer) .hostField {
+  font-size: clamp(1.5rem, 3vw, 3rem);
 }
 
 .hostBox {
@@ -120,6 +124,10 @@
 }
 
 .solutionBeamer {
+  font-size: var(--fs-lg);
+}
+
+:global(.beamer) .solutionBeamer {
   font-size: clamp(1.5rem, 2.8vw, 2.75rem);
 }
 

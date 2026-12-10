@@ -1,0 +1,185 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { AnswerRow, GameRow, PlayerRow } from '../../core/backend'
+import type { BaseQuestion } from '../../core/types'
+import type { GameResultData, PastGame } from '../../lib/gameResults'
+import { GamesPage } from '../games/GamesPage'
+import { ResultsView } from './ResultsView'
+
+const questions = [
+  {
+    id: 'q1',
+    type: 'mc',
+    prompt: 'Grenzverhalten?',
+    tags: ['Grenzverhalten'],
+    multi: false,
+    options: [
+      { id: 'a', text: 'plus', correct: false, feedback: 'Vorzeichen beachten.' },
+      { id: 'b', text: 'minus', correct: true },
+    ],
+  },
+  { id: 'q2', type: 'truefalse', prompt: 'Symmetrisch?', tags: ['Symmetrie'], correct: true },
+] as unknown as BaseQuestion[]
+
+const game: GameRow = {
+  id: 'g1',
+  pin: '123456',
+  quizId: 'quiz',
+  quizTitle: 'Funktionen',
+  mode: 'single',
+  settings: {},
+  status: 'finished',
+  currentIndex: 1,
+  round: 1,
+  questionCount: 2,
+  publicQuestion: null,
+  reveal: null,
+  distribution: null,
+  leaderboard: null,
+  phaseStartedAt: null,
+  phaseEndsAt: null,
+  createdAt: '2026-12-09T08:00:00Z',
+}
+
+const player = (id: string, nickname: string, score: number): PlayerRow => ({
+  id,
+  gameId: 'g1',
+  nickname,
+  avatar: null,
+  teamId: null,
+  score,
+  kicked: false,
+  joinedAt: '',
+})
+
+let n = 0
+const answer = (
+  playerId: string,
+  questionIndex: number,
+  payload: unknown,
+  correctness: number,
+  feedback: string | null = null,
+): AnswerRow => ({
+  id: `a${++n}`,
+  playerId,
+  questionIndex,
+  round: 1,
+  payload,
+  confidence: null,
+  responseMs: 3000,
+  correctness,
+  points: correctness * 1000,
+  feedback,
+})
+
+function data(settings: GameRow['settings'] = {}): GameResultData {
+  return {
+    game: { ...game, settings },
+    expiresAt: '2026-12-23T08:00:00Z',
+    questions,
+    players: [player('p1', 'Anna', 2000), player('p2', 'Ben', 0)],
+    teams: [],
+    answers: [
+      answer('p1', 0, { selected: ['b'] }, 1),
+      answer('p2', 0, { selected: ['a'] }, 0, 'Vorzeichen beachten.'),
+      answer('p1', 1, { value: true }, 1),
+    ],
+  }
+}
+
+function renderView(d: GameResultData, onDelete?: () => void) {
+  return render(
+    <MemoryRouter>
+      <ResultsView data={d} onDelete={onDelete} />
+    </MemoryRouter>,
+  )
+}
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('ResultsView', () => {
+  it('zeigt Themen, Fragen, häufigsten Fehler und Personen', () => {
+    renderView(data())
+    expect(screen.getByRole('heading', { name: 'Auswertung: Funktionen' })).toBeTruthy()
+    expect(screen.getByText(/2 Personen/)).toBeTruthy()
+    // Themen: Symmetrie 50 %, Grenzverhalten 50 % → teilweise
+    expect(screen.getAllByText('teilweise').length).toBe(2)
+    expect(screen.getByText(/Häufigster Fehler \(1×\)/)).toBeTruthy()
+    expect(screen.getAllByText('Vorzeichen beachten.').length).toBeGreaterThan(0)
+    const table = screen.getByRole('table')
+    const ben = within(table).getByRole('row', { name: /Ben/ })
+    expect(within(ben).getByLabelText(/falsch/)).toBeTruthy()
+    expect(within(ben).getByTitle('keine Antwort')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'CSV je Person' })).toBeTruthy()
+  })
+
+  it('volle Anonymität: keine Einzelzeilen, kein CSV je Person', () => {
+    renderView(data({ anonymity: 'full', scoring: false }))
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByText('Anna')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'CSV je Person' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'CSV Übersicht' })).toBeTruthy()
+    expect(screen.getByText(/keine Auswertung je Person/)).toBeTruthy()
+  })
+
+  it('CSV-Export lädt eine Datei mit BOM herunter', async () => {
+    let blob: Blob | null = null
+    const create = vi.fn((b: Blob) => {
+      blob = b
+      return 'blob:x'
+    })
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: () => undefined })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+    renderView(data())
+    fireEvent.click(screen.getByRole('button', { name: 'CSV je Person' }))
+    expect(click).toHaveBeenCalled()
+    const bytes = new Uint8Array(await blob!.arrayBuffer())
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
+    const text = new TextDecoder().decode(bytes)
+    expect(text).toContain('Spitzname;Team;Punkte')
+    expect(text).toContain('Anna')
+  })
+
+  it('Löschen ruft onDelete', () => {
+    const onDelete = vi.fn()
+    renderView(data(), onDelete)
+    fireEvent.click(screen.getByRole('button', { name: 'Spiel löschen' }))
+    expect(onDelete).toHaveBeenCalled()
+  })
+})
+
+describe('GamesPage', () => {
+  const past: PastGame = {
+    id: 'g1',
+    quizTitle: 'Funktionen',
+    mode: 'team',
+    status: 'finished',
+    settings: { anonymity: 'beamer' },
+    questionCount: 2,
+    players: 5,
+    createdAt: '2026-12-09T08:00:00Z',
+    expiresAt: '2026-12-23T08:00:00Z',
+  }
+
+  it('listet Spiele und löscht nach Rückfrage', async () => {
+    const api = {
+      listGames: vi.fn(async () => [past]),
+      deleteGame: vi.fn(async () => undefined),
+    }
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(
+      <MemoryRouter>
+        <GamesPage api={api} />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('Funktionen')).toBeTruthy()
+    expect(screen.getByText(/Teamspiel · 5 Personen · 2 Fragen/)).toBeTruthy()
+    expect(screen.getByText('anonym')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Auswertung' })).toBeTruthy()
+    api.listGames.mockResolvedValueOnce([])
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    await waitFor(() => expect(api.deleteGame).toHaveBeenCalledWith('g1'))
+    expect(await screen.findByText('Noch keine Spiele.')).toBeTruthy()
+  })
+})
