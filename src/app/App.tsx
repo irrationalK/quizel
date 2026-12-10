@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { LoginPage } from '../host/LoginPage'
 import { NewPasswordPage } from '../host/NewPasswordPage'
 import { HomePage } from '../player/HomePage'
@@ -7,48 +7,88 @@ import { JoinPage } from '../player/JoinPage'
 import { AuthProvider } from './auth/AuthProvider'
 import { RequireTeacher } from './auth/RequireTeacher'
 import { Layout } from './Layout'
+import { ErrorBoundary } from './ErrorBoundary'
 import { NotFoundPage } from './NotFoundPage'
 import page from './Page.module.css'
+import { importWithReload } from './reload'
 
 // Seiten der Lehrkraft erst bei Bedarf laden – SuS-Handys laden so weniger
 const HostLibraryPage = lazy(() =>
-  import('../host/HostLibraryPage').then((m) => ({ default: m.HostLibraryPage })),
+  importWithReload(() => import('../host/HostLibraryPage')).then((m) => ({
+    default: m.HostLibraryPage,
+  })),
 )
 const GameSetupPage = lazy(() =>
-  import('../host/setup/GameSetupPage').then((m) => ({ default: m.GameSetupPage })),
+  importWithReload(() => import('../host/setup/GameSetupPage')).then((m) => ({
+    default: m.GameSetupPage,
+  })),
 )
 const HostGamePage = lazy(() =>
-  import('../host/game/HostGamePage').then((m) => ({ default: m.HostGamePage })),
+  importWithReload(() => import('../host/game/HostGamePage')).then((m) => ({
+    default: m.HostGamePage,
+  })),
 )
 const PlayPage = lazy(() =>
-  import('../player/play/PlayPage').then((m) => ({ default: m.PlayPage })),
+  importWithReload(() => import('../player/play/PlayPage')).then((m) => ({ default: m.PlayPage })),
 )
 const TeamPresetsPage = lazy(() =>
-  import('../host/teams/TeamPresetsPage').then((m) => ({ default: m.TeamPresetsPage })),
+  importWithReload(() => import('../host/teams/TeamPresetsPage')).then((m) => ({
+    default: m.TeamPresetsPage,
+  })),
 )
 const EditorPage = lazy(() =>
-  import('../host/editor/EditorPage').then((m) => ({ default: m.EditorPage })),
+  importWithReload(() => import('../host/editor/EditorPage')).then((m) => ({
+    default: m.EditorPage,
+  })),
 )
 const TestModePage = lazy(() =>
-  import('../host/test/TestModePage').then((m) => ({ default: m.TestModePage })),
+  importWithReload(() => import('../host/test/TestModePage')).then((m) => ({
+    default: m.TestModePage,
+  })),
 )
 const ResultsPage = lazy(() =>
-  import('../host/results/ResultsPage').then((m) => ({ default: m.ResultsPage })),
+  importWithReload(() => import('../host/results/ResultsPage')).then((m) => ({
+    default: m.ResultsPage,
+  })),
 )
 const GamesPage = lazy(() =>
-  import('../host/games/GamesPage').then((m) => ({ default: m.GamesPage })),
+  importWithReload(() => import('../host/games/GamesPage')).then((m) => ({ default: m.GamesPage })),
 )
 const PreviewPage = lazy(() =>
-  import('../host/preview/PreviewPage').then((m) => ({ default: m.PreviewPage })),
+  importWithReload(() => import('../host/preview/PreviewPage')).then((m) => ({
+    default: m.PreviewPage,
+  })),
 )
 const StyleguidePage = lazy(() =>
-  import('./styleguide/StyleguidePage').then((m) => ({ default: m.StyleguidePage })),
+  importWithReload(() => import('./styleguide/StyleguidePage')).then((m) => ({
+    default: m.StyleguidePage,
+  })),
 )
+
+/** Nachgeladene Seite: Ladehinweis und Fehlerseite statt weißer Seite (neu je Adresse) */
+function Lazy({
+  children,
+  fallback,
+  home,
+}: {
+  children: ReactNode
+  fallback: ReactNode
+  home?: string
+}) {
+  const { pathname } = useLocation()
+  return (
+    <ErrorBoundary key={pathname} home={home}>
+      <Suspense fallback={fallback}>{children}</Suspense>
+    </ErrorBoundary>
+  )
+}
 
 function Teacher({ children }: { children: ReactNode }) {
   return (
     <RequireTeacher>
-      <Suspense fallback={<p className={page.muted}>Lade …</p>}>{children}</Suspense>
+      <Lazy fallback={<p className={page.muted}>Lade …</p>} home="/host">
+        {children}
+      </Lazy>
     </RequireTeacher>
   )
 }
@@ -88,9 +128,9 @@ export function AppRoutes() {
       <Route
         path="preview"
         element={
-          <Suspense fallback={null}>
+          <Lazy fallback={null}>
             <PreviewPage />
-          </Suspense>
+          </Lazy>
         }
       />
       <Route element={<Layout />}>
@@ -99,9 +139,9 @@ export function AppRoutes() {
         <Route
           path="play/:gameId"
           element={
-            <Suspense fallback={<p className={page.muted}>Lade Spiel …</p>}>
+            <Lazy fallback={<p className={page.muted}>Lade Spiel …</p>}>
               <PlayPage />
-            </Suspense>
+            </Lazy>
           }
         />
         <Route path="login" element={<LoginPage />} />

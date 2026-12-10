@@ -6,24 +6,28 @@
 
 export type InlineToken =
   | { kind: 'text'; value: string; bold?: boolean; italic?: boolean }
-  | { kind: 'math'; value: string; display: boolean }
+  | { kind: 'math'; value: string; display: boolean; bold?: boolean; italic?: boolean }
   | { kind: 'break' }
 
+/** Platzhalter für Formeln, damit **fett** und *kursiv* auch über Formeln hinweg wirken */
+const OPEN = '\uE000'
+const CLOSE = '\uE001'
+const PLACEHOLDER = /\uE000(\d+)\uE001/g
+
 export function parseMathText(input: string): InlineToken[] {
-  const tokens: InlineToken[] = []
+  const formulas: { value: string; display: boolean }[] = []
   let text = ''
   let i = 0
-
-  const flushText = () => {
-    if (text) tokens.push(...parseMarkdownLight(text))
-    text = ''
-  }
 
   while (i < input.length) {
     const ch = input[i]
     if (ch === '\\' && input[i + 1] === '$') {
       text += '$'
       i += 2
+      continue
+    }
+    if (ch === OPEN || ch === CLOSE) {
+      i++ // Platzhalter-Zeichen im Text nicht zulassen
       continue
     }
     if (ch === '$') {
@@ -36,16 +40,37 @@ export function parseMathText(input: string): InlineToken[] {
         i += open
         continue
       }
-      flushText()
       const value = input.slice(i + open, end).trim()
-      if (value) tokens.push({ kind: 'math', value, display })
+      if (value) {
+        text += `${OPEN}${formulas.length}${CLOSE}`
+        formulas.push({ value, display })
+      }
       i = end + open
       continue
     }
     text += ch
     i++
   }
-  flushText()
+
+  // Markdown auf dem Text mit Platzhaltern, danach Formeln wieder einsetzen
+  const tokens: InlineToken[] = []
+  for (const t of parseMarkdownLight(text)) {
+    if (t.kind !== 'text') {
+      tokens.push(t)
+      continue
+    }
+    const style = {
+      ...(t.bold ? { bold: true } : {}),
+      ...(t.italic ? { italic: true } : {}),
+    }
+    let last = 0
+    for (const m of t.value.matchAll(PLACEHOLDER)) {
+      if (m.index > last) tokens.push({ ...t, value: t.value.slice(last, m.index) })
+      tokens.push({ kind: 'math', ...formulas[Number(m[1])], ...style })
+      last = m.index + m[0].length
+    }
+    if (last < t.value.length) tokens.push({ ...t, value: t.value.slice(last) })
+  }
   return tokens
 }
 
