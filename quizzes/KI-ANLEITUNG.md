@@ -131,7 +131,7 @@ Bedeutung: Einzelspiel mit Punkten, Schnelligkeit zählt **nicht**, Rangliste **
 | `prompt`      | ja              | Aufgabentext, höchstens 2000 Zeichen (KaTeX erlaubt). Kurz und klar – er wird am Beamer und am Handy gezeigt.                                                                                       |
 | `tags`        | ja (Empfehlung) | **Unterthemen** für die Diagnose, 1–2 je Frage, je höchstens 60 Zeichen, z. B. `["Symmetrie"]`. Nicht Klasse/Fach wiederholen. Pro Quiz 2–5 verschiedene Unterthemen, **immer gleich geschrieben**. |
 | `explanation` | ja (Empfehlung) | Kurze Erklärung der Lösung (1–2 Sätze, KaTeX erlaubt), wird bei der Auflösung gezeigt. Höchstens 2000 Zeichen.                                                                                      |
-| `timeLimit`   | nein            | Sekunden (ganze Zahl 5–600). Weglassen = 30 s. Richtwerte siehe Abschnitt 5.                                                                                                                        |
+| `timeLimit`   | nein            | Sekunden (ganze Zahl 5–600). Weglassen = 30 s. `null` = ohne Zeitlimit (nur wenn ausdrücklich gewünscht). Richtwerte siehe Abschnitt 5.                                                             |
 | `points`      | nein            | Grundpunkte (ganze Zahl 0–10000). Weglassen = 1000. Nur für besonders aufwendige Aufgaben `2000`.                                                                                                   |
 | `media`       | nein            | ein Funktionsgraph zur Aufgabe (Abschnitt 6). **Keine Bilder** – die fügt die Lehrkraft später im Editor ein.                                                                                       |
 

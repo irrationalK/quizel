@@ -86,7 +86,7 @@ export const baseQuestionShape = {
   id: z.string().min(1).max(64),
   prompt: z.string().max(2000),
   media: mediaSchema.optional(),
-  timeLimit: z.number().int().min(5).max(600).optional(),
+  timeLimit: z.number().int().min(5).max(600).nullable().optional(),
   points: z.number().int().min(0).max(10000).optional(),
   tags: z.array(z.string().min(1).max(60)).max(10).optional(),
   explanation: z.string().max(2000).optional(),

@@ -113,6 +113,8 @@ export type GameResults = {
   confidence: ConfidenceMatrix | null
   /** mindestens eine Antwort wurde nicht abgeschickt, sondern als letzter Stand übernommen */
   autoSubmitted: boolean
+  /** Fragen (Index), die nicht gespielt wurden (Einstieg später, vorzeitig beendet) */
+  notPlayed: number[]
 }
 
 const fully = (a: AnswerRow | undefined) => (a?.correctness ?? 0) >= 1
@@ -145,6 +147,8 @@ export function buildResults(input: {
   answers: readonly AnswerRow[]
   settings: PartialSettings
   logicFor: LogicFor
+  /** gespielte Fragen (siehe gameFlow.playedRange); fehlt = alle */
+  played?: (index: number) => boolean
 }): GameResults {
   const settings = resolveSettings(input.settings)
   const active = input.players.filter((p) => !p.kicked)
@@ -157,7 +161,12 @@ export function buildResults(input: {
   const participants = active.length
 
   const questions: QuestionStats[] = []
+  const notPlayed: number[] = []
   input.questions.forEach((q, index) => {
+    if (input.played && !input.played(index)) {
+      notPlayed.push(index)
+      return
+    }
     const logic = input.logicFor(q)
     if (!logic.hasAnswer) return
     const list = byQuestion.get(index) ?? []
@@ -327,6 +336,19 @@ export function buildResults(input: {
     teamRound,
     teams,
     confidence,
-    autoSubmitted: mine.some((a) => a.autoSubmitted),
+    autoSubmitted: mine.some((a) => a.autoSubmitted && !notPlayed.includes(a.questionIndex)),
+    notPlayed,
   }
+}
+
+/** Fragennummern zusammengefasst, z. B. [0, 1, 2, 7] → „1–3, 8“ */
+export function questionRanges(indices: readonly number[]): string {
+  const sorted = [...indices].sort((a, b) => a - b)
+  const parts: string[] = []
+  for (let i = 0; i < sorted.length; i++) {
+    const start = sorted[i]
+    while (i + 1 < sorted.length && sorted[i + 1] === sorted[i] + 1) i++
+    parts.push(start === sorted[i] ? `${start + 1}` : `${start + 1}–${sorted[i] + 1}`)
+  }
+  return parts.join(', ')
 }

@@ -43,7 +43,7 @@ export function nextPhase(current: Phase, ctx: FlowContext): Phase {
 
   switch (current.status) {
     case 'lobby':
-      return goTo(0)
+      return goTo(startIndexFor(settings, questions.length))
     case 'question': {
       const q = questions[current.index]
       if (!q || !ctx.logicFor(q).hasAnswer) return goTo(current.index + 1)
@@ -74,12 +74,52 @@ export function skipPhase(current: Phase, ctx: FlowContext): Phase {
   return { status: 'question', index: Math.max(0, current.index + 1), round: 1 }
 }
 
-/** Zeitlimit einer Frage in Sekunden (null = ohne Limit, z. B. Infofolie) */
+/** Zeitlimit einer Frage in Sekunden (null = ohne Limit: Infofolie oder „ohne Zeitlimit“) */
 export function timeLimitFor(
   q: BaseQuestion,
   settings: GameSettings,
   hasAnswer: boolean,
 ): number | null {
-  if (!hasAnswer) return null
+  if (!hasAnswer || q.timeLimit === null) return null
   return q.timeLimit ?? settings.defaultTimeLimit
+}
+
+/** Erste Frage des Spiels („Beginnen bei Frage …“), begrenzt auf die vorhandenen Fragen */
+export function startIndexFor(settings: Pick<GameSettings, 'startIndex'>, count: number): number {
+  return Math.max(0, Math.min(Math.floor(settings.startIndex) || 0, count - 1))
+}
+
+/**
+ * Letzte gespielte (aufgelöste bzw. gezeigte) Frage: Läuft eine Frage noch oder ist sie nur
+ * geschlossen, zählt sie (noch) nicht. Am Ende steht der Index der letzten gespielten Frage.
+ */
+export function lastPlayedIndex(phase: Phase): number {
+  switch (phase.status) {
+    case 'lobby':
+      return -1
+    case 'question':
+    case 'closed':
+      return phase.index - 1
+    default:
+      return phase.index
+  }
+}
+
+/** Quiz vorzeitig beenden: die laufende Frage zählt nicht, danach Podium bzw. „beendet“ */
+export function endPhase(current: Phase): Phase {
+  return { status: 'finished', index: lastPlayedIndex(current), round: 1 }
+}
+
+/**
+ * Gespielte Fragen: ab der Startfrage bis zur letzten gespielten Frage. Übersprungene Fragen
+ * davor (Einstieg später) und danach (vorzeitig beendet) zählen in keiner Auswertung.
+ */
+export function playedRange(
+  phase: Phase,
+  settings: Pick<GameSettings, 'startIndex'>,
+  count: number,
+): { from: number; to: number; has(index: number): boolean } {
+  const from = startIndexFor(settings, count)
+  const to = Math.min(lastPlayedIndex(phase), count - 1)
+  return { from, to, has: (index) => index >= from && index <= to }
 }

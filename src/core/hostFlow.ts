@@ -9,8 +9,10 @@ import type {
   TeamRow,
 } from './backend'
 import {
+  endPhase,
   hasTeamRound,
   nextPhase,
+  playedRange,
   skipPhase,
   TEAM_TRANSITION_S,
   timeLimitFor,
@@ -168,6 +170,7 @@ export function leaderboardFor(
   logicFor?: LogicFor,
   teams?: readonly TeamRow[],
   previous?: PreviousScores,
+  played?: (index: number) => boolean,
 ) {
   const board = buildLeaderboard(players, {
     showNames: showNamesOnBeamer(settings),
@@ -178,7 +181,10 @@ export function leaderboardFor(
     board.teams = buildTeamBoard(teams, players, settings.teamScoring, previous)
   }
   if (final && questions && logicFor) {
-    board.questionTags = questions.map((q) => (logicFor(q).scored ? (q.tags ?? []) : null))
+    // nur gespielte Fragen zählen (Einstieg später, vorzeitig beendet)
+    board.questionTags = questions.map((q, i) =>
+      logicFor(q).scored && (!played || played(i)) ? (q.tags ?? []) : null,
+    )
   }
   return board
 }
@@ -306,7 +312,16 @@ export async function goToPhase(ctx: HostContext, target: Phase): Promise<GameRo
         teamsOf(backend, game),
       ])
       change.fields = {
-        leaderboard: leaderboardFor(players, settings, true, questions, logicFor, teams),
+        leaderboard: leaderboardFor(
+          players,
+          settings,
+          true,
+          questions,
+          logicFor,
+          teams,
+          undefined,
+          playedRange(target, settings, questions.length).has,
+        ),
       }
       break
     }
@@ -356,6 +371,11 @@ function phaseOf(game: GameRow): Phase {
 export function advance(ctx: HostContext): Promise<GameRow> {
   const settings = resolveSettings(ctx.game.settings)
   return goToPhase(ctx, nextPhase(phaseOf(ctx.game), { ...ctx, settings, mode: ctx.game.mode }))
+}
+
+/** „Quiz beenden“: vorzeitig zum Ende (Podium bzw. „beendet“); die laufende Frage zählt nicht */
+export function endGame(ctx: HostContext): Promise<GameRow> {
+  return goToPhase(ctx, endPhase(phaseOf(ctx.game)))
 }
 
 /** „Überspringen“ */

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GameRow, HostBackend, PlayerRow, TeamRow } from '../../core/backend'
 import { remainingMs, parseServerTimestamp } from '../../core/clock'
-import { advance, skip } from '../../core/hostFlow'
+import { advance, endGame, skip } from '../../core/hostFlow'
 import { isOlderGame } from '../../core/gameOrder'
 import type { PartialSettings } from '../../core/settings'
 import { joinedDuringRound2 } from '../../core/teamRound'
@@ -38,6 +38,8 @@ export type HostGameState = {
   busy: boolean
   advance(): void
   skip(): void
+  /** Quiz vorzeitig beenden (laufende Frage zählt nicht) */
+  endGame(): void
   updateSettings(settings: PartialSettings): Promise<void>
   kickPlayer(playerId: string): Promise<void>
   renamePlayer(playerId: string, nickname: string): Promise<void>
@@ -262,6 +264,7 @@ export function useHostGame({
     busy,
     advance: () => void run(advance),
     skip: () => void run(skip),
+    endGame: () => void run(endGame),
     updateSettings,
   }
 }

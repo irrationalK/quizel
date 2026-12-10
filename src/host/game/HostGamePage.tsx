@@ -2,7 +2,7 @@ import { FitStage } from './FitStage'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { GameRow, HostBackend } from '../../core/backend'
-import { nextPhase } from '../../core/gameFlow'
+import { nextPhase, startIndexFor } from '../../core/gameFlow'
 import { DEFAULT_SETTINGS, resolveSettings } from '../../core/settings'
 import type { BaseQuestion } from '../../core/types'
 import { createHostBackend } from '../../lib/gameBackend'
@@ -14,6 +14,7 @@ import { Button, Logo, Sticker } from '../../ui'
 import styles from './HostGame.module.css'
 import { formatPin } from './joinUrl'
 import { FinishedStage, LeaderboardStage, LobbyView, QuestionView, RevealStage } from './PhaseViews'
+import { EndGameDialog } from './EndGameDialog'
 import { PlayerManager } from './PlayerManager'
 import { useHostGame } from './useHostGame'
 
@@ -61,13 +62,19 @@ export function HostGame({
   const rawSettings = game?.settings
   const settings = useMemo(() => resolveSettings(rawSettings), [rawSettings])
   const [managing, setManaging] = useState(false)
+  const [ending, setEnding] = useState(false)
   const activePlayers = host.eligible.length
 
   const primary = useMemo(() => {
     if (!game || !questions) return null
     switch (game.status) {
-      case 'lobby':
-        return { label: 'Start', disabled: activePlayers === 0 }
+      case 'lobby': {
+        const start = startIndexFor(settings, questions.length)
+        return {
+          label: start > 0 ? `Start bei Frage ${start + 1}` : 'Start',
+          disabled: activePlayers === 0,
+        }
+      }
       case 'question':
         return {
           label: getLogicFor(questions[game.currentIndex]).hasAnswer ? 'Zeit beenden' : 'Weiter',
@@ -88,7 +95,7 @@ export function HostGame({
                 ? 'Zum Podium'
                 : 'Quiz beenden'
               : 'Nächste Frage'
-        return { label }
+        return { label, ends: next.status === 'finished' }
       }
       case 'finished':
         return null
@@ -148,6 +155,8 @@ export function HostGame({
     )
   }
 
+  // vorzeitig beenden – nicht, wenn „Weiter“ ohnehin zum Ende führt
+  const canEnd = game.status !== 'lobby' && game.status !== 'finished' && !primary?.ends
   const question = game.publicQuestion
   const inQuestion = game.currentIndex >= 0 && game.status !== 'lobby' && game.status !== 'finished'
 
@@ -258,6 +267,11 @@ export function HostGame({
             <Button tone="paper" onClick={toggleFullscreen}>
               Vollbild
             </Button>
+            {canEnd && (
+              <Button tone="paper" disabled={host.busy} onClick={() => setEnding(true)}>
+                Quiz beenden
+              </Button>
+            )}
             {primary && (
               <Button size="lg" disabled={host.busy || primary.disabled} onClick={onPrimary}>
                 {primary.label}
@@ -266,6 +280,16 @@ export function HostGame({
           </>
         )}
       </footer>
+      {ending && (
+        <EndGameDialog
+          running={game.status === 'question' || game.status === 'closed'}
+          onConfirm={() => {
+            setEnding(false)
+            host.endGame()
+          }}
+          onClose={() => setEnding(false)}
+        />
+      )}
       {managing && (
         <PlayerManager
           players={players}

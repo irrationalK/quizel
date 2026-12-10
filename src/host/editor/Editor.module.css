@@ -297,6 +297,12 @@
   gap: var(--s4);
 }
 
+.timeField {
+  display: grid;
+  gap: var(--s2);
+  align-content: start;
+}
+
 .settings {
   display: grid;
   gap: var(--s2);

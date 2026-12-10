@@ -38,7 +38,8 @@ export type BaseQuestion = {
   type: QuestionType
   prompt: string
   media?: Media
-  timeLimit?: number
+  /** Sekunden; fehlt = Spiel-Standard, null = ohne Zeitlimit */
+  timeLimit?: number | null
   points?: number
   tags?: string[]
   explanation?: string

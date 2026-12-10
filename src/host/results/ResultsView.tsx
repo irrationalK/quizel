@@ -5,10 +5,13 @@ import { personRows, summaryRows, toCsv } from '../../core/csv'
 import {
   buildResults,
   levelFor,
+  questionRanges,
   type GameResults,
   type Level,
   type QuestionStats,
 } from '../../core/results'
+import { playedRange } from '../../core/gameFlow'
+import { resolveSettings } from '../../core/settings'
 import { CONFIDENCE_LABELS, isSureWrong, resultKind } from '../../core/summary'
 import { MathText } from '../../math/MathText'
 import type { GameResultData } from '../../lib/gameResults'
@@ -53,8 +56,13 @@ export function ResultsView({ data, onDelete, busy = false }: Props) {
         answers: data.answers,
         settings: game.settings,
         logicFor: getLogicFor,
+        played: playedRange(
+          { status: game.status, index: game.currentIndex, round: game.round },
+          resolveSettings(game.settings),
+          data.questions.length,
+        ).has,
       }),
-    [data, game.settings],
+    [data, game],
   )
   const { settings } = results
   const anonymous = settings.anonymity === 'full'
@@ -91,6 +99,12 @@ export function ResultsView({ data, onDelete, busy = false }: Props) {
             </Sticker>
           )}
         </div>
+        {results.notPlayed.length > 0 && (
+          <p className={page.muted}>
+            Nicht gespielt (zählen nicht): {results.notPlayed.length === 1 ? 'Frage' : 'Fragen'}{' '}
+            {questionRanges(results.notPlayed)} von {data.questions.length}
+          </p>
+        )}
         <div className={styles.actions}>
           <Button
             onClick={() =>
