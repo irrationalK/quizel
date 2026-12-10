@@ -34,6 +34,28 @@ describe('parseMathText', () => {
     ])
   })
 
+  it('fett und kursiv wirken auch über Formeln hinweg', () => {
+    expect(parseMathText('Flächeninhalt **$1$ cm²**.')).toEqual([
+      { kind: 'text', value: 'Flächeninhalt ' },
+      { kind: 'math', value: '1', display: false, bold: true },
+      { kind: 'text', value: ' cm²', bold: true },
+      { kind: 'text', value: '.' },
+    ])
+    expect(parseMathText('*für $x>0$ gilt*')).toEqual([
+      { kind: 'text', value: 'für ', italic: true },
+      { kind: 'math', value: 'x>0', display: false, italic: true },
+      { kind: 'text', value: ' gilt', italic: true },
+    ])
+  })
+
+  it('Sternchen und Unterstriche in Formeln bleiben Formel', () => {
+    expect(parseMathText('$a_1 * b_2$ und *c*')).toEqual([
+      { kind: 'math', value: 'a_1 * b_2', display: false },
+      { kind: 'text', value: ' und ' },
+      { kind: 'text', value: 'c', italic: true },
+    ])
+  })
+
   it('lässt HTML als reinen Text stehen', () => {
     expect(parseMathText('<b>x</b>')).toEqual([{ kind: 'text', value: '<b>x</b>' }])
   })

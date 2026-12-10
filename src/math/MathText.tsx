@@ -46,7 +46,11 @@ export function MathText({ text, className, block = false }: MathTextProps) {
           return (
             <span
               key={i}
-              className={t.display ? styles.display : undefined}
+              className={
+                [t.display && styles.display, t.bold && styles.bold, t.italic && styles.italic]
+                  .filter(Boolean)
+                  .join(' ') || undefined
+              }
               // KaTeX-Ausgabe (aus escaptem LaTeX erzeugt), nicht der Aufgabentext selbst
               dangerouslySetInnerHTML={{ __html: html }}
             />

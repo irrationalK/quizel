@@ -5,6 +5,11 @@
   line-height: 1.1;
 }
 
+.playerTitle {
+  order: -1;
+  text-align: center;
+}
+
 .player {
   display: grid;
   gap: var(--s3);

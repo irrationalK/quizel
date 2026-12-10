@@ -19,3 +19,12 @@
   font-family: var(--font-mono);
   color: var(--muted);
 }
+
+/* Formeln innerhalb von **fett** bzw. *kursiv* (KaTeX setzt die Schrift sonst zurück) */
+.bold :global(.katex) {
+  font-weight: 700;
+}
+
+.italic :global(.katex) {
+  font-style: italic;
+}

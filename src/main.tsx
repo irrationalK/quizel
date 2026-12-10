@@ -10,6 +10,12 @@ import '@fontsource/jetbrains-mono/700.css'
 import './styles/global.css'
 import { App } from './app/App'
 import { handleAuthRedirect } from './lib/auth'
+import { reloadOnce } from './app/reload'
+
+// Vite: Datei einer alten Version fehlt (neuer Deploy, Tab noch offen) → einmal neu laden
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadOnce()) event.preventDefault()
+})
 
 // Rückleitungen von Supabase Auth zuerst verarbeiten, dann den Router starten.
 void handleAuthRedirect().finally(() => {
