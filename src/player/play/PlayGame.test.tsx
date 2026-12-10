@@ -132,6 +132,27 @@ describe('SuS-Ansicht', () => {
     expect(info?.gameId).toBe(gameId)
   })
 
+  it('Sicherheitsabfrage geht nach Ablauf der Zeit noch bis zur Auflösung', async () => {
+    const { server, gameId, step } = await setup({ confidence: 'ask' })
+    fireEvent.change(await screen.findByLabelText('Dein Spitzname'), { target: { value: 'Mia' } })
+    await click(screen.getByRole('button', { name: 'Beitreten' }))
+    await screen.findByText('Du bist dabei!')
+
+    await step()
+    await click(await screen.findByRole('button', { name: /vier/ }))
+    expect(await screen.findByText('Antwort gespeichert')).toBeTruthy()
+
+    await step() // closed: Zeit ist um, Abfrage noch da
+    expect(await screen.findByText('Zeit ist um')).toBeTruthy()
+    await click(screen.getByRole('button', { name: 'geraten' }))
+    const [answer] = await server.host.listAnswers(gameId, 0, 1)
+    expect(answer.confidence).toBe(3)
+
+    await step() // reveal: keine Abfrage mehr
+    await screen.findByText('Richtig')
+    expect(screen.queryByText('Wie sicher bist du?')).toBeNull()
+  })
+
   it('meldet unbekannte PIN', async () => {
     const server = new LocalGameServer()
     render(

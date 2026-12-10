@@ -264,10 +264,16 @@ export function QuestionPlay({
 export function ClosedWait({
   answered,
   autoSubmitted = false,
+  confidence,
+  onConfidence,
 }: {
   answered: boolean
   /** nicht abgeschickt, letzter Stand übernommen */
   autoSubmitted?: boolean
+  /** Sicherheitsabfrage: bisherige Angabe (null = noch keine) */
+  confidence?: number | null
+  /** Sicherheitsabfrage bis zur Auflösung noch möglich */
+  onConfidence?: (value: number) => void
 }) {
   return (
     <div className={styles.center}>
@@ -280,6 +286,9 @@ export function ClosedWait({
             : 'Du hast keine Antwort abgegeben.'}{' '}
         Gleich kommt die Auflösung.
       </p>
+      {answered && onConfidence && (
+        <ConfidencePicker value={confidence ?? null} onChange={onConfidence} />
+      )}
     </div>
   )
 }

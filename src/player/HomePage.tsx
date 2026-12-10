@@ -1,13 +1,43 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import page from '../app/Page.module.css'
+import type { PlayerBackend } from '../core/backend'
+import { createPlayerBackend } from '../lib/gameBackend'
+import { isSupabaseConfigured } from '../lib/supabase'
 import { Button, Card, Highlight, Input } from '../ui'
+import { forgetCurrentGame, recallCurrentGame } from './pinMemory'
 
 const PIN_LENGTH = 6
 
-/** Startseite für SuS: PIN eingeben. */
-export function HomePage() {
+/**
+ * Startseite für SuS: PIN eingeben. Wer auf diesem Gerät gerade in einem laufenden Spiel ist
+ * (z. B. über das Logo hierher gekommen), wird zurück ins Spiel geleitet.
+ */
+export function HomePage({
+  backend = isSupabaseConfigured ? createPlayerBackend : null,
+}: {
+  /** zum Prüfen des gemerkten Spiels; null = nicht prüfen */
+  backend?: (() => PlayerBackend) | null
+}) {
   const navigate = useNavigate()
+  useEffect(() => {
+    const gameId = recallCurrentGame()
+    if (!gameId || !backend) return
+    let active = true
+    const player = backend()
+    Promise.all([player.getGame(gameId), player.getMyPlayer(gameId)]).then(
+      ([game, me]) => {
+        if (!active) return
+        if (game.status !== 'finished' && me && !me.kicked) {
+          navigate(`/play/${gameId}`, { replace: true })
+        } else forgetCurrentGame(gameId)
+      },
+      () => forgetCurrentGame(gameId),
+    )
+    return () => {
+      active = false
+    }
+  }, [backend, navigate])
   const [pin, setPin] = useState('')
   const [error, setError] = useState<string>()
 
