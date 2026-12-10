@@ -403,8 +403,17 @@ export function createPlayerBackend(client: SupabaseClient = requireSupabase()):
     getMyPlayer,
 
     async getMyAnswers(gameId) {
+      // Nicht nur auf RLS verlassen: Ist die Lehrkraft im selben Browser angemeldet, darf sie
+      // alle Antworten ihres Spiels lesen – dann nur die des eigenen Spielers nehmen.
+      const me = await getMyPlayer(gameId)
+      if (!me) return []
       const rows = check(
-        await client.from('answers').select('*').eq('game_id', gameId).order('question_index'),
+        await client
+          .from('answers')
+          .select('*')
+          .eq('game_id', gameId)
+          .eq('player_id', me.id)
+          .order('question_index'),
       ) as Row[]
       return rows.map(mapAnswer)
     },
@@ -434,13 +443,17 @@ export function createPlayerBackend(client: SupabaseClient = requireSupabase()):
     },
 
     async getMyTeamHint(gameId, index) {
-      // RLS: nur die Zeile des eigenen Teams ist lesbar
+      // RLS: nur die Zeile des eigenen Teams ist lesbar – die Lehrkraft (selber Browser) sieht
+      // alle Teams, daher ausdrücklich nach dem eigenen Team filtern
+      const me = await getMyPlayer(gameId)
+      if (!me?.teamId) return null
       const rows = check(
         await client
           .from('team_round_hints')
           .select('hint')
           .eq('game_id', gameId)
           .eq('question_index', index)
+          .eq('team_id', me.teamId)
           .limit(1),
       ) as Row[]
       return (rows[0]?.hint as TeamHint | undefined) ?? null
@@ -458,12 +471,15 @@ export function createPlayerBackend(client: SupabaseClient = requireSupabase()):
     },
 
     async getMyDraft(gameId, index, round) {
-      // RLS: nur der eigene Entwurf ist lesbar
+      // RLS: nur der eigene Entwurf ist lesbar – außer für die Lehrkraft (selber Browser)
+      const me = await getMyPlayer(gameId)
+      if (!me) return null
       const rows = check(
         await client
           .from('answer_drafts')
           .select('payload')
           .eq('game_id', gameId)
+          .eq('player_id', me.id)
           .eq('question_index', index)
           .eq('round', round)
           .limit(1),

@@ -74,7 +74,8 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
       backend.getMyAnswers(gameId),
     ])
     setMe(player)
-    setAnswers(mine)
+    // nur eigene Antworten (die Lehrkraft im selben Browser dürfte alle lesen)
+    setAnswers(player ? mine.filter((a) => a.playerId === player.id) : [])
   }, [backend, gameId])
 
   const lastJson = useRef<string | null>(null)
@@ -190,13 +191,17 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
 
   const current =
     game && me
-      ? (answers.find((a) => a.questionIndex === game.currentIndex && a.round === game.round) ??
-        null)
+      ? (answers.find(
+          (a) =>
+            a.playerId === me.id && a.questionIndex === game.currentIndex && a.round === game.round,
+        ) ?? null)
       : null
 
   const round1 =
     game && me
-      ? (answers.find((a) => a.questionIndex === game.currentIndex && a.round === 1) ?? null)
+      ? (answers.find(
+          (a) => a.playerId === me.id && a.questionIndex === game.currentIndex && a.round === 1,
+        ) ?? null)
       : null
 
   // Teamrunde: Verteilung des eigenen Teams zu Beginn von Runde 2 laden (auch nach Neuladen)
