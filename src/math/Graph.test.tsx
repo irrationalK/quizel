@@ -88,8 +88,13 @@ describe('Hilfsfunktionen', () => {
   })
 
   it('nimmt für x und y denselben Gitterabstand', () => {
-    expect(gridStep([-3, 3, -6, 6], 'device')).toBe(2)
-    expect(gridStep([-3, 3, -2, 4], 'device')).toBe(1)
+    expect(gridStep([-3, 3, -6, 6])).toBe(2)
+    expect(gridStep([-3, 3, -2, 4])).toBe(1)
+    expect(gridStep([-5, 5, -5, 5])).toBe(1)
+    // ohne Achsen: 1 Einheit je Kästchen bis 20 Einheiten
+    expect(gridStep([-1, 9, -1, 7], false)).toBe(1)
+    expect(gridStep([0, 20, 0, 10], false)).toBe(1)
+    expect(gridStep([0, 30, 0, 10], false)).toBe(2)
     expect(gridValues(-3, 3, 2)).toEqual([-2, 0, 2])
     expect(gridValues(0.5, 2, 0.5)).toEqual([0.5, 1, 1.5, 2])
   })

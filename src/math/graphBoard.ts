@@ -61,10 +61,16 @@ export function graphAspect(viewport: GraphSpec['viewport']): number {
   return ratio
 }
 
-/** Gemeinsamer Gitterabstand für x und y (quadratische Kästchen) */
-export function gridStep(viewport: GraphSpec['viewport'], variant: GraphVariant): number {
+/**
+ * Gemeinsamer Gitterabstand für x und y (quadratische Kästchen) – am Handy und am Beamer gleich,
+ * damit überall gleich viele Kästchen zu zählen sind. Ohne Achsen (Geometrie) gibt es keine
+ * Beschriftung, die eng werden könnte: dann bis zu 20 Kästchen, mindestens 1 Einheit je Kästchen.
+ */
+export function gridStep(viewport: GraphSpec['viewport'], axes = true): number {
   const [x0, x1, y0, y1] = viewport
-  return tickStep(Math.max(x1 - x0, y1 - y0), variant === 'beamer' ? 10 : 8)
+  const range = Math.max(x1 - x0, y1 - y0)
+  // Geometrie ohne Achsen: ganze Einheiten (keine halben Kästchen)
+  return axes ? tickStep(range, 10) : Math.max(1, tickStep(range, 20))
 }
 
 /** Vielfache von `step` innerhalb von [from, to] */
@@ -138,8 +144,8 @@ export function drawGraph(board: JxgBoard, spec: GraphSpec, variant: GraphVarian
     generateLabelText: (tick: { usrCoords: number[] }) => formatTick(tick.usrCoords[coord]),
   })
   const [vx0, vx1, vy0, vy1] = spec.viewport
-  const step = gridStep(spec.viewport, variant)
   const showAxes = spec.axes ?? true
+  const step = gridStep(spec.viewport, showAxes)
   if (!showAxes && showGrid) {
     // Ohne Achsen zeichnen die Achsenstriche kein Gitter: eigene Linien im selben Abstand
     const line = {

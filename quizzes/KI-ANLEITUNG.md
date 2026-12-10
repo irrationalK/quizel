@@ -546,7 +546,7 @@ Ein Graph kann als `media` (Graph zur Aufgabe), als `board` (bei `pin`), als Inh
 - `color` (optional): `"blue"`, `"red"`, `"green"`, `"yellow"`, `"purple"`. `label` (optional, höchstens 60 Zeichen), `domain` (optional) `[von, bis]`.
 - `points` (optional, höchstens 20): Punkte mit `x`, `y`, `label` (höchstens 40 Zeichen).
 - `grid` weglassen (Standard: Gitter an).
-- **Gleicher Maßstab:** Eine Einheit ist in x- und y-Richtung gleich lang, die Kästchen sind immer quadratisch. Das Seitenverhältnis des Graphen ist also genau (xmax − xmin) : (ymax − ymin). Sehr flache oder sehr hohe Ausschnitte vermeiden (Verhältnis zwischen 1 : 2 und 2 : 1).
+- **Gleicher Maßstab:** Eine Einheit ist in x- und y-Richtung gleich lang, die Kästchen sind immer quadratisch. Ohne Achsen ist ein Kästchen genau 1 Einheit (bis 20 Einheiten Breite bzw. Höhe) – gut zum Abzählen. Das Seitenverhältnis des Graphen ist also genau (xmax − xmin) : (ymax − ymin). Sehr flache oder sehr hohe Ausschnitte vermeiden (Verhältnis zwischen 1 : 2 und 2 : 1).
 
 **Geometrie:** Für Figuren gibt es Strecken und Vielecke; `functions` darf dann leer sein. Mit `"axes": false` werden die Achsen ausgeblendet, das Kästchengitter bleibt (wie auf Kästchenpapier).
 
