@@ -20,6 +20,8 @@ export type GameSettings = {
   teamRound: boolean
   /** Zeit für Runde 2 der Teamrunde in Sekunden */
   teamRoundTime: number
+  /** Einstieg bei einer späteren Frage (Index, 0 = erste Frage); frühere Fragen gelten als nicht gespielt */
+  startIndex: number
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   teamScoring: 'avg',
   teamRound: false,
   teamRoundTime: 45,
+  startIndex: 0,
 }
 
 /** Teilweise Einstellungen, z. B. aus einer Quiz-Datei */
@@ -60,6 +63,7 @@ export const settingsSchema = z
     teamScoring: z.enum(['avg', 'sum']),
     teamRound: z.boolean(),
     teamRoundTime: z.number().int().min(10).max(600),
+    startIndex: z.number().int().min(0).max(999),
   })
   .partial()
   .strict()

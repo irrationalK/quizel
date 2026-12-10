@@ -38,6 +38,22 @@ describe('Quiz-Editor', () => {
     await waitFor(() => expect(screen.getByText('Gespeichert ✓')).toBeTruthy())
   })
 
+  it('Frage ohne Zeitlimit', async () => {
+    const { save } = setup()
+    await screen.findByLabelText('Antwort A')
+    fireEvent.change(screen.getByLabelText('Antwort A'), { target: { value: '4' } })
+    fireEvent.change(screen.getByLabelText('Zeitlimit (Sekunden)'), { target: { value: '45' } })
+    fireEvent.click(screen.getByRole('switch', { name: /ohne Zeitlimit/ }))
+    expect(screen.queryByLabelText('Zeitlimit (Sekunden)')).toBeNull()
+    await waitFor(() => expect(save).toHaveBeenCalled(), { timeout: 3000 })
+    expect(save.mock.calls.at(-1)![0].questions[0].timeLimit).toBeNull()
+    // wieder aus: Standardzeit
+    fireEvent.click(screen.getByRole('switch', { name: /ohne Zeitlimit/ }))
+    expect(screen.getByLabelText('Zeitlimit (Sekunden)')).toBeTruthy()
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2), { timeout: 3000 })
+    expect('timeLimit' in save.mock.calls[1][0].questions[0]).toBe(false)
+  })
+
   it('zeigt Probleme an und sperrt den Spielstart', async () => {
     setup()
     fireEvent.change(await screen.findByLabelText('Antwort A'), { target: { value: '' } })

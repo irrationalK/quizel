@@ -138,9 +138,60 @@ describe('HostGame (Beamer-Ansicht)', () => {
     await click(await screen.findByRole('button', { name: 'Nächste Frage' }))
     await click(await screen.findByRole('button', { name: 'Zeit beenden' }))
     await click(await screen.findByRole('button', { name: 'Auflösen' }))
-    await click(await screen.findByRole('button', { name: 'Quiz beenden' }))
+    await screen.findByText('✓ richtig')
+    // letzte Frage: „Weiter“ heißt „Quiz beenden“ (ohne Rückfrage), kein zweiter Knopf
+    expect(screen.getAllByRole('button', { name: 'Quiz beenden' })).toHaveLength(1)
+    await click(screen.getByRole('button', { name: 'Quiz beenden' }))
     expect(await screen.findByText('Das Quiz ist beendet')).toBeTruthy()
     expect(screen.queryByText('Podium')).toBeNull()
+  })
+
+  it('Quiz vorzeitig beenden: Rückfrage, dann Podium', async () => {
+    const { gameId, anna } = await setup({})
+    await click(screen.getByRole('button', { name: 'Start' }))
+    await act(async () => {
+      await anna.submitAnswer(gameId, 0, 1, { selected: ['b'] })
+    })
+    await click(screen.getByRole('button', { name: 'Zeit beenden' }))
+    await click(await screen.findByRole('button', { name: 'Auflösen' }))
+    await screen.findByText('✓ richtig')
+
+    // Abbrechen ändert nichts
+    await click(screen.getByRole('button', { name: 'Quiz beenden' }))
+    expect(screen.getByRole('alertdialog', { name: 'Quiz wirklich beenden?' })).toBeTruthy()
+    await click(screen.getByRole('button', { name: 'Abbrechen' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(screen.getByText('✓ richtig')).toBeTruthy()
+
+    await click(screen.getByRole('button', { name: 'Quiz beenden' }))
+    await click(screen.getByRole('button', { name: 'Ja, beenden' }))
+    expect(await screen.findByText('Podium')).toBeTruthy()
+    expect(screen.getByText('1.000 Punkte')).toBeTruthy()
+  })
+
+  it('Quiz vorzeitig beenden ohne Punkte: „Das Quiz ist beendet“ mit gespielten Fragen', async () => {
+    const { gameId, anna } = await setup({ scoring: false })
+    await click(screen.getByRole('button', { name: 'Start' }))
+    await act(async () => {
+      await anna.submitAnswer(gameId, 0, 1, { selected: ['b'] })
+    })
+    await click(screen.getByRole('button', { name: 'Zeit beenden' }))
+    await click(await screen.findByRole('button', { name: 'Auflösen' }))
+    await click(await screen.findByRole('button', { name: 'Nächste Frage' }))
+    await screen.findByText('Eins ist prim.')
+    // letzte Frage läuft: „Quiz beenden“ bricht sie ab
+    await click(screen.getByRole('button', { name: 'Quiz beenden' }))
+    expect(screen.getByText(/Die laufende Frage und alle weiteren Fragen/)).toBeTruthy()
+    await click(screen.getByRole('button', { name: 'Ja, beenden' }))
+    expect(await screen.findByText('Das Quiz ist beendet')).toBeTruthy()
+    expect(screen.getByText(/1 Frage · 2 Mitspielende/)).toBeTruthy()
+  })
+
+  it('beginnt bei der gewählten Startfrage', async () => {
+    await setup({ startIndex: 1 })
+    await click(await screen.findByRole('button', { name: 'Start bei Frage 2' }))
+    expect(await screen.findByText('Eins ist prim.')).toBeTruthy()
+    expect(screen.getByText('Frage 2 / 2')).toBeTruthy()
   })
 
   it('schließt die Frage, wenn die Zeit abgelaufen ist', async () => {

@@ -255,7 +255,7 @@ export async function simulatePlayers(options: SimulationOptions): Promise<Simul
         const logic = getLogic(q.type)
         if (logic.hasAnswer && random() < answerRate) {
           const endsAt = g.phaseEndsAt ? parseServerTimestamp(g.phaseEndsAt) : null
-          const windowMs = endsAt === null ? 5000 : Math.max(0, endsAt - now()) * answerWindow
+          const windowMs = endsAt === null ? 20_000 : Math.max(0, endsAt - now()) * answerWindow
           const delay = random() * Math.min(windowMs, maxDelay)
           const own = () =>
             options.payloadFor ? options.payloadFor(g, random) : logic.randomAnswer(q.data, random)

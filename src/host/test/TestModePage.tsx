@@ -119,6 +119,7 @@ export function TestMode({ id, load }: { id: string; load(id: string): Promise<Q
             </p>
             <GameSetupForm
               initialSettings={quiz.settings}
+              questions={quiz.questions}
               busy={busy}
               submitLabel={busy ? 'Startet …' : 'Test starten'}
               onSubmit={(s, setup) => void start(s, setup)}

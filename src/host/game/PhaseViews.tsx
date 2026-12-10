@@ -12,6 +12,7 @@ import { MathText } from '../../math/MathText'
 import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
 import { useTransitionLeft } from '../../lib/useTransitionLeft'
+import { playedRange } from '../../core/gameFlow'
 import { Animal, Card, Sticker } from '../../ui'
 import { AnimatedRanking, type RankingRow } from './AnimatedRanking'
 import { SettingsForm } from '../setup/SettingsForm'
@@ -258,9 +259,14 @@ export function QuestionView({
           <span>geantwortet</span>
         </div>
         <div className={styles.timerSlot}>
-          {!closed && (
-            <Countdown endsAt={game.phaseEndsAt} total={question.timeLimit} offsetMs={offsetMs} />
-          )}
+          {!closed &&
+            (game.phaseEndsAt ? (
+              <Countdown endsAt={game.phaseEndsAt} total={question.timeLimit} offsetMs={offsetMs} />
+            ) : (
+              <Sticker tone="sand" rotate={-2}>
+                ohne Zeitlimit
+              </Sticker>
+            ))}
         </div>
       </aside>
     </div>
@@ -435,6 +441,12 @@ export function FinishedStage({
   }
   const podium = settings.scoring && showNamesOnBeamer(settings) && board && board.top.length > 0
   if (!podium) {
+    const range = playedRange(
+      { status: game.status, index: game.currentIndex, round: game.round },
+      settings,
+      questions.length,
+    )
+    const played = Math.max(0, range.to - range.from + 1)
     return (
       <div className={styles.center}>
         <Sticker tone="yellow" size="lg">
@@ -442,7 +454,7 @@ export function FinishedStage({
         </Sticker>
         <h2>Das Quiz ist beendet</h2>
         <p className={styles.note}>
-          {questions.length} {questions.length === 1 ? 'Frage' : 'Fragen'}
+          {played} {played === 1 ? 'Frage' : 'Fragen'}
           {board ? ` · ${board.playerCount} Mitspielende` : ''}. Deine Zusammenfassung steht auf
           deinem Handy.
         </p>

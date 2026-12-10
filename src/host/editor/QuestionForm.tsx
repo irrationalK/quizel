@@ -4,7 +4,7 @@ import type { Media } from '../../core/types'
 import { getLogicFor } from '../../questions/logicRegistry'
 import { getModule } from '../../questions/registry'
 import { OptionalNumberInput, TagsInput } from '../../questions/shared/editor/fields'
-import { Button, TextArea } from '../../ui'
+import { Button, TextArea, Toggle } from '../../ui'
 import styles from './Editor.module.css'
 import { JsonFields } from './JsonFields'
 import { MediaFields } from './MediaFields'
@@ -89,16 +89,30 @@ export function QuestionForm({
           <MediaFields value={q.media as Media | undefined} onChange={(media) => set({ media })} />
           {logic.hasAnswer && (
             <div className={styles.twoCols}>
-              <OptionalNumberInput
-                label="Zeitlimit (Sekunden)"
-                hint={`leer = Standard (${defaultTimeLimit} s)`}
-                placeholder={String(defaultTimeLimit)}
-                integer
-                min={5}
-                max={600}
-                value={q.timeLimit}
-                onChange={(timeLimit) => set({ timeLimit })}
-              />
+              <div className={styles.timeField}>
+                {q.timeLimit !== null && (
+                  <OptionalNumberInput
+                    label="Zeitlimit (Sekunden)"
+                    hint={`leer = Standard (${defaultTimeLimit} s)`}
+                    placeholder={String(defaultTimeLimit)}
+                    integer
+                    min={5}
+                    max={600}
+                    value={q.timeLimit}
+                    onChange={(timeLimit) => set({ timeLimit })}
+                  />
+                )}
+                <Toggle
+                  label="ohne Zeitlimit"
+                  hint={
+                    q.timeLimit === null
+                      ? 'Die Frage endet, wenn alle geantwortet haben oder du sie beendest.'
+                      : undefined
+                  }
+                  checked={q.timeLimit === null}
+                  onChange={(off) => set({ timeLimit: off ? null : undefined })}
+                />
+              </div>
               {logic.scored && (
                 <OptionalNumberInput
                   label="Punkte"

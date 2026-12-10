@@ -107,3 +107,23 @@
   outline: none;
   box-shadow: var(--shadow-field);
 }
+
+/* Rückfrage „Quiz beenden“ */
+.small {
+  width: min(100%, 30rem);
+}
+
+.title {
+  margin: 0;
+}
+
+.text {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}

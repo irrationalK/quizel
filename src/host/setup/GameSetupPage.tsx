@@ -63,6 +63,7 @@ export function GameSetupPage() {
           </div>
           <GameSetupForm
             initialSettings={quiz.settings}
+            questions={quiz.questions}
             busy={busy}
             submitLabel={busy ? 'Spiel wird erstellt …' : 'Spiel erstellen'}
             onSubmit={(s, setup) => void start(s, setup)}

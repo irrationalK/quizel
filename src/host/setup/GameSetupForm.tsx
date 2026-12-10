@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { startIndexFor } from '../../core/gameFlow'
 import { resolveSettings, type GameSettings, type PartialSettings } from '../../core/settings'
+import type { BaseQuestion } from '../../core/types'
 import {
   buildGameSetup,
   presetCodes,
@@ -22,12 +24,28 @@ type Props = {
   busy: boolean
   submitLabel: string
   onSubmit(settings: GameSettings, setup: GameSetup): void
+  /** Fragen des Quiz – für „Beginnen bei Frage …“ */
+  questions?: readonly BaseQuestion[]
   /** zusätzliche Felder vor dem Knopf (z. B. simulierte Mitspieler) */
   children?: ReactNode
 }
 
+/** Kurzer Text einer Frage für die Auswahl (ohne Formel-Zeichen) */
+function questionLabel(q: BaseQuestion, index: number): string {
+  const raw = ((q as { title?: string }).title || q.prompt || '').replace(/[$*\\]/g, '').trim()
+  const short = raw.length > 60 ? `${raw.slice(0, 57).trimEnd()} …` : raw
+  return short ? `${index + 1}. ${short}` : `${index + 1}.`
+}
+
 /** Modus, Teams und Einstellungen eines Spiels – für „Spiel einrichten“ und den Testmodus */
-export function GameSetupForm({ initialSettings, busy, submitLabel, onSubmit, children }: Props) {
+export function GameSetupForm({
+  initialSettings,
+  busy,
+  submitLabel,
+  onSubmit,
+  questions = [],
+  children,
+}: Props) {
   const [settings, setSettings] = useState<GameSettings>(() => resolveSettings(initialSettings))
   const [error, setError] = useState<string | null>(null)
   const [mode, setMode] = useState<GameMode>('single')
@@ -106,6 +124,27 @@ export function GameSetupForm({ initialSettings, busy, submitLabel, onSubmit, ch
         disabled={busy}
       />
       <SettingsForm value={settings} onChange={setSettings} disabled={busy} mode={mode} />
+      {questions.length > 1 && (
+        <label className={styles.selectField}>
+          <span className={styles.selectLabel}>Beginnen bei Frage</span>
+          <select
+            className={styles.select}
+            value={startIndexFor(settings, questions.length)}
+            disabled={busy}
+            onChange={(e) => setSettings({ ...settings, startIndex: Number(e.target.value) })}
+          >
+            {questions.map((q, i) => (
+              <option key={i} value={i}>
+                {questionLabel(q, i)}
+              </option>
+            ))}
+          </select>
+          <span className={styles.muted}>
+            Zum Weitermachen an einem anderen Tag: Die Fragen davor werden übersprungen und zählen
+            nicht.
+          </span>
+        </label>
+      )}
       {children}
       {problems.length > 0 && (
         <ul role="alert" className={styles.error}>

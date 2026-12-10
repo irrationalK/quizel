@@ -23,7 +23,10 @@ vi.mock('../../lib/quizzes', () => ({
     title: 'Testquiz',
     tags: [],
     settings: {},
-    questions: [{ id: 'q', type: 'truefalse', prompt: 'x', correct: true }],
+    questions: [
+      { id: 'q', type: 'truefalse', prompt: 'x', correct: true },
+      { id: 'q2', type: 'truefalse', prompt: 'Zweite $x^2$ Aussage', correct: false },
+    ],
     updatedAt: '',
   }),
 }))
@@ -53,6 +56,22 @@ describe('Spiel einrichten', () => {
       expect.objectContaining({ nicknameMode: 'free' }),
       { mode: 'single' },
     )
+  })
+
+  it('Beginnen bei einer späteren Frage', async () => {
+    renderPage()
+    const select = await screen.findByRole('combobox', { name: /Beginnen bei Frage/ })
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['1. x', '2. Zweite x^2 Aussage'])
+    fireEvent.change(select, { target: { value: '1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Spiel erstellen' }))
+    await screen.findByText('Spielseite')
+    expect(createGame).toHaveBeenCalledWith('quiz1', expect.objectContaining({ startIndex: 1 }), {
+      mode: 'single',
+    })
   })
 
   it('Teams mit eigener Auswahl, Name und Tier änderbar', async () => {
