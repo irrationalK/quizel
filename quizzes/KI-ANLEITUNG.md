@@ -18,6 +18,7 @@ Du erstellst **ein** Quiz für **Quizel**, ein Live-Quiz für den Schulunterrich
 Alles andere entscheidest du selbst nach dieser Anleitung: passende Aufgabentypen, Fragen, Lösungen, typische Fehler mit Rückmeldung, Erklärungen, Zeiten und Themen-Schlagwörter.
 
 **Ausgabe:**
+
 1. Gib die komplette Quiz-Datei in **genau einem** Codeblock mit der Sprache `json` aus.
 2. Darunter höchstens 3 kurze Zeilen auf Deutsch: was das Quiz abdeckt und welche Annahmen du getroffen hast (z. B. „Klasse nicht genannt, EF angenommen“).
 3. Keine Rückfragen. Fehlt eine Angabe, triff eine sinnvolle Annahme und nenne sie.
@@ -55,15 +56,15 @@ Die Datei wird beim Import streng geprüft. **Halte dich exakt an die Felder, Gr
 }
 ```
 
-| Feld | Pflicht | Regeln |
-|---|---|---|
-| `format` | ja | immer `"quizel"` |
-| `version` | ja | immer `1` |
-| `title` | ja | 1–200 Zeichen, knapp und aussagekräftig, ohne Klasse |
-| `description` | nein | höchstens 2000 Zeichen, ein Satz genügt |
-| `tags` | ja | Schlagwörter des Quiz, siehe unten |
-| `settings` | ja | **genau** wie im Beispiel oben übernehmen (siehe unten) |
-| `questions` | ja | 1–200 Fragen (siehe Abschnitt 3 und 4) |
+| Feld          | Pflicht | Regeln                                                  |
+| ------------- | ------- | ------------------------------------------------------- |
+| `format`      | ja      | immer `"quizel"`                                        |
+| `version`     | ja      | immer `1`                                               |
+| `title`       | ja      | 1–200 Zeichen, knapp und aussagekräftig, ohne Klasse    |
+| `description` | nein    | höchstens 2000 Zeichen, ein Satz genügt                 |
+| `tags`        | ja      | Schlagwörter des Quiz, siehe unten                      |
+| `settings`    | ja      | **genau** wie im Beispiel oben übernehmen (siehe unten) |
+| `questions`   | ja      | 1–200 Fragen (siehe Abschnitt 3 und 4)                  |
 
 ### Schlagwörter des Quiz (`tags`)
 
@@ -91,17 +92,17 @@ Jedes Schlagwort höchstens 60 Zeichen. Nichts erfinden: Ist die Klasse nicht er
 
 Bedeutung: Einzelspiel mit Punkten, Schnelligkeit zählt **nicht**, Rangliste **nur am Ende**, SuS wählen ihren Namen frei. Nur wenn die Lehrkraft ausdrücklich etwas anderes wünscht, darfst du abweichen – erlaubt sind dann ausschließlich diese Felder:
 
-| Feld | Werte |
-|---|---|
-| `scoring` | `true` / `false` (ohne Punkte, z. B. für reine Diagnose) |
-| `speedPoints` | `true` / `false` |
-| `showLeaderboard` | `"every"` (nach jeder Frage), `"end"`, `"never"` |
-| `nicknameMode` | `"free"`, `"generated"` (Zufallsnamen) |
-| `anonymity` | `"off"`, `"beamer"` (keine Namen am Beamer), `"full"` (komplett anonym) |
-| `defaultTimeLimit` | ganze Zahl 5–600 (Sekunden) |
-| `showQuestionOnDevice` | `true` / `false` |
-| `shuffleOptions` | `true` / `false` |
-| `allowLateJoin` | `true` / `false` |
+| Feld                   | Werte                                                                   |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `scoring`              | `true` / `false` (ohne Punkte, z. B. für reine Diagnose)                |
+| `speedPoints`          | `true` / `false`                                                        |
+| `showLeaderboard`      | `"every"` (nach jeder Frage), `"end"`, `"never"`                        |
+| `nicknameMode`         | `"free"`, `"generated"` (Zufallsnamen)                                  |
+| `anonymity`            | `"off"`, `"beamer"` (keine Namen am Beamer), `"full"` (komplett anonym) |
+| `defaultTimeLimit`     | ganze Zahl 5–600 (Sekunden)                                             |
+| `showQuestionOnDevice` | `true` / `false`                                                        |
+| `shuffleOptions`       | `true` / `false`                                                        |
+| `allowLateJoin`        | `true` / `false`                                                        |
 
 ---
 
@@ -120,16 +121,16 @@ Bedeutung: Einzelspiel mit Punkten, Schnelligkeit zählt **nicht**, Rangliste **
 
 ## 3. Gemeinsame Felder jeder Frage
 
-| Feld | Pflicht | Regeln |
-|---|---|---|
-| `id` | ja | eindeutig im Quiz, 1–64 Zeichen: `"q1"`, `"q2"`, … |
-| `type` | ja | einer der 11 Typen aus Abschnitt 4 |
-| `prompt` | ja | Aufgabentext, höchstens 2000 Zeichen (KaTeX erlaubt). Kurz und klar – er wird am Beamer und am Handy gezeigt. |
-| `tags` | ja (Empfehlung) | **Unterthemen** für die Diagnose, 1–2 je Frage, je höchstens 60 Zeichen, z. B. `["Symmetrie"]`. Nicht Klasse/Fach wiederholen. Pro Quiz 2–5 verschiedene Unterthemen, **immer gleich geschrieben**. |
-| `explanation` | ja (Empfehlung) | Kurze Erklärung der Lösung (1–2 Sätze, KaTeX erlaubt), wird bei der Auflösung gezeigt. Höchstens 2000 Zeichen. |
-| `timeLimit` | nein | Sekunden (ganze Zahl 5–600). Weglassen = 30 s. Richtwerte siehe Abschnitt 5. |
-| `points` | nein | Grundpunkte (ganze Zahl 0–10000). Weglassen = 1000. Nur für besonders aufwendige Aufgaben `2000`. |
-| `media` | nein | ein Funktionsgraph zur Aufgabe (Abschnitt 6). **Keine Bilder** – die fügt die Lehrkraft später im Editor ein. |
+| Feld          | Pflicht         | Regeln                                                                                                                                                                                              |
+| ------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | ja              | eindeutig im Quiz, 1–64 Zeichen: `"q1"`, `"q2"`, …                                                                                                                                                  |
+| `type`        | ja              | einer der 11 Typen aus Abschnitt 4                                                                                                                                                                  |
+| `prompt`      | ja              | Aufgabentext, höchstens 2000 Zeichen (KaTeX erlaubt). Kurz und klar – er wird am Beamer und am Handy gezeigt.                                                                                       |
+| `tags`        | ja (Empfehlung) | **Unterthemen** für die Diagnose, 1–2 je Frage, je höchstens 60 Zeichen, z. B. `["Symmetrie"]`. Nicht Klasse/Fach wiederholen. Pro Quiz 2–5 verschiedene Unterthemen, **immer gleich geschrieben**. |
+| `explanation` | ja (Empfehlung) | Kurze Erklärung der Lösung (1–2 Sätze, KaTeX erlaubt), wird bei der Auflösung gezeigt. Höchstens 2000 Zeichen.                                                                                      |
+| `timeLimit`   | nein            | Sekunden (ganze Zahl 5–600). Weglassen = 30 s. Richtwerte siehe Abschnitt 5.                                                                                                                        |
+| `points`      | nein            | Grundpunkte (ganze Zahl 0–10000). Weglassen = 1000. Nur für besonders aufwendige Aufgaben `2000`.                                                                                                   |
+| `media`       | nein            | ein Funktionsgraph zur Aufgabe (Abschnitt 6). **Keine Bilder** – die fügt die Lehrkraft später im Editor ein.                                                                                       |
 
 ---
 
@@ -137,19 +138,19 @@ Bedeutung: Einzelspiel mit Punkten, Schnelligkeit zählt **nicht**, Rangliste **
 
 Wähle für jede Frage den Typ, der das Wissen am besten prüft. Überblick:
 
-| Typ | Wofür | Bewertet |
-|---|---|---|
-| `mc` | Auswahl aus 2–6 Antworten; falsche Antworten bilden **typische Fehler** ab | ja |
-| `truefalse` | Aussage beurteilen | ja |
-| `number` | echtes Rechnen: Zahl(en), Brüche, Punkte eingeben | ja |
-| `order` | Schritte eines Verfahrens ordnen | ja |
-| `match` | Paare zuordnen, z. B. Term ↔ Graph, Term ↔ Eigenschaft | ja |
-| `categorize` | Elemente in 2–4 Kategorien sortieren | ja |
-| `pin` | Punkte in einem Graphen anklicken (Nullstellen, Extrempunkte …) | ja |
-| `slider` | Wert mit Schieberegler einstellen, optional mit Live-Graph | ja |
-| `finderror` | Erste fehlerhafte Zeile einer Rechnung finden | ja |
-| `poll` | Umfrage/Selbsteinschätzung, keine richtige Antwort | nein |
-| `slide` | Infofolie (Merksatz, Zwischenüberschrift), keine Antwort | nein |
+| Typ          | Wofür                                                                      | Bewertet |
+| ------------ | -------------------------------------------------------------------------- | -------- |
+| `mc`         | Auswahl aus 2–6 Antworten; falsche Antworten bilden **typische Fehler** ab | ja       |
+| `truefalse`  | Aussage beurteilen                                                         | ja       |
+| `number`     | echtes Rechnen: Zahl(en), Brüche, Punkte eingeben                          | ja       |
+| `order`      | Schritte eines Verfahrens ordnen                                           | ja       |
+| `match`      | Paare zuordnen, z. B. Term ↔ Graph, Term ↔ Eigenschaft                     | ja       |
+| `categorize` | Elemente in 2–4 Kategorien sortieren                                       | ja       |
+| `pin`        | Punkte in einem Graphen anklicken (Nullstellen, Extrempunkte …)            | ja       |
+| `slider`     | Wert mit Schieberegler einstellen, optional mit Live-Graph                 | ja       |
+| `finderror`  | Erste fehlerhafte Zeile einer Rechnung finden                              | ja       |
+| `poll`       | Umfrage/Selbsteinschätzung, keine richtige Antwort                         | nein     |
+| `slide`      | Infofolie (Merksatz, Zwischenüberschrift), keine Antwort                   | nein     |
 
 ### 4.1 `mc` – Multiple Choice
 
@@ -161,10 +162,18 @@ Wähle für jede Frage den Typ, der das Wissen am besten prüft. Überblick:
   "tags": ["Grenzverhalten"],
   "multi": false,
   "options": [
-    { "id": "a", "text": "$f(x) \\to +\\infty$", "correct": false,
-      "feedback": "Achte auf das Vorzeichen des Leitkoeffizienten." },
-    { "id": "b", "text": "$f(x) \\to 0$", "correct": false,
-      "feedback": "Ganzrationale Funktionen vom Grad ≥ 1 streben nie gegen 0." },
+    {
+      "id": "a",
+      "text": "$f(x) \\to +\\infty$",
+      "correct": false,
+      "feedback": "Achte auf das Vorzeichen des Leitkoeffizienten."
+    },
+    {
+      "id": "b",
+      "text": "$f(x) \\to 0$",
+      "correct": false,
+      "feedback": "Ganzrationale Funktionen vom Grad ≥ 1 streben nie gegen 0."
+    },
     { "id": "c", "text": "$f(x) \\to -\\infty$", "correct": true }
   ],
   "explanation": "Entscheidend ist der Summand mit dem höchsten Exponenten: $-2x^5$."
@@ -291,12 +300,32 @@ Beispiel mit Punkt:
   "prompt": "Ordne jedem Term den passenden Graphen zu.",
   "tags": ["Darstellungswechsel"],
   "pairs": [
-    { "left": { "text": "$f(x)=x^2-1$" },
-      "right": { "graph": { "kind": "graph", "viewport": [-3, 3, -3, 3], "functions": [{ "term": "x^2 - 1" }] } } },
-    { "left": { "text": "$g(x)=-x^2+1$" },
-      "right": { "graph": { "kind": "graph", "viewport": [-3, 3, -3, 3], "functions": [{ "term": "-x^2 + 1" }] } } },
-    { "left": { "text": "$h(x)=x^3$" },
-      "right": { "graph": { "kind": "graph", "viewport": [-3, 3, -3, 3], "functions": [{ "term": "x^3" }] } } }
+    {
+      "left": { "text": "$f(x)=x^2-1$" },
+      "right": {
+        "graph": {
+          "kind": "graph",
+          "viewport": [-3, 3, -3, 3],
+          "functions": [{ "term": "x^2 - 1" }]
+        }
+      }
+    },
+    {
+      "left": { "text": "$g(x)=-x^2+1$" },
+      "right": {
+        "graph": {
+          "kind": "graph",
+          "viewport": [-3, 3, -3, 3],
+          "functions": [{ "term": "-x^2 + 1" }]
+        }
+      }
+    },
+    {
+      "left": { "text": "$h(x)=x^3$" },
+      "right": {
+        "graph": { "kind": "graph", "viewport": [-3, 3, -3, 3], "functions": [{ "term": "x^3" }] }
+      }
+    }
   ],
   "partial": true,
   "timeLimit": 75
@@ -339,7 +368,11 @@ Beispiel mit Punkt:
   "type": "pin",
   "prompt": "Setze alle Extrempunkte von $f(x)=x^4-2x^2$.",
   "tags": ["Extrempunkte"],
-  "board": { "kind": "graph", "viewport": [-3, 3, -2, 4], "functions": [{ "term": "x^4 - 2*x^2" }] },
+  "board": {
+    "kind": "graph",
+    "viewport": [-3, 3, -2, 4],
+    "functions": [{ "term": "x^4 - 2*x^2" }]
+  },
   "targets": [
     { "x": -1, "y": -1, "dx": 0.25, "dy": 0.3 },
     { "x": 0, "y": 0, "dx": 0.25, "dy": 0.3 },
@@ -396,7 +429,10 @@ Beispiel mit Punkt:
   "tags": ["Nullstellen"],
   "lines": [
     { "text": "$x^3-4x=0$", "feedback": "Der Ansatz ist richtig." },
-    { "text": "$x^2-4=0$", "feedback": "Hier wurde durch $x$ geteilt – dabei geht $x=0$ verloren." },
+    {
+      "text": "$x^2-4=0$",
+      "feedback": "Hier wurde durch $x$ geteilt – dabei geht $x=0$ verloren."
+    },
     { "text": "$x^2=4$", "feedback": "Diese Umformung ist richtig – der Fehler liegt davor." },
     { "text": "$x_1=-2,\\; x_2=2$", "feedback": "Folgefehler: $x=0$ fehlt." }
   ],
@@ -450,6 +486,7 @@ Beispiel mit Punkt:
 **Anzahl:** wie gewünscht; ohne Angabe **10 Fragen**. Infofolien und Umfragen zählen nicht mit, wenn die Lehrkraft eine Anzahl Fragen nennt.
 
 **Mischung:**
+
 - Mindestens **3 verschiedene** bewertete Typen; kein Typ mehr als etwa 40 % der Fragen.
 - `mc` und `truefalse` für Begriffe und Fehlvorstellungen, `number` für echtes Rechnen, `match`/`categorize` für Darstellungswechsel und Klassifizieren, `pin`/`slider` bei Graphen, `order` für Verfahren, `finderror` für Fehleranalyse.
 - Aufsteigende Schwierigkeit: leichter Einstieg, schwierigere Aufgaben in der Mitte und am Ende.
@@ -457,19 +494,20 @@ Beispiel mit Punkt:
 
 **Zeit (`timeLimit`, Sekunden) – Richtwerte:**
 
-| Typ | Zeit |
-|---|---|
-| `truefalse` | 20 |
-| `mc` | 30 (mit Rechnung 45–60) |
-| `poll` | 20 |
-| `number` | 60–120 je nach Rechenaufwand |
-| `order`, `categorize`, `pin`, `slider` | 45–75 |
-| `match` | 60–90 |
-| `finderror` | 60–90 |
+| Typ                                    | Zeit                         |
+| -------------------------------------- | ---------------------------- |
+| `truefalse`                            | 20                           |
+| `mc`                                   | 30 (mit Rechnung 45–60)      |
+| `poll`                                 | 20                           |
+| `number`                               | 60–120 je nach Rechenaufwand |
+| `order`, `categorize`, `pin`, `slider` | 45–75                        |
+| `match`                                | 60–90                        |
+| `finderror`                            | 60–90                        |
 
 Lass `timeLimit` weg, wenn 30 s passen.
 
 **Fachliche Qualität:**
+
 - Jede Aufgabe ist **eindeutig lösbar**; prüfe jede Lösung selbst nach (rechne sie aus).
 - Passend zur Klassenstufe und zum Lehrplan; Bezeichnungen wie im deutschen Unterricht üblich.
 - Aufgabentexte so kurz wie möglich, aber vollständig. Keine Hinweise auf die Lösung im Text.
