@@ -37,15 +37,28 @@ describe('resolveSettings', () => {
 
 describe('settingsForAnonymity', () => {
   it('schaltet bei voller Anonymität die Punkte standardmäßig aus', () => {
-    expect(settingsForAnonymity(DEFAULT_SETTINGS, 'full').scoring).toBe(false)
+    expect(settingsForAnonymity({ ...DEFAULT_SETTINGS, speedPoints: true }, 'full').scoring).toBe(
+      false,
+    )
     expect(settingsForAnonymity(DEFAULT_SETTINGS, 'beamer').scoring).toBe(true)
   })
 
   it('behält die übrigen Wahlen, damit sie beim Wieder-Einschalten zurückkommen', () => {
-    const anon = settingsForAnonymity(DEFAULT_SETTINGS, 'full')
+    const anon = settingsForAnonymity({ ...DEFAULT_SETTINGS, speedPoints: true }, 'full')
     expect(anon.speedPoints).toBe(true)
     expect(resolveSettings(anon).speedPoints).toBe(false)
     expect(resolveSettings({ ...anon, scoring: true }).speedPoints).toBe(true)
+  })
+})
+
+describe('DEFAULT_SETTINGS', () => {
+  it('Einzelspiel mit Punkten, ohne Schnelligkeit, Rangliste am Ende, freie Namen', () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({
+      scoring: true,
+      speedPoints: false,
+      showLeaderboard: 'end',
+      nicknameMode: 'free',
+    })
   })
 })
 

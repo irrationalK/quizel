@@ -25,7 +25,9 @@ const quizFile = {
   ],
 }
 
-function setup(settings: PartialSettings) {
+function setup(partial: PartialSettings) {
+  // Schnelligkeit und Rangliste nach jeder Frage ausdrücklich (nicht mehr Standard)
+  const settings: PartialSettings = { speedPoints: true, showLeaderboard: 'every', ...partial }
   let clock = Date.UTC(2026, 11, 9, 10)
   const server = new LocalGameServer({ now: () => clock })
   const parsed = parseQuizFile(quizFile)
@@ -44,7 +46,7 @@ function setup(settings: PartialSettings) {
 async function play(settings: PartialSettings) {
   const env = setup(settings)
   const { server, questions } = env
-  const { gameId, pin } = await server.host.createGame(env.quizId, settings)
+  const { gameId, pin } = await server.host.createGame(env.quizId, env.settings)
   let game: GameRow = await server.host.getGame(gameId)
   const ctx = () => ({ backend: server.host, game, questions, logicFor: getLogicFor })
   const step = async () => (game = await advance(ctx()))

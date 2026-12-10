@@ -12,7 +12,8 @@ const questions: BaseQuestion[] = [
 
 const ctx = (partial = {}) => ({
   questions,
-  settings: resolveSettings(partial),
+  // frühere Standards ausdrücklich, damit die Rangliste nach jeder Frage geprüft wird
+  settings: resolveSettings({ showLeaderboard: 'every', speedPoints: true, ...partial }),
   logicFor: getLogicFor,
 })
 

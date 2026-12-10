@@ -171,7 +171,9 @@ test('Beamer und 3 SuS spielen alle 11 Aufgabentypen bis zum Podium', async ({ p
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
 
-  await page.goto('e2e.html')
+  // Zwischenstand nach jeder Frage ausdrücklich (Standard ist „nur am Ende“)
+  const settings = encodeURIComponent(JSON.stringify({ showLeaderboard: 'every' }))
+  await page.goto(`e2e.html?settings=${settings}`)
   host = page.frameLocator('#host')
   anna = page.frameLocator('#phone1')
   ben = page.frameLocator('#phone2')

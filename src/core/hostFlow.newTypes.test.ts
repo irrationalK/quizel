@@ -18,7 +18,10 @@ describe('Ablauf mit Infofolie, Fehler finden und Umfrage', () => {
   it('Folie ohne Antwort, Umfrage ohne Lösung und Punkte, Fehler finden mit Rückmeldung', async () => {
     const server = new LocalGameServer()
     const quizId = server.addQuiz('Beispiel', questions.length)
-    const { gameId, pin } = await server.host.createGame(quizId, {})
+    const { gameId, pin } = await server.host.createGame(quizId, {
+      speedPoints: true,
+      showLeaderboard: 'every',
+    })
     const mia = server.player('u-mia')
     await mia.joinGame(pin, 'Mia')
     let game: GameRow = await server.host.getGame(gameId)

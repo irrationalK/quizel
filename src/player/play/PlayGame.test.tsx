@@ -34,7 +34,11 @@ const questions = parsed.value.questions
 async function setup(settings: PartialSettings) {
   const server = new LocalGameServer()
   const quizId = server.addQuiz('Testquiz', questions.length)
-  const { gameId, pin } = await server.host.createGame(quizId, settings)
+  const { gameId, pin } = await server.host.createGame(quizId, {
+    speedPoints: true,
+    showLeaderboard: 'every',
+    ...settings,
+  })
   let game: GameRow = await server.host.getGame(gameId)
   const step = async () => {
     await act(async () => {

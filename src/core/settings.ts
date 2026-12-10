@@ -21,10 +21,10 @@ export type GameSettings = {
 export const DEFAULT_SETTINGS: GameSettings = {
   scoring: true,
   anonymity: 'off',
-  speedPoints: true,
+  speedPoints: false,
   defaultTimeLimit: 30,
   showQuestionOnDevice: true,
-  showLeaderboard: 'every',
+  showLeaderboard: 'end',
   allowRevote: false,
   revoteScoring: 'last',
   confidence: 'off',
