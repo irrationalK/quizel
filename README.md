@@ -100,6 +100,12 @@ Spiel mit Zuteilung „Team-Liste“ erstellen und mit `--players 24` simulieren
 Protokoll die Teams mit ihrer Größe; geprüft wird zusätzlich, dass die Teampunkte der
 Datenbank zur Team-Rangliste am Beamer passen.
 
+**Teamrunde:** Ist sie im Spiel eingeschaltet, antworten die Simulierten in Runde 1 zufällig und
+schließen sich in Runde 2 mit der Wahrscheinlichkeit `--team-agreement` (Standard 0,6) der
+Mehrheit ihres Teams an, sonst antworten sie erneut zufällig. Dabei liest jeder Simulierte die
+Verteilung seines Teams und prüft sie gegen die bekannten Antworten der Teammitglieder. Für die
+Prüfung: 4 Teams à 6 mit Team-Liste, Teamrunde an, `--players 24`.
+
 Jeder Lauf meldet bis zu 30 anonyme Konten an – Rate Limit beachten (siehe oben).
 Lokal werden die Sitzungen in `.simulate-sessions.json` gemerkt und wiederverwendet.
 

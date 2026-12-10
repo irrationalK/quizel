@@ -19,7 +19,12 @@ import { HostGame } from '../host/game/HostGamePage'
 import { LocalGameServer } from '../lib/localBackend'
 import { JoinGame } from '../player/JoinPage'
 import { PlayGame } from '../player/play/PlayPage'
-import quizFile from '../../quizzes/examples/alle-aufgabentypen.json'
+import { defaultTeam } from '../core/teams'
+import allTypes from '../../quizzes/examples/alle-aufgabentypen.json'
+import basics from '../../quizzes/examples/grundversion-mc-truefalse.json'
+
+/** ?quiz=grundversion: kurzes Quiz (MC und Richtig/Falsch), sonst alle Aufgabentypen */
+const QUIZZES: Record<string, unknown> = { grundversion: basics }
 
 export type E2EContext = {
   server: LocalGameServer
@@ -45,16 +50,21 @@ function render(node: React.ReactNode) {
 }
 
 async function shell() {
-  const parsed = parseQuizFile(quizFile)
+  const parsed = parseQuizFile(QUIZZES[params.get('quiz') ?? ''] ?? allTypes)
   if (!parsed.ok) throw new Error(parsed.errors.join('\n'))
   const quiz = parsed.value
   const server = new LocalGameServer()
   const quizId = server.addQuiz(quiz.title, quiz.questions.length)
   const overrides = JSON.parse(params.get('settings') ?? '{}') as Record<string, unknown>
-  const { gameId, pin } = await server.host.createGame(quizId, {
-    ...quiz.settings,
-    ...overrides,
-  })
+  // ?teams=2: Teamspiel mit den ersten Standard-Teams
+  const teams = Number(params.get('teams') ?? 0)
+  const { gameId, pin } = await server.host.createGame(
+    quizId,
+    { ...quiz.settings, ...overrides },
+    teams > 0
+      ? { mode: 'team', teams: Array.from({ length: teams }, (_, i) => defaultTeam(i)) }
+      : undefined,
+  )
   window.__quizelE2E = { server, questions: quiz.questions, gameId, pin }
   const phones = Number(params.get('phones') ?? 3)
   render(

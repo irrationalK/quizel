@@ -23,6 +23,8 @@ export type TestRunOptions = {
   simulated: number
   /** Anteil richtiger Antworten der simulierten Mitspieler (0–1) */
   hitRate: number
+  /** Teamrunde: Anteil, der sich in Runde 2 der Team-Mehrheit anschließt (0–1, Standard 0,6) */
+  teamAgreement?: number
   random?: () => number
   now?: () => number
   /** simulierte Mitspieler antworten spätestens so lange nach Fragebeginn (Standard 20 s) */
@@ -84,6 +86,12 @@ export class TestRun implements TestContext {
         payloadFor: (g, rnd) => {
           const q = options.questions[g.currentIndex]
           return getLogicFor(q).sampleAnswer(q as never, rnd() < hitRate, rnd)
+        },
+        // Teamrunde: der Mehrheit folgen oder sich zur richtigen Antwort korrigieren
+        teamAgreement: Math.max(0, Math.min(1, options.teamAgreement ?? 0.6)),
+        correctionFor: (g, rnd) => {
+          const q = options.questions[g.currentIndex]
+          return getLogicFor(q).sampleAnswer(q as never, true, rnd)
         },
       })
     }

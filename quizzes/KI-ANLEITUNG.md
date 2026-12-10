@@ -92,17 +92,20 @@ Jedes Schlagwort höchstens 60 Zeichen. Nichts erfinden: Ist die Klasse nicht er
 
 Bedeutung: Einzelspiel mit Punkten, Schnelligkeit zählt **nicht**, Rangliste **nur am Ende**, SuS wählen ihren Namen frei. Nur wenn die Lehrkraft ausdrücklich etwas anderes wünscht, darfst du abweichen – erlaubt sind dann ausschließlich diese Felder:
 
-| Feld                   | Werte                                                                   |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `scoring`              | `true` / `false` (ohne Punkte, z. B. für reine Diagnose)                |
-| `speedPoints`          | `true` / `false`                                                        |
-| `showLeaderboard`      | `"every"` (nach jeder Frage), `"end"`, `"never"`                        |
-| `nicknameMode`         | `"free"`, `"generated"` (Zufallsnamen)                                  |
-| `anonymity`            | `"off"`, `"beamer"` (keine Namen am Beamer), `"full"` (komplett anonym) |
-| `defaultTimeLimit`     | ganze Zahl 5–600 (Sekunden)                                             |
-| `showQuestionOnDevice` | `true` / `false`                                                        |
-| `shuffleOptions`       | `true` / `false`                                                        |
-| `allowLateJoin`        | `true` / `false`                                                        |
+| Feld                   | Werte                                                                     |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `scoring`              | `true` / `false` (ohne Punkte, z. B. für reine Diagnose)                  |
+| `speedPoints`          | `true` / `false`                                                          |
+| `showLeaderboard`      | `"every"` (nach jeder Frage), `"end"`, `"never"`                          |
+| `nicknameMode`         | `"free"`, `"generated"` (Zufallsnamen)                                    |
+| `anonymity`            | `"off"`, `"beamer"` (keine Namen am Beamer), `"full"` (komplett anonym)   |
+| `defaultTimeLimit`     | ganze Zahl 5–600 (Sekunden)                                               |
+| `showQuestionOnDevice` | `true` / `false`                                                          |
+| `shuffleOptions`       | `true` / `false`                                                          |
+| `allowLateJoin`        | `true` / `false`                                                          |
+| `confidence`           | `"off"`, `"ask"` (SuS geben nach der Antwort an: sicher/unsicher/geraten) |
+| `teamRound`            | `true` / `false` (Teamrunde: erst allein, dann im Team; nur im Teamspiel) |
+| `teamRoundTime`        | ganze Zahl 10–600 (Sekunden für die Teamrunde, Standard 45)               |
 
 ---
 

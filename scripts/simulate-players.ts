@@ -6,7 +6,9 @@
  *   npm run simulate -- --pin 123456 --players 30
  *
  * Auch Teamspiele: „SuS wählen“ (zufälliges Team) und Team-Listen (nächstes freies Kürzel).
- * Optionen: --pin (Pflicht), --players (Standard 30), --answer-rate 0.9 (Anteil, der antwortet)
+ * Optionen: --pin (Pflicht), --players (Standard 30), --answer-rate 0.9 (Anteil, der antwortet),
+ * --team-agreement 0.6 (Teamrunde: Anteil, der sich in Runde 2 der Team-Mehrheit anschließt;
+ * die übrigen antworten zufällig). Die Verteilung je Team wird mit den eigenen Antworten verglichen.
  * Liest VITE_SUPABASE_URL und VITE_SUPABASE_ANON_KEY aus .env.local bzw. der Umgebung.
  * Nur öffentliche URL und anon-Schlüssel – wie ein Handy.
  *
@@ -33,14 +35,17 @@ const { values } = parseArgs({
     pin: { type: 'string' },
     players: { type: 'string', default: '30' },
     'answer-rate': { type: 'string', default: '1' },
+    'team-agreement': { type: 'string', default: '0.6' },
   },
 })
 const pin = (values.pin ?? '').replace(/\s/g, '')
 const count = Number(values.players)
 const answerRate = Number(values['answer-rate'])
+const teamAgreement = Number(values['team-agreement'])
 if (!/^\d{6}$/.test(pin)) exit('Bitte die PIN angeben: npm run simulate -- --pin 123456')
 if (!Number.isInteger(count) || count < 1 || count > 200) exit('--players: 1 bis 200')
 if (!(answerRate >= 0 && answerRate <= 1)) exit('--answer-rate: Zahl zwischen 0 und 1')
+if (!(teamAgreement >= 0 && teamAgreement <= 1)) exit('--team-agreement: Zahl zwischen 0 und 1')
 
 const url = process.env.VITE_SUPABASE_URL?.trim()
 const key = process.env.VITE_SUPABASE_ANON_KEY?.trim()
@@ -105,6 +110,7 @@ const report = await simulatePlayers({
   createPlayer: async (i) => createPlayerBackend(await signIn(i)),
   now: () => correctedNow(clock.offsetMs),
   answerRate,
+  teamAgreement,
   signal: controller.signal,
   log: (line) => console.log(line),
 })

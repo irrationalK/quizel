@@ -13,7 +13,7 @@ import { ScaledFrame } from './ScaledFrame'
 import styles from './TestMode.module.css'
 import { MAX_SIMULATED, TestRun } from './testRun'
 
-type Simulation = { simulated: number; hitRate: number }
+type Simulation = { simulated: number; hitRate: number; teamAgreement: number }
 type Active = { run: TestRun; settings: GameSettings; setup: GameSetup; key: string }
 
 const BEAMER = { width: 1280, height: 720 }
@@ -32,7 +32,11 @@ export function TestModePage() {
 export function TestMode({ id, load }: { id: string; load(id: string): Promise<Quiz> }) {
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [sim, setSim] = useState<Simulation>({ simulated: 12, hitRate: 0.6 })
+  const [sim, setSim] = useState<Simulation>({
+    simulated: 12,
+    hitRate: 0.6,
+    teamAgreement: 0.6,
+  })
   const [active, setActive] = useState<Active | null>(null)
   const [busy, setBusy] = useState(false)
   const current = useRef<TestRun | null>(null)
@@ -148,6 +152,7 @@ function SimulationFields({
   disabled: boolean
 }) {
   const percent = Math.round(value.hitRate * 100)
+  const agreement = Math.round(value.teamAgreement * 100)
   return (
     <section className={styles.sim}>
       <h2 className={styles.heading}>Simulierte Mitspieler</h2>
@@ -179,6 +184,22 @@ function SimulationFields({
         />
         <span className={page.muted} style={{ fontWeight: 400 }}>
           Falsche Antworten wählen bevorzugt typische Fehler (Antworten mit Rückmeldung).
+        </span>
+      </label>
+      <label className={styles.range}>
+        Einigung im Team: {agreement} %
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={10}
+          disabled={disabled}
+          value={agreement}
+          onChange={(e) => onChange({ ...value, teamAgreement: Number(e.target.value) / 100 })}
+        />
+        <span className={page.muted} style={{ fontWeight: 400 }}>
+          Nur mit Teamrunde: So oft schließen sich Simulierte in Runde 2 der Mehrheit ihres Teams
+          an, sonst korrigieren sie sich zur richtigen Antwort.
         </span>
       </label>
     </section>
@@ -267,6 +288,9 @@ function TestStage({
         <span className={styles.status} aria-live="polite">
           {paused && <strong>Zeit angehalten · </strong>}
           {sim.simulated} simulierte Mitspieler · Trefferquote {Math.round(sim.hitRate * 100)} %
+          {active.settings.teamRound && active.setup.mode === 'team'
+            ? ` · Einigung im Team ${Math.round(sim.teamAgreement * 100)} %`
+            : ''}
         </span>
         {problem && (
           <span role="alert" className={styles.status}>
