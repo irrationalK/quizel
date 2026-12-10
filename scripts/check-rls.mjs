@@ -44,7 +44,15 @@ async function expectRpcError(fn, args, pattern) {
   report(!error && typeof data === 'string', 'server_now() erreichbar', error?.message)
   const lookup = await client.rpc('lookup_game', { p_pin: '000000' })
   report(!lookup.error, 'lookup_game() erreichbar', lookup.error?.message)
-  for (const t of ['quizzes', 'quiz_folders', 'games', 'answers', 'roster', 'game_questions']) {
+  for (const t of [
+    'quizzes',
+    'quiz_folders',
+    'games',
+    'answers',
+    'roster',
+    'game_questions',
+    'team_round_hints',
+  ]) {
     await expectNoRows(t)
   }
   await expectRpcError(
@@ -70,9 +78,22 @@ if (signInError) {
     'players',
     'answers',
     'game_questions',
+    'team_round_hints',
   ]) {
     await expectNoRows(t)
   }
+
+  const hint = await client.from('team_round_hints').insert({
+    game_id: fakeId,
+    question_index: 0,
+    team_id: fakeId,
+    hint: {},
+  })
+  report(
+    Boolean(hint.error),
+    'team_round_hints nicht beschreibbar',
+    hint.error?.message ?? 'Einfügen gelang!',
+  )
 
   const teacher = await client.rpc('is_teacher')
   report(
