@@ -22,9 +22,13 @@ import { PlayGame } from '../player/play/PlayPage'
 import { defaultTeam } from '../core/teams'
 import allTypes from '../../quizzes/examples/alle-aufgabentypen.json'
 import basics from '../../quizzes/examples/grundversion-mc-truefalse.json'
+import tour from '../../quizzes/examples/mathe-rundgang.json'
 
-/** ?quiz=grundversion: kurzes Quiz (MC und Richtig/Falsch), sonst alle Aufgabentypen */
-const QUIZZES: Record<string, unknown> = { grundversion: basics }
+/**
+ * ?quiz=grundversion: kurzes Quiz (MC und Richtig/Falsch), ?quiz=rundgang: Schaufenster-Quiz,
+ * sonst alle Aufgabentypen
+ */
+const QUIZZES: Record<string, unknown> = { grundversion: basics, rundgang: tour }
 
 export type E2EContext = {
   server: LocalGameServer

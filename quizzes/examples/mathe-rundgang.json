@@ -1,0 +1,582 @@
+{
+  "format": "quizel",
+  "version": 1,
+  "title": "Mathe-Rundgang: alle Aufgabentypen",
+  "description": "Schaufenster-Quiz: Jeder Aufgabentyp mit einem Beispiel, das zeigt, wofür er sich besonders eignet (Geometrie, Brüche, Gleichungen, Funktionen).",
+  "tags": ["Beispiel", "Klasse 7–10", "Mathe", "gemischt"],
+  "settings": {
+    "speedPoints": false,
+    "defaultTimeLimit": 60
+  },
+  "questions": [
+    {
+      "id": "folie",
+      "type": "slide",
+      "title": "Satz des Pythagoras",
+      "prompt": "In jedem **rechtwinkligen** Dreieck gilt:\n\n$$a^2 + b^2 = c^2$$\n\n$a$ und $b$ sind die Katheten, $c$ ist die Hypotenuse – die längste Seite, gegenüber dem rechten Winkel.",
+      "tags": ["Pythagoras"],
+      "media": {
+        "kind": "graph",
+        "viewport": [-1, 5, -1, 4],
+        "axes": false,
+        "functions": [],
+        "polygons": [
+          {
+            "points": [
+              [0, 0],
+              [4, 0],
+              [4, 3]
+            ],
+            "fill": true,
+            "color": "blue"
+          }
+        ],
+        "segments": [
+          {
+            "from": [0, 0],
+            "to": [4, 0],
+            "color": "blue",
+            "label": "a"
+          },
+          {
+            "from": [4, 0],
+            "to": [4, 3],
+            "color": "blue",
+            "label": "b"
+          },
+          {
+            "from": [0, 0],
+            "to": [4, 3],
+            "color": "red",
+            "label": "c"
+          }
+        ]
+      }
+    },
+    {
+      "id": "zahl",
+      "type": "number",
+      "prompt": "Ein Kästchen ist $1\\,\\text{cm}$ lang. Wie lang ist die rote Strecke $c$? Runde auf zwei Nachkommastellen.",
+      "tags": ["Pythagoras"],
+      "media": {
+        "kind": "graph",
+        "viewport": [-1, 7, -1, 6],
+        "axes": false,
+        "functions": [],
+        "polygons": [
+          {
+            "points": [
+              [0, 0],
+              [6, 0],
+              [6, 5]
+            ],
+            "fill": true,
+            "color": "green"
+          }
+        ],
+        "segments": [
+          {
+            "from": [0, 0],
+            "to": [6, 5],
+            "color": "red",
+            "label": "c"
+          }
+        ]
+      },
+      "fields": [
+        {
+          "label": "$c$ in cm",
+          "kind": "number"
+        }
+      ],
+      "solution": [7.81],
+      "tolerance": 0.01,
+      "explanation": "Kästchen zählen: $a = 6$, $b = 5$. Dann $c = \\sqrt{6^2 + 5^2} = \\sqrt{61} \\approx 7{,}81\\,\\text{cm}$."
+    },
+    {
+      "id": "quadrat",
+      "type": "truefalse",
+      "prompt": "Das Viereck $ABCD$ ist ein Quadrat.",
+      "tags": ["Vierecke"],
+      "media": {
+        "kind": "graph",
+        "viewport": [-1, 5, -1, 5],
+        "axes": false,
+        "functions": [],
+        "polygons": [
+          {
+            "points": [
+              [1, 0],
+              [4, 1],
+              [3, 4],
+              [0, 3]
+            ],
+            "fill": true,
+            "color": "yellow"
+          }
+        ],
+        "points": [
+          {
+            "x": 1,
+            "y": 0,
+            "label": "A"
+          },
+          {
+            "x": 4,
+            "y": 1,
+            "label": "B"
+          },
+          {
+            "x": 3,
+            "y": 4,
+            "label": "C"
+          },
+          {
+            "x": 0,
+            "y": 3,
+            "label": "D"
+          }
+        ]
+      },
+      "correct": true,
+      "feedbackWrong": "Es steht nur schräg! Zähle die Kästchen: Jede Seite geht 3 Kästchen in eine Richtung und 1 Kästchen quer dazu.",
+      "explanation": "Alle vier Seiten sind gleich lang ($\\sqrt{3^2 + 1^2} = \\sqrt{10}$), und benachbarte Seiten stehen senkrecht aufeinander: »3 nach rechts, 1 nach oben« und »1 nach links, 3 nach oben«."
+    },
+    {
+      "id": "dreiecke",
+      "type": "categorize",
+      "prompt": "Welche Dreiecke haben einen rechten Winkel? Achtung: Manche stehen schräg.",
+      "tags": ["Pythagoras", "Dreiecke"],
+      "timeLimit": 90,
+      "categories": [
+        {
+          "id": "ja",
+          "label": "rechtwinklig"
+        },
+        {
+          "id": "nein",
+          "label": "nicht rechtwinklig"
+        }
+      ],
+      "items": [
+        {
+          "id": "d1",
+          "content": {
+            "graph": {
+              "kind": "graph",
+              "viewport": [-0.5, 4.5, -0.5, 3.5],
+              "axes": false,
+              "functions": [],
+              "polygons": [
+                {
+                  "points": [
+                    [0, 0],
+                    [3, 0],
+                    [0, 2]
+                  ],
+                  "fill": true,
+                  "color": "blue"
+                }
+              ]
+            }
+          },
+          "category": "ja"
+        },
+        {
+          "id": "d2",
+          "content": {
+            "graph": {
+              "kind": "graph",
+              "viewport": [-0.5, 4.5, -0.5, 3.5],
+              "axes": false,
+              "functions": [],
+              "polygons": [
+                {
+                  "points": [
+                    [0, 0],
+                    [4, 1],
+                    [2, 3]
+                  ],
+                  "fill": true,
+                  "color": "blue"
+                }
+              ]
+            }
+          },
+          "category": "nein"
+        },
+        {
+          "id": "d3",
+          "content": {
+            "graph": {
+              "kind": "graph",
+              "viewport": [-0.5, 4.5, -0.5, 3.5],
+              "axes": false,
+              "functions": [],
+              "polygons": [
+                {
+                  "points": [
+                    [0, 0],
+                    [2, 1],
+                    [1, 3]
+                  ],
+                  "fill": true,
+                  "color": "blue"
+                }
+              ]
+            }
+          },
+          "category": "ja"
+        },
+        {
+          "id": "d4",
+          "content": {
+            "graph": {
+              "kind": "graph",
+              "viewport": [-0.5, 4.5, -0.5, 3.5],
+              "axes": false,
+              "functions": [],
+              "polygons": [
+                {
+                  "points": [
+                    [0, 0],
+                    [3, 0],
+                    [1, 2]
+                  ],
+                  "fill": true,
+                  "color": "blue"
+                }
+              ]
+            }
+          },
+          "category": "nein"
+        },
+        {
+          "id": "d5",
+          "content": {
+            "graph": {
+              "kind": "graph",
+              "viewport": [-0.5, 4.5, -0.5, 3.5],
+              "axes": false,
+              "functions": [],
+              "polygons": [
+                {
+                  "points": [
+                    [0, 1],
+                    [1, 0],
+                    [3, 2]
+                  ],
+                  "fill": true,
+                  "color": "blue"
+                }
+              ]
+            }
+          },
+          "category": "ja"
+        },
+        {
+          "id": "d6",
+          "content": {
+            "graph": {
+              "kind": "graph",
+              "viewport": [-0.5, 4.5, -0.5, 3.5],
+              "axes": false,
+              "functions": [],
+              "polygons": [
+                {
+                  "points": [
+                    [0, 0],
+                    [4, 0],
+                    [2, 3]
+                  ],
+                  "fill": true,
+                  "color": "blue"
+                }
+              ]
+            }
+          },
+          "category": "nein"
+        }
+      ],
+      "explanation": "Rechte Winkel erkennst du im Kästchengitter auch schräg: »2 nach rechts, 1 nach oben« steht senkrecht auf »1 nach links, 2 nach oben«."
+    },
+    {
+      "id": "parallelogramm",
+      "type": "pin",
+      "prompt": "Setze den Punkt $D$ so, dass $ABCD$ ein **Parallelogramm** ist.",
+      "tags": ["Vierecke", "Koordinaten"],
+      "board": {
+        "kind": "graph",
+        "viewport": [-1, 7, -1, 5],
+        "functions": [],
+        "segments": [
+          {
+            "from": [1, 1],
+            "to": [5, 1],
+            "color": "blue"
+          },
+          {
+            "from": [5, 1],
+            "to": [6, 4],
+            "color": "blue"
+          }
+        ],
+        "points": [
+          {
+            "x": 1,
+            "y": 1,
+            "label": "A"
+          },
+          {
+            "x": 5,
+            "y": 1,
+            "label": "B"
+          },
+          {
+            "x": 6,
+            "y": 4,
+            "label": "C"
+          }
+        ]
+      },
+      "targets": [
+        {
+          "x": 2,
+          "y": 4,
+          "dx": 0.35,
+          "dy": 0.35,
+          "label": "D"
+        }
+      ],
+      "maxPins": 1,
+      "explanation": "Gegenüberliegende Seiten sind parallel und gleich lang: Von $B$ nach $C$ geht es 1 nach rechts und 3 nach oben – also auch von $A$ nach $D$. Damit ist $D(2 \\mid 4)$."
+    },
+    {
+      "id": "brueche",
+      "type": "mc",
+      "prompt": "Berechne $\\frac{1}{2} + \\frac{1}{3}$.",
+      "tags": ["Bruchrechnung"],
+      "multi": false,
+      "options": [
+        {
+          "id": "a",
+          "text": "$\\dfrac{5}{6}$",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "$\\dfrac{2}{5}$",
+          "correct": false,
+          "feedback": "Typischer Fehler: Zähler und Nenner einzeln addiert. Bringe die Brüche zuerst auf einen gemeinsamen Nenner."
+        },
+        {
+          "id": "c",
+          "text": "$\\dfrac{1}{6}$",
+          "correct": false,
+          "feedback": "Das ist das Produkt $\\frac{1}{2} \\cdot \\frac{1}{3}$ – gefragt ist die Summe."
+        },
+        {
+          "id": "d",
+          "text": "$\\dfrac{2}{6}$",
+          "correct": false,
+          "feedback": "Gemeinsamer Nenner 6 stimmt, aber die Zähler wurden nicht mit erweitert: $\\frac{1}{2} = \\frac{3}{6}$ und $\\frac{1}{3} = \\frac{2}{6}$."
+        }
+      ],
+      "explanation": "$\\frac{1}{2} + \\frac{1}{3} = \\frac{3}{6} + \\frac{2}{6} = \\frac{5}{6}$"
+    },
+    {
+      "id": "zahlen",
+      "type": "order",
+      "prompt": "Ordne die Zahlen der Größe nach – die **kleinste** nach oben.",
+      "tags": ["Zahlbereiche"],
+      "timeLimit": 75,
+      "partial": true,
+      "items": [
+        {
+          "id": "z1",
+          "text": "$-\\dfrac{3}{4}$"
+        },
+        {
+          "id": "z2",
+          "text": "$-0{,}7$"
+        },
+        {
+          "id": "z3",
+          "text": "$\\dfrac{2}{3}$"
+        },
+        {
+          "id": "z4",
+          "text": "$0{,}7$"
+        },
+        {
+          "id": "z5",
+          "text": "$\\sqrt{2}$"
+        }
+      ],
+      "explanation": "$-0{,}75 < -0{,}7 < 0{,}\\overline{6} < 0{,}7 < 1{,}41\\ldots$"
+    },
+    {
+      "id": "gleichung",
+      "type": "finderror",
+      "prompt": "Löse $3(x - 2) = 2x + 4$. In welcher Zeile steckt der **erste** Fehler?",
+      "tags": ["Gleichungen"],
+      "lines": [
+        {
+          "text": "$3(x - 2) = 2x + 4$"
+        },
+        {
+          "text": "$3x - 2 = 2x + 4$",
+          "feedback": "Genau hier: Beim Ausmultiplizieren muss auch die $2$ mit $3$ multipliziert werden, richtig ist $3x - 6$."
+        },
+        {
+          "text": "$x - 2 = 4$",
+          "feedback": "Diese Umformung ($-2x$) ist richtig – der Fehler liegt davor."
+        },
+        {
+          "text": "$x = 6$",
+          "feedback": "Diese Umformung ($+2$) ist richtig – der Fehler liegt davor."
+        }
+      ],
+      "errorLine": 1,
+      "explanation": "Richtig: $3x - 6 = 2x + 4 \\Rightarrow x = 10$. Probe: $3 \\cdot 8 = 24 = 2 \\cdot 10 + 4$."
+    },
+    {
+      "id": "geraden",
+      "type": "match",
+      "prompt": "Ordne jeder Funktionsgleichung ihren Graphen zu.",
+      "tags": ["lineare Funktionen"],
+      "timeLimit": 90,
+      "partial": true,
+      "pairs": [
+        {
+          "left": {
+            "text": "$y = 2x$"
+          },
+          "right": {
+            "graph": {
+              "kind": "graph",
+              "viewport": [-3, 3, -3, 3],
+              "functions": [
+                {
+                  "term": "2*x"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "left": {
+            "text": "$y = -x + 2$"
+          },
+          "right": {
+            "graph": {
+              "kind": "graph",
+              "viewport": [-3, 3, -3, 3],
+              "functions": [
+                {
+                  "term": "-x + 2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "left": {
+            "text": "$y = \\frac{1}{2}x - 1$"
+          },
+          "right": {
+            "graph": {
+              "kind": "graph",
+              "viewport": [-3, 3, -3, 3],
+              "functions": [
+                {
+                  "term": "0.5*x - 1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "left": {
+            "text": "$y = 2$"
+          },
+          "right": {
+            "graph": {
+              "kind": "graph",
+              "viewport": [-3, 3, -3, 3],
+              "functions": [
+                {
+                  "term": "2"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "explanation": "Lies zuerst den y-Achsenabschnitt ab (wo schneidet die Gerade die y-Achse?), dann die Steigung (wie viele Kästchen nach oben pro Kästchen nach rechts?)."
+    },
+    {
+      "id": "parabel",
+      "type": "slider",
+      "prompt": "Verschiebe die Parabel $f(x) = (x - d)^2$ so, dass sie durch $P$ und $Q$ verläuft.",
+      "tags": ["quadratische Funktionen"],
+      "min": -4,
+      "max": 4,
+      "step": 0.5,
+      "solution": 2,
+      "tolerance": 0.25,
+      "partial": true,
+      "liveGraph": {
+        "kind": "graph",
+        "viewport": [-3, 6, -1, 6],
+        "functions": [
+          {
+            "term": "(x - d)^2"
+          }
+        ],
+        "points": [
+          {
+            "x": 1,
+            "y": 1,
+            "label": "P"
+          },
+          {
+            "x": 3,
+            "y": 1,
+            "label": "Q"
+          }
+        ],
+        "parameter": "d"
+      },
+      "explanation": "$P$ und $Q$ liegen gleich hoch, der Scheitelpunkt liegt also genau in der Mitte bei $x = 2$. Damit ist $d = 2$."
+    },
+    {
+      "id": "umfrage",
+      "type": "poll",
+      "prompt": "Welche Themen sollen wir in der nächsten Stunde noch einmal üben? (Mehrfachauswahl)",
+      "multi": true,
+      "options": [
+        {
+          "id": "a",
+          "text": "Satz des Pythagoras"
+        },
+        {
+          "id": "b",
+          "text": "Vierecke und Koordinaten"
+        },
+        {
+          "id": "c",
+          "text": "Bruchrechnung"
+        },
+        {
+          "id": "d",
+          "text": "Gleichungen"
+        },
+        {
+          "id": "e",
+          "text": "Funktionen"
+        }
+      ]
+    }
+  ]
+}
