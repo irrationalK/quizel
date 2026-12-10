@@ -1,0 +1,26 @@
+name: Supabase wach halten
+
+# Der Supabase-Free-Plan pausiert Projekte nach einer Woche ohne Aktivität (z. B. in den Ferien).
+# Alle 3 Tage eine kleine Anfrage (server_now) – nur mit öffentlicher URL und anon-Schlüssel.
+on:
+  schedule:
+    - cron: '17 4 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: server_now() abfragen
+        env:
+          URL: ${{ vars.VITE_SUPABASE_URL }}
+          KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 10 \
+            -X POST "${URL%/}/rest/v1/rpc/server_now" \
+            -H "apikey: ${KEY}" -H "Authorization: Bearer ${KEY}" \
+            -H 'Content-Type: application/json' -d '{}'
+          echo

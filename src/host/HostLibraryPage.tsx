@@ -14,6 +14,7 @@ import { createQuestion } from './editor/editorState'
 import { Button, Card, Input } from '../ui'
 import { downloadFile, slugify } from './library/download'
 import { filterQuizzes } from './library/filterQuizzes'
+import { ImageStorage } from './library/ImageStorage'
 import { ImportCard } from './library/ImportCard'
 import { RunningGames } from './library/RunningGames'
 import styles from './library/Library.module.css'
@@ -234,6 +235,7 @@ export function HostLibraryPage() {
           void load()
         }}
       />
+      <ImageStorage />
       <p className={page.muted}>
         Ein Beispiel-Quiz liegt im Repository unter <code>quizzes/examples/</code>. Zur{' '}
         <Link to="/styleguide">Style-Guide-Seite</Link>.

@@ -3,7 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import { resolveSettings } from '../../core/settings'
 import type { QuestionType } from '../../core/types'
+import { canUploadImages, uploadImage } from '../../lib/images'
 import { getQuizDraft, updateQuiz } from '../../lib/quizzes'
+import { ImageUploadContext, type UploadImage } from '../../questions/shared/editor/imageUpload'
 import { Button } from '../../ui'
 import styles from './Editor.module.css'
 import {
@@ -34,7 +36,20 @@ export function EditorPage() {
   const { id = '' } = useParams()
   const save = useCallback((q: EditorQuiz) => updateQuiz(id, q).then(() => undefined), [id])
   const load = useCallback(() => getQuizDraft(id), [id])
-  return <QuizEditor key={id} id={id} load={load} save={save} />
+  const [upload, setUpload] = useState<UploadImage | null>(null)
+  useEffect(() => {
+    let active = true
+    // Bild-Upload vorerst nur für einzeln freigeschaltete Lehrkräfte
+    void canUploadImages().then((ok) => active && ok && setUpload(() => uploadImage))
+    return () => {
+      active = false
+    }
+  }, [])
+  return (
+    <ImageUploadContext.Provider value={upload}>
+      <QuizEditor key={id} id={id} load={load} save={save} />
+    </ImageUploadContext.Provider>
+  )
 }
 
 type EditorProps = {

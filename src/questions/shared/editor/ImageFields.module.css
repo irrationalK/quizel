@@ -1,0 +1,30 @@
+.upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.thumb {
+  width: 96px;
+  height: 64px;
+  object-fit: contain;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.file {
+  display: none;
+}
+
+.hint {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.error {
+  flex-basis: 100%;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}

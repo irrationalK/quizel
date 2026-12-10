@@ -135,3 +135,15 @@
   align-self: center;
   font-weight: 700;
 }
+
+/* Speicher-Balken */
+.meter {
+  height: 20px;
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to right,
+    var(--yellow) calc(var(--share) * 100%),
+    var(--paper) calc(var(--share) * 100%)
+  );
+}
