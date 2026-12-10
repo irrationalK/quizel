@@ -11,6 +11,8 @@ type AnswerTileProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
   selected?: boolean
   /** z. B. nicht gewählte Optionen nach der Abgabe */
   dimmed?: boolean
+  /** Teamrunde: so viele im Team haben diese Option in Runde 1 gewählt */
+  teamCount?: number | null
 }
 
 /** Antwortfläche mit Farbe + Buchstabe. */
@@ -19,6 +21,7 @@ export function AnswerTile({
   children,
   selected = false,
   dimmed = false,
+  teamCount = null,
   className,
   style,
   ...rest
@@ -37,6 +40,14 @@ export function AnswerTile({
     >
       <span className={styles.letter}>{a.letter}</span>
       {children && <span className={styles.text}>{children}</span>}
+      {teamCount != null && (
+        <span
+          className={[styles.team, teamCount === 0 && styles.teamNone].filter(Boolean).join(' ')}
+          aria-label={`${teamCount} aus deinem Team`}
+        >
+          {teamCount}×
+        </span>
+      )}
       {selected && (
         <span className={styles.check} aria-hidden="true">
           <SymbolIcon kind="check" />

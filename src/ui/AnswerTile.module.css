@@ -86,3 +86,19 @@
   border: var(--line);
   border-radius: var(--radius-pill);
 }
+
+/* Teamrunde: Anzahl im eigenen Team (Runde 1) als kleiner Sticker */
+.team {
+  flex: none;
+  padding: 0.1em 0.5em;
+  font-size: 0.8em;
+  font-weight: 800;
+  background: var(--yellow-soft);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  transform: rotate(-3deg);
+}
+
+.teamNone {
+  opacity: 0.45;
+}

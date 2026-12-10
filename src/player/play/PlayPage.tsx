@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { PlayerBackend } from '../../core/backend'
+import { remainingMs } from '../../core/clock'
 import { resolveSettings } from '../../core/settings'
+import { joinedDuringRound2, transitionEndsAt } from '../../core/teamRound'
+import { getModule } from '../../questions/registry'
 import { createPlayerBackend } from '../../lib/gameBackend'
 import { useClockOffset } from '../../lib/useClockOffset'
 import { Animal, Button, Card } from '../../ui'
@@ -10,10 +13,13 @@ import {
   AnsweredWait,
   ClosedWait,
   FinishedPlay,
+  LateJoinWait,
   LobbyWait,
   QuestionPlay,
   RankPlay,
   RevealPlay,
+  RoundSticker,
+  TeamTransition,
 } from './PhaseViews'
 import styles from './Play.module.css'
 import { PLAYER_POLL_MS, usePlayerGame } from './usePlayerGame'
@@ -37,6 +43,8 @@ export function PlayGame({
 }) {
   const state = usePlayerGame(backend, gameId)
   const { game, me } = state
+  const round2 = !!game?.publicQuestion?.teamRound && game.status === 'question' && game.round === 2
+  const transitionLeft = useTransitionLeft(round2 ? game : null, offsetMs)
 
   if (state.kicked) {
     return <KickedNotice backend={backend} gameId={gameId} pin={game?.pin ?? recallPin(gameId)} />
@@ -66,6 +74,9 @@ export function PlayGame({
       ? game.publicQuestion
       : null
   const inQuestion = game.status !== 'lobby' && game.status !== 'finished'
+  // Sicherheitsabfrage nur bei Fragen mit richtiger Antwort (nicht Umfrage/Infofolie)
+  const askConfidence =
+    settings.confidence === 'ask' && !!question && !!getModule(question.type)?.scored
 
   return (
     <div className={styles.shell}>
@@ -103,8 +114,20 @@ export function PlayGame({
       )}
       {game.status === 'question' &&
         question &&
-        (state.current ? (
-          <AnsweredWait />
+        (round2 && joinedDuringRound2(game, me) ? (
+          <LateJoinWait />
+        ) : round2 && transitionLeft > 0 ? (
+          <TeamTransition team={state.team} />
+        ) : state.current ? (
+          <>
+            {question.teamRound && <RoundSticker round={game.round} />}
+            <AnsweredWait
+              confidence={state.current.confidence}
+              onConfidence={
+                askConfidence && game.round === 1 ? (c) => void state.setConfidence(c) : undefined
+              }
+            />
+          </>
         ) : (
           <QuestionPlay
             game={game}
@@ -115,11 +138,20 @@ export function PlayGame({
             submitting={state.submitting}
             notice={state.notice}
             onSubmit={(payload) => void state.submit(payload)}
+            initialAnswer={state.round1?.payload ?? null}
+            team={state.teamHint}
+            alone={!me.teamId || (state.teamHint !== null && state.teamHint.members <= 1)}
           />
         ))}
       {game.status === 'closed' && <ClosedWait answered={state.current !== null} />}
       {game.status === 'reveal' && question && (
-        <RevealPlay game={game} question={question} answer={state.current} settings={settings} />
+        <RevealPlay
+          game={game}
+          question={question}
+          answer={state.current}
+          settings={settings}
+          round1={state.round1}
+        />
       )}
       {game.status === 'leaderboard' && <RankPlay game={game} me={me} />}
       {game.status === 'finished' && (
@@ -184,4 +216,20 @@ function KickedNotice({
       <Link to="/">Zur Startseite</Link>
     </div>
   )
+}
+
+/** Teamrunde: verbleibende ms des Übergangs „Jetzt im Team!“ (Serverzeit), sonst 0 */
+function useTransitionLeft(
+  game: Parameters<typeof transitionEndsAt>[0] | null,
+  offsetMs: number,
+): number {
+  const endsAt = game ? transitionEndsAt(game) : null
+  const [, tick] = useState(0)
+  const left = endsAt === null ? 0 : remainingMs(endsAt, offsetMs)
+  useEffect(() => {
+    if (left <= 0) return
+    const t = setTimeout(() => tick((n) => n + 1), Math.min(left, 250))
+    return () => clearTimeout(t)
+  }, [left])
+  return Math.max(0, left)
 }

@@ -15,8 +15,17 @@ export function MatchPlayerView({
   shuffleSeed,
   disabled,
   onSubmit,
+  initialAnswer,
+  submitLabel,
 }: PlayerViewProps<MatchPublic, MatchAnswer>) {
-  const [pairs, setPairs] = useState<Map<number, number>>(new Map())
+  const [pairs, setPairs] = useState<Map<number, number>>(
+    () =>
+      new Map(
+        (initialAnswer?.pairs ?? []).filter(
+          ([l, r]) => l >= 0 && l < data.left.length && r >= 0 && r < data.right.length,
+        ),
+      ),
+  )
   const [selected, setSelected] = useState<{ side: 'left' | 'right'; index: number } | null>(null)
   const order = useMemo(
     () =>
@@ -81,7 +90,7 @@ export function MatchPlayerView({
         disabled={disabled || pairs.size === 0}
         onClick={() => onSubmit({ pairs: [...pairs].sort((a, b) => a[0] - b[0]) })}
       >
-        Abgeben ({pairs.size}/{data.left.length})
+        {submitLabel ?? 'Abgeben'} ({pairs.size}/{data.left.length})
       </Button>
     </div>
   )

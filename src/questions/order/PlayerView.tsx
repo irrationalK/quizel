@@ -92,9 +92,17 @@ export function OrderPlayerView({
   data,
   disabled,
   onSubmit,
+  initialAnswer,
+  submitLabel,
 }: PlayerViewProps<OrderPublic, OrderAnswer>) {
-  // Startreihenfolge = gemischte öffentliche Reihenfolge (Buchstaben bleiben am Element)
-  const [order, setOrder] = useState(() => data.items.map((it) => it.id))
+  // Startreihenfolge = gemischte öffentliche Reihenfolge (Buchstaben bleiben am Element);
+  // Teamrunde: eigene Reihenfolge aus Runde 1, falls vollständig
+  const [order, setOrder] = useState(() => {
+    const ids = data.items.map((it) => it.id)
+    const prev = initialAnswer?.order
+    const valid = prev && prev.length === ids.length && ids.every((id) => prev.includes(id))
+    return valid ? [...prev] : ids
+  })
   const byId = new Map(data.items.map((it, i) => [it.id, { item: it, letter: letterOf(i) }]))
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -137,7 +145,7 @@ export function OrderPlayerView({
         </SortableContext>
       </DndContext>
       <Button size="lg" block disabled={disabled} onClick={() => onSubmit({ order })}>
-        Abgeben
+        {submitLabel ?? 'Abgeben'}
       </Button>
     </div>
   )

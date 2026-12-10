@@ -24,6 +24,49 @@ const question = {
 } as PublicQuestion
 
 describe('mc-Ansichten', () => {
+  it('Teamrunde: Anzahlen je Option auch bei gemischter Reihenfolge, Vorauswahl, Bestätigen', () => {
+    const many: McPublic = {
+      multi: false,
+      options: ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, text: `Option ${id}` })),
+    }
+    const onSubmit = vi.fn()
+    render(
+      <McPlayerView
+        question={{ ...question, data: many }}
+        data={many}
+        showPrompt
+        shuffleSeed="spieler:frage"
+        disabled={false}
+        onSubmit={onSubmit}
+        initialAnswer={{ selected: ['c'] }}
+        team={{ members: 4, answered: 4, distinct: 2, counts: { c: 3, e: 1 } }}
+        submitLabel="Bestätigen"
+      />,
+    )
+    const tiles = screen.getAllByRole('button', { name: /Option/ })
+    // gemischt: Reihenfolge am Gerät weicht ab, Anzahl bleibt an der Option
+    expect(tiles.map((t) => t.textContent)).not.toEqual(
+      ['a', 'b', 'c', 'd', 'e'].map((id) => expect.stringContaining(`Option ${id}`)),
+    )
+    for (const [id, n] of [
+      ['a', 0],
+      ['b', 0],
+      ['c', 3],
+      ['d', 0],
+      ['e', 1],
+    ] as const) {
+      const tile = screen.getByRole('button', { name: new RegExp(`Option ${id}`) })
+      expect(tile.textContent).toContain(`${n}×`)
+    }
+    expect(screen.getByRole('button', { name: /Option c/ }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Option e/ }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Bestätigen' }))
+    expect(onSubmit).toHaveBeenCalledWith({ selected: ['e'] })
+  })
+
   it('Einzelwahl gibt beim Antippen sofort ab', () => {
     const onSubmit = vi.fn()
     render(

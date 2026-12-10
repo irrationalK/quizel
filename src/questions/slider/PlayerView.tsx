@@ -11,9 +11,13 @@ export function SliderPlayerView({
   data,
   disabled,
   onSubmit,
+  initialAnswer,
+  submitLabel,
 }: PlayerViewProps<SliderPublic, SliderAnswer>) {
   const { min, max, step } = data
-  const [value, setValue] = useState(() => startValue(min, max, step))
+  const [value, setValue] = useState(() =>
+    initialAnswer ? snap(initialAnswer.value, min, max, step) : startValue(min, max, step),
+  )
   // Graph folgt etwas verzögert, damit der Regler flüssig bleibt
   const graphValue = useDeferredValue(value)
   const set = (v: number) => setValue(snap(v, min, max, step))
@@ -63,7 +67,7 @@ export function SliderPlayerView({
         <span>{formatValue(max, step)}</span>
       </div>
       <Button size="lg" block disabled={disabled} onClick={() => onSubmit({ value })}>
-        Abgeben
+        {submitLabel ?? 'Abgeben'}
       </Button>
     </div>
   )

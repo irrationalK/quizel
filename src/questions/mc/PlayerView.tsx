@@ -12,8 +12,15 @@ export function McPlayerView({
   shuffleSeed,
   disabled,
   onSubmit,
+  initialAnswer,
+  team,
+  submitLabel,
 }: PlayerViewProps<McPublic, McAnswer>) {
-  const [selected, setSelected] = useState<string[]>([])
+  // Teamrunde: eigene Wahl aus Runde 1 vorausgewählt; Einfachwahl dann mit „Bestätigen“
+  const [selected, setSelected] = useState<string[]>(() =>
+    (initialAnswer?.selected ?? []).filter((id) => data.options.some((o) => o.id === id)),
+  )
+  const confirm = data.multi || submitLabel !== undefined
   // Farbe/Buchstabe bleiben an der Option, nur die Position wird gemischt
   const options = useMemo(
     () =>
@@ -28,7 +35,7 @@ export function McPlayerView({
     if (disabled) return
     if (!data.multi) {
       setSelected([id])
-      onSubmit({ selected: [id] })
+      if (!confirm) onSubmit({ selected: [id] })
       return
     }
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
@@ -46,12 +53,13 @@ export function McPlayerView({
             dimmed={disabled && !selected.includes(o.id)}
             disabled={disabled}
             onClick={() => choose(o.id)}
+            teamCount={team?.counts ? (team.counts[o.id] ?? 0) : null}
           >
             {showPrompt ? <MathText text={o.text} /> : null}
           </AnswerTile>
         ))}
       </div>
-      {data.multi && (
+      {confirm && (
         <Button
           size="lg"
           block
@@ -59,7 +67,7 @@ export function McPlayerView({
           disabled={disabled || selected.length === 0}
           onClick={() => onSubmit({ selected })}
         >
-          Abgeben
+          {submitLabel ?? 'Abgeben'}
         </Button>
       )}
     </div>

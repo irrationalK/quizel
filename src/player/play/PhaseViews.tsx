@@ -1,11 +1,11 @@
 import type { AnswerRow, GameRow, PlayerRow, TeamRow } from '../../core/backend'
 import type { GameSettings } from '../../core/settings'
-import { buildSummary, resultKind } from '../../core/summary'
-import type { PublicQuestion } from '../../core/types'
+import { buildSummary, CONFIDENCE_LABELS, resultKind } from '../../core/summary'
+import type { PublicQuestion, TeamHint } from '../../core/types'
 import { MathText } from '../../math/MathText'
 import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
-import { Animal, Card, ResultBadge, Sticker, SymbolIcon } from '../../ui'
+import { Animal, Button, Card, ResultBadge, Sticker, SymbolIcon } from '../../ui'
 import styles from './Play.module.css'
 import { TimeBar } from './TimeBar'
 
@@ -63,15 +63,123 @@ export function TeamBadge({ team }: { team: TeamRow }) {
   )
 }
 
-export function AnsweredWait() {
+export function AnsweredWait({
+  confidence,
+  onConfidence,
+}: {
+  /** Sicherheitsabfrage: bisherige Angabe (null = noch keine) */
+  confidence?: number | null
+  /** nur wenn die Sicherheitsabfrage aktiv ist */
+  onConfidence?: (value: number) => void
+}) {
   return (
     <div className={styles.center}>
       <p className={styles.bigIcon} aria-hidden="true">
         <SymbolIcon kind="check" />
       </p>
       <h2>Antwort gespeichert</h2>
+      {onConfidence && <ConfidencePicker value={confidence ?? null} onChange={onConfidence} />}
       <p className={styles.muted}>Warte auf die anderen …</p>
     </div>
+  )
+}
+
+/** Sicherheitsabfrage nach der Antwort (nur Auswertung, keine Punkte) */
+function ConfidencePicker({
+  value,
+  onChange,
+}: {
+  value: number | null
+  onChange(value: number): void
+}) {
+  return (
+    <fieldset className={styles.confidence}>
+      <legend>Wie sicher bist du?</legend>
+      <div>
+        {[1, 2, 3].map((c) => (
+          <Button
+            key={c}
+            tone={value === c ? 'blue-soft' : 'paper'}
+            aria-pressed={value === c}
+            onClick={() => onChange(c)}
+          >
+            {CONFIDENCE_LABELS[c]}
+          </Button>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+/** Teamrunde: Sticker oben – welche Runde zählt wofür */
+export function RoundSticker({ round }: { round: number }) {
+  return round === 2 ? (
+    <Sticker tone="green-soft" rotate={2} className={styles.roundSticker}>
+      Runde 2 · im Team · zählt für euer Team
+    </Sticker>
+  ) : (
+    <Sticker tone="blue-soft" rotate={-2} className={styles.roundSticker}>
+      Runde 1 · allein · zählt für deine Übersicht
+    </Sticker>
+  )
+}
+
+/** Teamrunde: Übergang vor Runde 2 */
+export function TeamTransition({ team }: { team: TeamRow | null }) {
+  return (
+    <div className={styles.center}>
+      <Sticker tone="yellow" size="lg" rotate={-3} style={{ alignSelf: 'center' }}>
+        Jetzt im Team!
+      </Sticker>
+      {team && <TeamBadge team={team} />}
+      <p className={styles.muted}>Besprecht euch und antwortet dann gemeinsam neu.</p>
+    </div>
+  )
+}
+
+/** Wer während Runde 2 beitritt, ist ab der nächsten Frage dabei */
+export function LateJoinWait() {
+  return (
+    <div className={styles.center}>
+      <h2>Gleich geht’s los</h2>
+      <p className={styles.muted}>Du bist ab der nächsten Frage dabei.</p>
+    </div>
+  )
+}
+
+/** Teamrunde, Runde 2: Verteilung im eigenen Team (ohne Namen) */
+export function TeamHintBox({ hint, alone }: { hint: TeamHint | null; alone: boolean }) {
+  if (alone) {
+    return (
+      <Card tone="yellow-soft" padding="sm" role="status">
+        Du bist gerade allein im Team. Prüfe deine Antwort noch einmal.
+      </Card>
+    )
+  }
+  if (!hint) return null
+  const summary =
+    hint.answered === 0
+      ? 'In Runde 1 hat in deinem Team niemand geantwortet.'
+      : hint.distinct <= 1
+        ? 'Ihr seid euch einig.'
+        : `Ihr habt ${hint.distinct} verschiedene Antworten.`
+  return (
+    <Card tone="green-soft" padding="sm" className={styles.teamHint} role="status">
+      <strong>{summary}</strong>
+      <span className={styles.muted}>
+        {' '}
+        ({hint.answered} von {hint.members} haben in Runde 1 geantwortet)
+      </span>
+      {hint.values && hint.values.length > 0 && (
+        <ul className={styles.teamValues}>
+          {hint.values.map((v) => (
+            <li key={v.label}>
+              <MathText text={v.label} /> <strong>({v.count}×)</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   )
 }
 
@@ -84,6 +192,9 @@ export function QuestionPlay({
   submitting,
   notice,
   onSubmit,
+  initialAnswer = null,
+  team = null,
+  alone = false,
 }: {
   game: GameRow
   question: PublicQuestion
@@ -93,12 +204,22 @@ export function QuestionPlay({
   submitting: boolean
   notice: string | null
   onSubmit(payload: unknown): void
+  /** Teamrunde, Runde 2: eigene Antwort aus Runde 1 */
+  initialAnswer?: unknown
+  /** Teamrunde, Runde 2: Verteilung im eigenen Team */
+  team?: TeamHint | null
+  /** Teamrunde, Runde 2: ohne Team bzw. einziges anwesendes Mitglied */
+  alone?: boolean
 }) {
+  const teamRound = !!question.teamRound
+  const round2 = teamRound && game.round === 2
   const mod = getModule(question.type)
   const showPrompt = settings.showQuestionOnDevice
   return (
     <div className={styles.question}>
+      {teamRound && <RoundSticker round={game.round} />}
       <TimeBar endsAt={game.phaseEndsAt} total={question.timeLimit} offsetMs={offsetMs} />
+      {round2 && <TeamHintBox hint={team} alone={alone} />}
       {showPrompt ? (
         <MathText block text={question.prompt} className={styles.prompt} />
       ) : (
@@ -116,6 +237,9 @@ export function QuestionPlay({
           shuffleSeed={settings.shuffleOptions ? `${me.id}:${question.id}` : null}
           disabled={submitting}
           onSubmit={onSubmit}
+          {...(round2
+            ? { initialAnswer: initialAnswer ?? null, team, submitLabel: 'Bestätigen' }
+            : {})}
         />
       ) : (
         <p>Dieser Aufgabentyp wird auf deinem Gerät noch nicht unterstützt.</p>
@@ -146,16 +270,70 @@ export function RevealPlay({
   question,
   answer,
   settings,
+  round1 = null,
 }: {
   game: GameRow
   question: PublicQuestion
   answer: AnswerRow | null
   settings: GameSettings
+  /** Teamrunde: eigene Antwort aus Runde 1 (answer = Runde 2) */
+  round1?: AnswerRow | null
 }) {
   const mod = getModule(question.type)
   const reveal = game.reveal
   const scored = reveal?.correctShare !== null
   const kind = resultKind(answer?.correctness)
+  if (question.teamRound && game.round === 2 && scored) {
+    // Rückmeldung bezieht sich auf Runde 1 (eigenes Denken), Punkte auf Runde 2
+    const feedback = round1?.feedback ?? null
+    return (
+      <div className={styles.question}>
+        <ul className={styles.rounds}>
+          <li>
+            <span>Runde 1 (für dich)</span>
+            {round1 ? (
+              <ResultBadge kind={resultKind(round1.correctness)} />
+            ) : (
+              <em>keine Antwort</em>
+            )}
+          </li>
+          <li>
+            <span>Runde 2 (fürs Team)</span>
+            {answer ? <ResultBadge kind={kind} /> : <em>keine Antwort</em>}
+            {answer && settings.scoring && (
+              <strong className={styles.roundPoints}>
+                {(answer.points ?? 0) > 0 ? '+' : ''}
+                {points(answer.points ?? 0)}
+              </strong>
+            )}
+          </li>
+        </ul>
+        {feedback && (
+          <Card tone="red-soft" padding="sm">
+            <MathText block text={feedback} />
+          </Card>
+        )}
+        {settings.showQuestionOnDevice && (
+          <MathText block text={question.prompt} className={styles.promptSmall} />
+        )}
+        {mod && reveal && (
+          <mod.RevealView
+            question={question}
+            data={question.data}
+            reveal={reveal}
+            myAnswer={(answer ?? round1)?.payload ?? null}
+            compact
+          />
+        )}
+        {reveal?.explanation && (
+          <Card tone="yellow-soft" padding="sm">
+            <strong>Erklärung</strong>
+            <MathText block text={reveal.explanation} />
+          </Card>
+        )}
+      </div>
+    )
+  }
   return (
     <div className={styles.question}>
       <div className={styles.center}>
@@ -300,8 +478,29 @@ export function FinishedPlay({
               </li>
             ))}
           </ul>
+          {summary.improved.length > 0 && (
+            <p className={styles.marker}>
+              <Sticker tone="green-soft" rotate={-2}>
+                In Runde 2 verbessert
+              </Sticker>{' '}
+              {questionList(summary.improved)}
+            </p>
+          )}
+          {summary.sureWrong.length > 0 && (
+            <p className={styles.marker}>
+              <Sticker tone="red-soft" rotate={2}>
+                falsch, aber sicher
+              </Sticker>{' '}
+              {questionList(summary.sureWrong)} – schau dir das noch einmal an.
+            </p>
+          )}
         </Card>
       )}
     </div>
   )
+}
+
+/** „Frage 2, 5“ */
+function questionList(indices: readonly number[]) {
+  return `${indices.length === 1 ? 'Frage' : 'Fragen'} ${indices.map((i) => i + 1).join(', ')}`
 }

@@ -91,6 +91,19 @@
   transform: scale(1.25);
 }
 
+/* Teamrunde: Pins des Teams aus Runde 1 */
+.teamPin {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  background: var(--blue-soft);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 .hit {
   background: var(--correct);
 }

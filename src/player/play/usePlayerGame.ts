@@ -9,6 +9,8 @@ import {
   type TeamRow,
 } from '../../core/backend'
 import { isOlderGame } from '../../core/gameOrder'
+import { isTeamRound2 } from '../../core/teamRound'
+import type { TeamHint } from '../../core/types'
 
 /** Nachladen als Rückfall zu Realtime, solange das Spiel läuft */
 export const PLAYER_POLL_MS = 2500
@@ -29,7 +31,13 @@ export type PlayerGameState = {
   submitting: boolean
   /** eigene Antwort zur aktuellen Frage/Runde */
   current: AnswerRow | null
+  /** eigene Antwort zur aktuellen Frage in Runde 1 (Teamrunde: Vorauswahl, Auflösung) */
+  round1: AnswerRow | null
+  /** Teamrunde, Runde 2: Verteilung im eigenen Team (null ohne Team bzw. noch nicht geladen) */
+  teamHint: TeamHint | null
   submit(payload: unknown, confidence?: number | null): Promise<void>
+  /** Sicherheitsabfrage zur eigenen Antwort (aktuelle Frage, Runde 1) nachtragen */
+  setConfidence(confidence: number): Promise<void>
 }
 
 /**
@@ -186,6 +194,53 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
         null)
       : null
 
+  const round1 =
+    game && me
+      ? (answers.find((a) => a.questionIndex === game.currentIndex && a.round === 1) ?? null)
+      : null
+
+  // Teamrunde: Verteilung des eigenen Teams zu Beginn von Runde 2 laden (auch nach Neuladen)
+  const [teamHint, setTeamHint] = useState<{ key: string; hint: TeamHint | null } | null>(null)
+  const hintKey =
+    game && game.mode === 'team' && isTeamRound2(game) && me?.teamId
+      ? `${game.currentIndex}:${me.teamId}`
+      : null
+  useEffect(() => {
+    if (!hintKey || !game) return
+    let active = true
+    let tries = 0
+    const load = () =>
+      backend.getMyTeamHint(game.id, game.currentIndex).then(
+        (hint) => {
+          if (!active) return
+          setTeamHint({ key: hintKey, hint })
+          // Host schreibt die Verteilung vor dem Start von Runde 2; zur Sicherheit nachfragen
+          if (!hint && tries++ < 3) setTimeout(load, 1000)
+        },
+        () => active && tries++ < 3 && setTimeout(load, 1500),
+      )
+    void load()
+    return () => {
+      active = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei neuer Frage/Team
+  }, [hintKey, backend])
+
+  const setConfidence = useCallback(
+    async (confidence: number) => {
+      if (!game || !round1) return
+      setAnswers((list) => list.map((a) => (a.id === round1.id ? { ...a, confidence } : a)))
+      try {
+        await backend.setConfidence(game.id, game.currentIndex, 1, confidence)
+      } catch (e) {
+        const code = e instanceof BackendError ? e.code : 'unknown'
+        setNotice(e instanceof Error ? e.message : errorMessage(code))
+        await refreshMine().catch(() => undefined)
+      }
+    },
+    [backend, game, round1, refreshMine],
+  )
+
   const submit = useCallback(
     async (payload: unknown, confidence: number | null = null) => {
       if (!game || !me || submitting) return
@@ -237,6 +292,9 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
     offline: offline || linkDown,
     submitting,
     current,
+    round1,
+    teamHint: teamHint && teamHint.key === hintKey ? teamHint.hint : null,
     submit,
+    setConfidence,
   }
 }
