@@ -153,6 +153,7 @@ function PhonePreview({ state, question }: { state: PreviewState; question: Ques
       correctness: null,
       points: null,
       feedback: null,
+      autoSubmitted: false,
     }
     const [result] = gradeAnswers(question, [row], settings, logic)
     setMine({
@@ -238,5 +239,6 @@ function correctSample(question: Question, index: number): AnswerRow {
     correctness: check.correctness,
     points: question.points ?? 1000,
     feedback: check.feedback ?? null,
+    autoSubmitted: false,
   }
 }

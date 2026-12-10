@@ -87,6 +87,7 @@ export function personRows(results: GameResults): Cell[][] {
     if (withPoints) header.push(`F${n} Punkte`)
     header.push(`F${n} Zeit (s)`)
     if (results.confidence) header.push(`F${n} Sicherheit`)
+    if (results.autoSubmitted) header.push(`F${n} automatisch übernommen`)
   }
   const scoredCount = results.questions.filter((s) => s.scored).length
   const rows: Cell[][] = [header]
@@ -104,6 +105,7 @@ export function personRows(results: GameResults): Cell[][] {
       if (results.confidence) {
         row.push(cell?.confidence ? CONFIDENCE_LABELS[cell.confidence] : null)
       }
+      if (results.autoSubmitted) row.push(cell?.autoSubmitted ? 'ja' : null)
     }
     rows.push(row)
   }

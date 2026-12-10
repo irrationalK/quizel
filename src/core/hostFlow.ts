@@ -212,6 +212,12 @@ export async function goToPhase(ctx: HostContext, target: Phase): Promise<GameRo
   const change: PhaseChange = { ...target, durationS: null, fields: {} }
   const teamRound = q ? hasTeamRound(logicFor(q), settings, game.mode) : false
 
+  // Frage (bzw. Runde 1 der Teamrunde) endet: nicht abgeschickte Stände übernehmen – vor dem
+  // Berechnen (Verteilung, Teamverteilung) und noch einmal danach für Nachzügler
+  const closing = closingRound(ctx, target, settings)
+  if (closing)
+    await backend.promoteDrafts(game.id, closing.index, closing.round, closing.responseMs)
+
   switch (target.status) {
     case 'question': {
       const logic = logicFor(q)
@@ -307,7 +313,35 @@ export async function goToPhase(ctx: HostContext, target: Phase): Promise<GameRo
     case 'lobby':
       break
   }
-  return backend.startPhase(game.id, change)
+  const next = await backend.startPhase(game.id, change)
+  if (closing)
+    await backend.promoteDrafts(game.id, closing.index, closing.round, closing.responseMs)
+  return next
+}
+
+/**
+ * Welche Runde endet mit diesem Phasenwechsel (Frage → geschlossen bzw. Runde 1 → Runde 2)?
+ * Überspringen und Springen werten nichts. Als Antwortzeit übernommener Stände gilt das
+ * Zeitende – Nicht-Abschicken bringt bei der Schnelligkeit keinen Vorteil.
+ */
+function closingRound(
+  ctx: HostContext,
+  target: Phase,
+  settings: GameSettings,
+): { index: number; round: number; responseMs: number | null } | null {
+  const { game, questions, logicFor } = ctx
+  if (game.status !== 'question' || target.index !== game.currentIndex) return null
+  const q = questions[game.currentIndex]
+  if (!q || !logicFor(q).hasAnswer) return null
+  const ends =
+    target.status === 'closed' || (target.status === 'question' && target.round > game.round)
+  if (!ends) return null
+  const logic = logicFor(q)
+  const round2 = game.round === 2 && hasTeamRound(logic, settings, game.mode)
+  const limitS = round2
+    ? settings.teamRoundTime + TEAM_TRANSITION_S
+    : timeLimitFor(q, settings, logic.hasAnswer)
+  return { index: game.currentIndex, round: game.round, responseMs: limitS ? limitS * 1000 : null }
 }
 
 function teamsOf(backend: HostBackend, game: GameRow): Promise<TeamRow[]> {

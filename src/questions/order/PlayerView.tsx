@@ -22,6 +22,7 @@ import type { PlayerViewProps } from '../types'
 import { letterOf } from './letters'
 import styles from './Order.module.css'
 import type { OrderAnswer, OrderItem, OrderPublic } from './schema'
+import { useDraft } from '../shared/useDraft'
 
 function Row({
   item,
@@ -94,6 +95,7 @@ export function OrderPlayerView({
   onSubmit,
   initialAnswer,
   submitLabel,
+  onDraft,
 }: PlayerViewProps<OrderPublic, OrderAnswer>) {
   // Startreihenfolge = gemischte öffentliche Reihenfolge (Buchstaben bleiben am Element);
   // Teamrunde: eigene Reihenfolge aus Runde 1, falls vollständig
@@ -121,6 +123,7 @@ export function OrderPlayerView({
     move(from, to)
   }
 
+  useDraft<OrderAnswer>({ order }, onDraft)
   return (
     <div className={styles.wrap}>
       <p className={styles.hint}>Ziehen oder Pfeile nutzen – oben steht der erste Schritt.</p>

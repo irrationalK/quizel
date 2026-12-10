@@ -242,6 +242,13 @@
   color: var(--ink);
 }
 
+/* nicht abgeschickt, letzter Stand gewertet */
+.autoMark {
+  margin-left: 0.1em;
+  font-weight: 700;
+  color: var(--muted);
+}
+
 .round2 {
   margin-left: 0.25em;
   font-size: 0.8em;

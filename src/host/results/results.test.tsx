@@ -71,6 +71,7 @@ const answer = (
   correctness,
   points: correctness * 1000,
   feedback,
+  autoSubmitted: false,
 })
 
 function data(settings: GameRow['settings'] = {}): GameResultData {

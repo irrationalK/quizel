@@ -267,6 +267,7 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
             correctness: null,
             points: null,
             feedback: null,
+            autoSubmitted: false,
           },
         ])
       } catch (e) {

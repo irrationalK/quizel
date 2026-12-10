@@ -6,6 +6,7 @@ import { at, pinHint } from './distribution'
 import styles from './Pin.module.css'
 import { PinBoard } from './PinBoard'
 import { fromUnit, toUnit, type Pin, type PinAnswer, type PinPublic } from './schema'
+import { useDraft } from '../shared/useDraft'
 
 /** Bis zu diesem Abstand (Bildschirmpunkte) gilt ein Tippen als „auf den Pin“ */
 const HIT_RADIUS = 26
@@ -30,6 +31,7 @@ export function PinPlayerView({
   initialAnswer,
   team,
   submitLabel,
+  onDraft,
 }: PlayerViewProps<PinPublic, PinAnswer>) {
   // Teamrunde: eigene Pins aus Runde 1 vorausgewählt
   const [pins, setPins] = useState<Pin[]>(() => (initialAnswer?.pins ?? []).slice(0, data.maxPins))
@@ -123,6 +125,7 @@ export function PinPlayerView({
   const active = drag?.moved ? pins[drag.index] : null
   const activeUnit = active ? toUnit(board, active.x, active.y) : null
 
+  useDraft<PinAnswer>(pins.length > 0 ? { pins } : null, onDraft)
   return (
     <div className={styles.wrap}>
       <p className={styles.hint}>

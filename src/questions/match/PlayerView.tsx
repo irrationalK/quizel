@@ -5,6 +5,7 @@ import type { PlayerViewProps } from '../types'
 import styles from './Match.module.css'
 import { MatchBoard } from './MatchBoard'
 import type { MatchAnswer, MatchPublic } from './schema'
+import { useDraft } from '../shared/useDraft'
 
 /**
  * Handy: links antippen, dann rechts (oder umgekehrt) bzw. Karte auf die andere Seite ziehen.
@@ -17,6 +18,7 @@ export function MatchPlayerView({
   onSubmit,
   initialAnswer,
   submitLabel,
+  onDraft,
 }: PlayerViewProps<MatchPublic, MatchAnswer>) {
   const [pairs, setPairs] = useState<Map<number, number>>(
     () =>
@@ -66,6 +68,10 @@ export function MatchPlayerView({
     )
   }
 
+  useDraft<MatchAnswer>(
+    pairs.size > 0 ? { pairs: [...pairs].sort((a, b) => a[0] - b[0]) } : null,
+    onDraft,
+  )
   return (
     <div>
       <p className={styles.hint}>

@@ -53,6 +53,8 @@ export class LocalGameServer {
   private rosters = new Map<string, Map<string, string | null>>()
   /** Teamrunde: Verteilung aus Runde 1 je „Spiel:Frage:Team“ (wie Tabelle team_round_hints) */
   private teamHints = new Map<string, TeamHint>()
+  /** nicht abgeschickte Stände je „Spiel:Spieler:Frage:Runde“ (wie Tabelle answer_drafts) */
+  private drafts = new Map<string, unknown>()
   private gameListeners = new Map<string, Set<(g: GameRow) => void>>()
   private playerListeners = new Map<string, Set<() => void>>()
   private answerListeners = new Map<string, Set<() => void>>()
@@ -228,6 +230,37 @@ export class LocalGameServer {
       }
     },
 
+    promoteDrafts: async (gameId, index, round, responseMs) => {
+      this.requireGame(gameId)
+      if (responseMs !== null && responseMs < 0) throw new BackendError('invalid_response_ms')
+      let count = 0
+      for (const [key, payload] of this.drafts) {
+        const [g, playerId, i, r] = key.split(':')
+        if (g !== gameId || Number(i) !== index || Number(r) !== round) continue
+        this.drafts.delete(key)
+        const p = this.players.get(playerId)
+        if (!p || p.kicked || this.findAnswer(playerId, index, round)) continue
+        const a = {
+          id: newId('answer'),
+          gameId,
+          playerId,
+          questionIndex: index,
+          round,
+          payload,
+          confidence: null,
+          responseMs,
+          correctness: null,
+          points: null,
+          feedback: null,
+          autoSubmitted: true,
+        }
+        this.answers.set(a.id, a)
+        count++
+      }
+      if (count > 0) this.emit(this.answerListeners, gameId)
+      return count
+    },
+
     subscribeGame: (gameId, cb) => this.listen(this.gameListeners, gameId, cb),
     subscribePlayers: (gameId, cb) => this.listen(this.playerListeners, gameId, cb),
     subscribeAnswers: (gameId, cb) => this.listen(this.answerListeners, gameId, cb),
@@ -286,6 +319,10 @@ export class LocalGameServer {
     }
     for (const key of this.teamHints.keys()) {
       if (key.startsWith(`${gameId}:${index}:`)) this.teamHints.delete(key)
+    }
+    for (const key of this.drafts.keys()) {
+      const [g, , i] = key.split(':')
+      if (g === gameId && Number(i) === index) this.drafts.delete(key)
     }
     this.emit(this.answerListeners, gameId)
   }
@@ -415,32 +452,10 @@ export class LocalGameServer {
       },
 
       submitAnswer: async (gameId, index, round, payload, confidence = null) => {
-        const p = myPlayer(gameId)
-        if (!p) throw new BackendError('not_in_game')
-        if (p.kicked) throw new BackendError('kicked')
-        const g = this.requireGame(gameId)
-        if (g.status !== 'question') throw new BackendError('question_closed')
-        if (g.currentIndex !== index || g.round !== round) throw new BackendError('wrong_question')
-        if (g.publicQuestion?.type === 'slide') throw new BackendError('no_answer_expected')
-        const now = this.now()
-        if (g.phaseEndsAt && now > Date.parse(g.phaseEndsAt) + 1000)
-          throw new BackendError('time_up')
-        if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
-          throw new BackendError('payload_invalid')
-        }
+        const { p, g, now } = this.checkAnswerable(myPlayer(gameId), gameId, index, round, payload)
         if (confidence != null && (confidence < 1 || confidence > 3))
           throw new BackendError('confidence_invalid')
-        // Beitritt während Runde 2: erst ab der nächsten Frage dabei (CLAUDE.md 6.6)
-        if (
-          round === 2 &&
-          g.phaseStartedAt &&
-          Date.parse(p.joinedAt) > Date.parse(g.phaseStartedAt)
-        )
-          throw new BackendError('joined_late')
-        const duplicate = [...this.answers.values()].some(
-          (a) => a.playerId === p.id && a.questionIndex === index && a.round === round,
-        )
-        if (duplicate) throw new BackendError('already_answered')
+        if (this.findAnswer(p.id, index, round)) throw new BackendError('already_answered')
         const responseMs = Math.max(
           0,
           now - Date.parse(g.phaseStartedAt ?? new Date(now).toISOString()),
@@ -457,8 +472,10 @@ export class LocalGameServer {
           correctness: null,
           points: null,
           feedback: null,
+          autoSubmitted: false,
         }
         this.answers.set(a.id, a)
+        this.drafts.delete(`${gameId}:${p.id}:${index}:${round}`)
         this.emit(this.answerListeners, gameId)
         return { answerId: a.id, responseMs }
       },
@@ -487,6 +504,19 @@ export class LocalGameServer {
         if (!p.teamId) return null
         const hint = this.teamHints.get(`${gameId}:${index}:${p.teamId}`)
         return hint ? structuredClone(hint) : null
+      },
+
+      saveDraft: async (gameId, index, round, payload) => {
+        const { p } = this.checkAnswerable(myPlayer(gameId), gameId, index, round, payload)
+        if (this.findAnswer(p.id, index, round)) return
+        this.drafts.set(`${gameId}:${p.id}:${index}:${round}`, structuredClone(payload))
+      },
+
+      getMyDraft: async (gameId, index, round) => {
+        const p = myPlayer(gameId)
+        if (!p || p.kicked) return null
+        const draft = this.drafts.get(`${gameId}:${p.id}:${index}:${round}`)
+        return draft === undefined ? null : structuredClone(draft)
       },
 
       subscribeGame: (gameId, cb) => this.listen(this.gameListeners, gameId, cb),
@@ -585,6 +615,37 @@ export class LocalGameServer {
   private playerOut(p: PlayerRow & { userId: string }): PlayerRow {
     const { userId: _ignored, ...rest } = p
     return { ...rest }
+  }
+
+  private findAnswer(playerId: string, index: number, round: number) {
+    return [...this.answers.values()].find(
+      (a) => a.playerId === playerId && a.questionIndex === index && a.round === round,
+    )
+  }
+
+  /** Prüfungen von submit_answer bzw. save_draft (Zeitfenster, Runde, nicht entfernt) */
+  private checkAnswerable(
+    p: (PlayerRow & { userId: string }) | undefined,
+    gameId: string,
+    index: number,
+    round: number,
+    payload: unknown,
+  ) {
+    if (!p) throw new BackendError('not_in_game')
+    if (p.kicked) throw new BackendError('kicked')
+    const g = this.requireGame(gameId)
+    if (g.status !== 'question') throw new BackendError('question_closed')
+    if (g.currentIndex !== index || g.round !== round) throw new BackendError('wrong_question')
+    if (g.publicQuestion?.type === 'slide') throw new BackendError('no_answer_expected')
+    const now = this.now()
+    if (g.phaseEndsAt && now > Date.parse(g.phaseEndsAt) + 1000) throw new BackendError('time_up')
+    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+      throw new BackendError('payload_invalid')
+    }
+    // Beitritt während Runde 2: erst ab der nächsten Frage dabei (CLAUDE.md 6.6)
+    if (round === 2 && g.phaseStartedAt && Date.parse(p.joinedAt) > Date.parse(g.phaseStartedAt))
+      throw new BackendError('joined_late')
+    return { p, g, now }
   }
 
   private answerOut(a: AnswerRow & { gameId: string }): AnswerRow {

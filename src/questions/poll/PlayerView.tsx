@@ -5,6 +5,7 @@ import grid from '../shared/ChoiceGrid.module.css'
 import { seededShuffle } from '../shared/shuffle'
 import type { PlayerViewProps } from '../types'
 import type { PollAnswer, PollPublic } from './schema'
+import { useDraft } from '../shared/useDraft'
 
 export function PollPlayerView({
   data,
@@ -12,6 +13,7 @@ export function PollPlayerView({
   shuffleSeed,
   disabled,
   onSubmit,
+  onDraft,
 }: PlayerViewProps<PollPublic, PollAnswer>) {
   const [selected, setSelected] = useState<string[]>([])
   const options = useMemo(
@@ -33,6 +35,7 @@ export function PollPlayerView({
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
   }
 
+  useDraft<PollAnswer>(selected.length > 0 ? { selected } : null, onDraft)
   return (
     <div>
       <p className={grid.hint}>

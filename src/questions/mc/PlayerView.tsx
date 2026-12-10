@@ -5,6 +5,7 @@ import grid from '../shared/ChoiceGrid.module.css'
 import { seededShuffle } from '../shared/shuffle'
 import type { PlayerViewProps } from '../types'
 import type { McAnswer, McPublic } from './schema'
+import { useDraft } from '../shared/useDraft'
 
 export function McPlayerView({
   data,
@@ -15,6 +16,7 @@ export function McPlayerView({
   initialAnswer,
   team,
   submitLabel,
+  onDraft,
 }: PlayerViewProps<McPublic, McAnswer>) {
   // Teamrunde: eigene Wahl aus Runde 1 vorausgewählt; Einfachwahl dann mit „Bestätigen“
   const [selected, setSelected] = useState<string[]>(() =>
@@ -41,6 +43,7 @@ export function McPlayerView({
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
   }
 
+  useDraft<McAnswer>(selected.length > 0 ? { selected } : null, onDraft)
   return (
     <div>
       {data.multi && <p className={grid.hint}>Mehrere Antworten möglich.</p>}

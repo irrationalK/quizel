@@ -68,6 +68,8 @@ export type AnswerRow = {
   correctness: number | null
   points: number | null
   feedback: string | null
+  /** nicht abgeschickt: letzter Stand (Entwurf) beim Schließen übernommen */
+  autoSubmitted: boolean
 }
 
 export type AnswerResult = {
@@ -159,6 +161,16 @@ export interface HostBackend {
     index: number,
     hints: { teamId: string; hint: TeamHint }[],
   ): Promise<void>
+  /**
+   * Entwürfe aller, die nicht abgeschickt haben, als Antwort übernehmen (Schließen der Frage).
+   * `responseMs` = Zeitende. Gibt die Anzahl übernommener Entwürfe zurück.
+   */
+  promoteDrafts(
+    gameId: string,
+    index: number,
+    round: number,
+    responseMs: number | null,
+  ): Promise<number>
   subscribeGame(gameId: string, onChange: (game: GameRow) => void): Unsubscribe
   /** meldet neue/geänderte Spieler bzw. Antworten (Inhalt wird neu abgefragt) */
   subscribePlayers(gameId: string, onChange: () => void): Unsubscribe
@@ -185,6 +197,10 @@ export interface PlayerBackend {
   setConfidence(gameId: string, index: number, round: number, confidence: number): Promise<void>
   /** Teamrunde: Verteilung aus Runde 1 im eigenen Team (null ohne Team bzw. noch nicht da) */
   getMyTeamHint(gameId: string, index: number): Promise<TeamHint | null>
+  /** Angefangenen, nicht abgeschickten Stand speichern (wird beim Schließen gewertet) */
+  saveDraft(gameId: string, index: number, round: number, payload: unknown): Promise<void>
+  /** eigener Entwurf (Neuladen mitten in der Frage); null, wenn keiner da ist */
+  getMyDraft(gameId: string, index: number, round: number): Promise<unknown>
   subscribeGame(gameId: string, onChange: (game: GameRow) => void): Unsubscribe
 }
 

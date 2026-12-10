@@ -82,6 +82,7 @@ export function mapAnswer(r: Row): AnswerRow {
     correctness: r.correctness == null ? null : Number(r.correctness),
     points: r.points == null ? null : Number(r.points),
     feedback: r.feedback ?? null,
+    autoSubmitted: r.auto_submitted === true,
   }
 }
 
@@ -264,6 +265,18 @@ export function createHostBackend(): HostBackend {
       )
     },
 
+    async promoteDrafts(gameId, index, round, responseMs) {
+      const data = check(
+        await client.rpc('promote_drafts', {
+          p_game_id: gameId,
+          p_question_index: index,
+          p_round: round,
+          p_response_ms: responseMs === null ? null : Math.round(responseMs),
+        }),
+      )
+      return Number(data ?? 0)
+    },
+
     subscribeGame(gameId, onChange) {
       return subscribe(
         client,
@@ -431,6 +444,31 @@ export function createPlayerBackend(client: SupabaseClient = requireSupabase()):
           .limit(1),
       ) as Row[]
       return (rows[0]?.hint as TeamHint | undefined) ?? null
+    },
+
+    async saveDraft(gameId, index, round, payload) {
+      check(
+        await client.rpc('save_draft', {
+          p_game_id: gameId,
+          p_question_index: index,
+          p_round: round,
+          p_payload: payload,
+        }),
+      )
+    },
+
+    async getMyDraft(gameId, index, round) {
+      // RLS: nur der eigene Entwurf ist lesbar
+      const rows = check(
+        await client
+          .from('answer_drafts')
+          .select('payload')
+          .eq('game_id', gameId)
+          .eq('question_index', index)
+          .eq('round', round)
+          .limit(1),
+      ) as Row[]
+      return rows[0]?.payload ?? null
     },
 
     subscribeGame(gameId, onChange) {

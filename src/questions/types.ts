@@ -65,6 +65,11 @@ export type PlayerViewProps<D, A> = {
   team?: TeamHint | null
   /** Beschriftung des Abgabe-Buttons (Standard „Abgeben“); Einfachwahl gibt damit nicht sofort ab */
   submitLabel?: string
+  /**
+   * Aktueller, noch nicht abgeschickter Stand (nach jeder Änderung). Wird beim Schließen der
+   * Frage gewertet, falls nicht abgeschickt wird (siehe shared/useDraft).
+   */
+  onDraft?(answer: A): void
 }
 
 export type HostViewProps<D> = {

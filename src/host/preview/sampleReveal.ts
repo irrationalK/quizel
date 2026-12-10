@@ -42,6 +42,7 @@ export function sampleAnswers(q: BaseQuestion, count = SAMPLE_PLAYERS): AnswerRo
     correctness: null,
     points: null,
     feedback: null,
+    autoSubmitted: false,
   }))
 }
 

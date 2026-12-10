@@ -22,6 +22,7 @@ import {
   TeamTransition,
 } from './PhaseViews'
 import styles from './Play.module.css'
+import { useDraftSaver } from './useDraftSaver'
 import { PLAYER_POLL_MS, usePlayerGame } from './usePlayerGame'
 
 /** SuS-Spielansicht (#/play/:gameId) */
@@ -45,6 +46,25 @@ export function PlayGame({
   const { game, me } = state
   const round2 = !!game?.publicQuestion?.teamRound && game.status === 'question' && game.round === 2
   const transitionLeft = useTransitionLeft(round2 ? game : null, offsetMs)
+  // Letzter Stand wird gewertet: angefangene Antworten als Entwurf speichern
+  const live =
+    !!game &&
+    !!me &&
+    game.status === 'question' &&
+    game.publicQuestion?.index === game.currentIndex &&
+    !!getModule(game.publicQuestion.type)?.hasAnswer &&
+    !state.current &&
+    !(round2 && joinedDuringRound2(game, me))
+  const drafts = useDraftSaver(backend, game, live, offsetMs)
+  // Teamrunde: die vorausgewählte Antwort aus Runde 1 gilt auch ohne „Bestätigen“
+  const preselect =
+    live && round2 && drafts.restored === null ? (state.round1?.payload ?? null) : null
+  const preselectKey = preselect !== null && game ? `${game.id}:${game.currentIndex}` : null
+  const { save: saveDraft } = drafts
+  useEffect(() => {
+    if (preselectKey) saveDraft(preselect, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- einmal je Frage
+  }, [preselectKey, saveDraft])
 
   if (state.kicked) {
     return <KickedNotice backend={backend} gameId={gameId} pin={game?.pin ?? recallPin(gameId)} />
@@ -137,13 +157,23 @@ export function PlayGame({
             offsetMs={offsetMs}
             submitting={state.submitting}
             notice={state.notice}
-            onSubmit={(payload) => void state.submit(payload)}
-            initialAnswer={state.round1?.payload ?? null}
+            onSubmit={(payload) => {
+              drafts.cancel()
+              void state.submit(payload)
+            }}
+            onDraft={(payload) => drafts.save(payload)}
+            ready={drafts.restored !== undefined}
+            initialAnswer={drafts.restored ?? (round2 ? (state.round1?.payload ?? null) : null)}
             team={state.teamHint}
             alone={!me.teamId || (state.teamHint !== null && state.teamHint.members <= 1)}
           />
         ))}
-      {game.status === 'closed' && <ClosedWait answered={state.current !== null} />}
+      {game.status === 'closed' && (
+        <ClosedWait
+          answered={state.current !== null}
+          autoSubmitted={state.current?.autoSubmitted === true}
+        />
+      )}
       {game.status === 'reveal' && question && (
         <RevealPlay
           game={game}

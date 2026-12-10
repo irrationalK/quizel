@@ -55,6 +55,7 @@ const answer = (playerId: string, payload: unknown): AnswerRow => ({
   correctness: null,
   points: null,
   feedback: null,
+  autoSubmitted: false,
 })
 
 describe('Ablauf mit Teamrunde', () => {
