@@ -1,3 +1,4 @@
+import { countKeys } from '../shared/teamHint'
 import type { QuestionLogic } from '../types'
 import { mcCheck } from './check'
 import { mcPublicPart } from './publicPart'
@@ -12,6 +13,7 @@ export const mcLogic: QuestionLogic<McQuestion, McPublic, McAnswer> = {
   publicPart: mcPublicPart,
   check: mcCheck,
   distributionKeys: (a) => [...new Set(a.selected)],
+  teamHint: (answers) => ({ counts: countKeys(answers.flatMap((a) => [...new Set(a.selected)])) }),
   solution: (q) => q.options.filter((o) => o.correct).map((o) => o.id),
   hasAnswer: true,
   scored: true,

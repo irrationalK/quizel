@@ -16,31 +16,52 @@ export type PersonalSummary = {
   /** bewertete Fragen (ohne Umfragen/Infofolien) */
   total: number
   byTag: TagSummary[]
+  /** Teamrunde: Fragen (Index), die in Runde 1 nicht und in Runde 2 vollständig richtig waren */
+  improved: number[]
+  /** Sicherheitsabfrage: Fragen (Index), die falsch beantwortet und als „sicher“ angegeben wurden */
+  sureWrong: number[]
+}
+
+/** Sicherheitsabfrage: 1 = sicher, 2 = unsicher, 3 = geraten */
+export const CONFIDENCE_LABELS: Record<number, string> = {
+  1: 'sicher',
+  2: 'unsicher',
+  3: 'geraten',
+}
+
+/** Falsch (nicht vollständig richtig) und „sicher“ – Hinweis auf eine Fehlvorstellung (9) */
+export function isSureWrong(a: Pick<AnswerRow, 'correctness' | 'confidence'>): boolean {
+  return a.confidence === 1 && a.correctness != null && a.correctness < 1
 }
 
 /** Name für Fragen ohne Tag */
 export const UNTAGGED = 'Ohne Thema'
 
 /**
- * Persönliche Zusammenfassung nach Tags (CLAUDE.md 5.2).
+ * Persönliche Zusammenfassung nach Tags (CLAUDE.md 5.2, 6.6).
  * questionTags[i] = Tags der Frage i, null = nicht bewertet (Umfrage, Infofolie).
- * Bei Neuabstimmung zählt die letzte Runde. Nicht beantwortete Fragen zählen als falsch.
+ * Grundlage ist Runde 1 (allein) – bei der Teamrunde ist Runde 2 nur Zusatzinfo („verbessert“).
+ * Nicht beantwortete Fragen zählen als falsch.
  */
 export function buildSummary(
   questionTags: readonly (string[] | null)[],
   answers: readonly AnswerRow[],
 ): PersonalSummary {
-  const latest = new Map<number, AnswerRow>()
-  for (const a of answers) {
-    const prev = latest.get(a.questionIndex)
-    if (!prev || a.round > prev.round) latest.set(a.questionIndex, a)
-  }
+  const round1 = new Map<number, AnswerRow>()
+  const round2 = new Map<number, AnswerRow>()
+  for (const a of answers) (a.round === 2 ? round2 : round1).set(a.questionIndex, a)
   const tags = new Map<string, TagSummary>()
+  const improved: number[] = []
+  const sureWrong: number[] = []
   let correct = 0
   let total = 0
   questionTags.forEach((qTags, index) => {
     if (qTags === null) return
-    const ok = resultKind(latest.get(index)?.correctness) === 'correct'
+    const first = round1.get(index)
+    const ok = resultKind(first?.correctness) === 'correct'
+    const second = round2.get(index)
+    if (!ok && second && resultKind(second.correctness) === 'correct') improved.push(index)
+    if (first && isSureWrong(first)) sureWrong.push(index)
     total++
     if (ok) correct++
     for (const tag of qTags.length ? qTags : [UNTAGGED]) {
@@ -50,5 +71,5 @@ export function buildSummary(
       tags.set(tag, t)
     }
   })
-  return { correct, total, byTag: [...tags.values()] }
+  return { correct, total, byTag: [...tags.values()], improved, sureWrong }
 }

@@ -143,23 +143,99 @@ describe('buildResults', () => {
     expect(anna.correct).toBe(2)
     expect(anna.share).toBe(1)
     expect(anna.cells[1]).toBeNull()
-    expect(anna.cells[3]).toEqual({ correctness: null, points: null, responseMs: 4000 })
+    expect(anna.cells[3]).toEqual({
+      correctness: null,
+      points: null,
+      responseMs: 4000,
+      confidence: null,
+    })
     expect(results.players[2].cells[2]).toBeNull()
   })
 
-  it('Neuabstimmung: letzte Runde zählt', () => {
+  it('Teamrunde: Diagnose aus Runde 1, Runde 2 und Wechsel je Team', () => {
+    const fox: TeamRow = {
+      id: 't1',
+      gameId: 'g',
+      name: 'Füchse',
+      color: null,
+      icon: null,
+      sort: 0,
+      score: 0,
+    }
+    const owl: TeamRow = {
+      id: 't2',
+      gameId: 'g',
+      name: 'Eulen',
+      color: null,
+      icon: null,
+      sort: 1,
+      score: 0,
+    }
+    const ps = [
+      player('p1', 'Anna', 1000, { teamId: 't1' }),
+      player('p2', 'Ben', 1000, { teamId: 't1' }),
+      player('p3', 'Cleo', 0, { teamId: 't2' }),
+    ]
     const r = buildResults({
       questions,
-      players: [player('p1', 'Anna', 0)],
-      teams: [],
+      players: ps,
+      teams: [fox, owl],
       answers: [
-        answer('p1', 0, { selected: ['a'] }, 0, { round: 1 }),
+        // Anna: falsch → richtig, Ben: richtig → richtig, Cleo: richtig → falsch
+        answer('p1', 0, { selected: ['a'] }, 0, { points: 0, feedback: 'Vorzeichen beachten.' }),
         answer('p1', 0, { selected: ['b'] }, 1, { round: 2 }),
+        answer('p2', 0, { selected: ['b'] }, 1, { points: 0 }),
+        answer('p2', 0, { selected: ['b'] }, 1, { round: 2 }),
+        answer('p3', 0, { selected: ['b'] }, 1, { points: 0 }),
+        answer('p3', 0, { selected: ['c'] }, 0, { round: 2 }),
       ],
-      settings: {},
+      settings: { teamRound: true },
       logicFor: getLogicFor,
     })
-    expect(r.questions[0].share).toBe(1)
+    expect(r.teamRound).toBe(true)
+    const q = r.questions[0]
+    expect(q.share).toBeCloseTo(2 / 3)
+    expect(q.round2).toMatchObject({ answered: 3, improved: 1, worsened: 1 })
+    expect(q.round2?.share).toBeCloseTo(2 / 3)
+    expect(q.topMistake).toEqual({ text: 'Vorzeichen beachten.', count: 1 })
+    // Auflösung: Runde 2 mit Runde 1 zum Vergleich
+    expect(q.reveal.distribution.counts).toEqual({ b: 2, c: 1 })
+    expect(q.reveal.round1?.distribution.counts).toEqual({ a: 1, b: 2 })
+    expect(r.tags.find((t) => t.tag === 'Grenzverhalten')?.share).toBeCloseTo(2 / 3)
+    expect(r.teams).toEqual([
+      { team: fox, members: 2, improved: 1, worsened: 0 },
+      { team: owl, members: 1, improved: 0, worsened: 1 },
+    ])
+    const anna = r.players.find((p) => p.player.id === 'p1')!
+    expect(anna.cells[0]).toMatchObject({ correctness: 0, correctness2: 1, points: 1000 })
+    const rows = summaryRows(r)
+    expect(rows[0]).toContain('Richtig Runde 2 (%)')
+    expect(rows.find((row) => row[0] === 'Füchse')).toEqual(['Füchse', 2, 1, 0])
+    expect(personRows(r)[0]).toContain('F1 Runde 2 richtig (%)')
+  })
+
+  it('Sicherheitsabfrage: Matrix und „falsch, aber sicher“', () => {
+    const r = buildResults({
+      questions,
+      players,
+      teams,
+      answers: [
+        answer('p1', 0, { selected: ['a'] }, 0, { confidence: 1 }),
+        answer('p2', 0, { selected: ['b'] }, 1, { confidence: 1 }),
+        answer('p3', 0, { selected: ['c'] }, 0, { confidence: 3 }),
+        answer('p1', 3, { selected: ['x'] }, 0, { confidence: 1 }), // Umfrage zählt nicht
+      ],
+      settings: { confidence: 'ask' },
+      logicFor: getLogicFor,
+    })
+    expect(r.questions[0].sureWrong).toBe(1)
+    expect(r.confidence).toEqual([
+      { kind: 'correct', counts: [1, 0, 0] },
+      { kind: 'partial', counts: [0, 0, 0] },
+      { kind: 'wrong', counts: [1, 0, 1] },
+    ])
+    expect(summaryRows(r)[0]).toContain('Falsch, aber sicher')
+    expect(personRows(r)[0]).toContain('F1 Sicherheit')
   })
 })
 

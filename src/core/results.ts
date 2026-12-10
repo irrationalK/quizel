@@ -6,7 +6,7 @@ import type { QuestionLogic } from '../questions/types'
 import type { AnswerRow, PlayerRow, TeamRow } from './backend'
 import { buildPublicQuestion, buildReveal } from './hostFlow'
 import { resolveSettings, type GameSettings } from './settings'
-import { UNTAGGED } from './summary'
+import { isSureWrong, resultKind, UNTAGGED, type ResultKind } from './summary'
 import type { PartialSettings } from './settings'
 import type { BaseQuestion, PublicQuestion, RevealInfo } from './types'
 
@@ -41,14 +41,46 @@ export type QuestionStats = {
   /** häufigste Rückmeldung bei nicht vollständig richtigen Antworten (typischer Fehler) */
   topMistake: { text: string; count: number } | null
   reveal: RevealInfo
+  /** Sicherheitsabfrage: falsch beantwortet und „sicher“ (Runde 1) */
+  sureWrong: number
+  /** nur Teamrunde: Runde 2 im Vergleich zu Runde 1 (Werte oben = Runde 1) */
+  round2: RoundTwoStats | null
 }
+
+export type RoundTwoStats = {
+  answered: number
+  /** ⌀ correctness in Runde 2 über alle Teilnehmenden */
+  share: number
+  /** Anteil vollständig richtiger unter den Antworten in Runde 2 */
+  fullyCorrect: number
+  /** Runde 1 nicht vollständig richtig (oder keine Antwort) → Runde 2 vollständig richtig */
+  improved: number
+  /** Runde 1 vollständig richtig → Runde 2 nicht (oder keine Antwort) */
+  worsened: number
+}
+
+/** Teamrunde: Wechsel je Team über alle Fragen */
+export type TeamChange = {
+  team: TeamRow
+  members: number
+  improved: number
+  worsened: number
+}
+
+/** Sicherheitsabfrage: Ergebnis (Runde 1) × Angabe 1 sicher, 2 unsicher, 3 geraten */
+export type ConfidenceMatrix = { kind: ResultKind; counts: [number, number, number] }[]
 
 export type TagStats = { tag: string; questions: number; share: number; level: Level }
 
 export type PlayerCell = {
+  /** Runde 1 (allein) */
   correctness: number | null
+  /** Punkte der Frage (alle Runden) */
   points: number | null
   responseMs: number | null
+  confidence: number | null
+  /** Teamrunde: correctness in Runde 2 (undefined = keine Teamrunde) */
+  correctness2?: number | null
 } | null
 
 export type PlayerResult = {
@@ -71,18 +103,33 @@ export type GameResults = {
   questions: QuestionStats[]
   tags: TagStats[]
   players: PlayerResult[]
+  /** Teamrunde gespielt (mindestens eine Antwort in Runde 2) */
+  teamRound: boolean
+  /** nur Teamrunde: Wechsel je Team */
+  teams: TeamChange[]
+  /** nur mit Sicherheitsabfrage (mindestens eine Angabe) */
+  confidence: ConfidenceMatrix | null
 }
 
-/** Letzte Runde je Spieler und Frage */
-function latestAnswers(answers: readonly AnswerRow[]) {
-  const map = new Map<string, AnswerRow>()
+const fully = (a: AnswerRow | undefined) => (a?.correctness ?? 0) >= 1
+
+function groupByQuestion(answers: readonly AnswerRow[]) {
+  const byQuestion = new Map<number, AnswerRow[]>()
   for (const a of answers) {
-    const key = `${a.playerId}:${a.questionIndex}`
-    const prev = map.get(key)
-    if (!prev || a.round > prev.round) map.set(key, a)
+    const list = byQuestion.get(a.questionIndex) ?? []
+    list.push(a)
+    byQuestion.set(a.questionIndex, list)
   }
-  return [...map.values()]
+  return byQuestion
 }
+
+const asResults = (list: readonly AnswerRow[]) =>
+  list.map((a) => ({
+    answerId: a.id,
+    correctness: a.correctness ?? 0,
+    points: a.points ?? 0,
+    feedback: a.feedback,
+  }))
 
 const mean = (values: readonly number[]) =>
   values.length ? values.reduce((s, v) => s + v, 0) / values.length : null
@@ -98,13 +145,11 @@ export function buildResults(input: {
   const settings = resolveSettings(input.settings)
   const active = input.players.filter((p) => !p.kicked)
   const activeIds = new Set(active.map((p) => p.id))
-  const answers = latestAnswers(input.answers).filter((a) => activeIds.has(a.playerId))
-  const byQuestion = new Map<number, AnswerRow[]>()
-  for (const a of answers) {
-    const list = byQuestion.get(a.questionIndex) ?? []
-    list.push(a)
-    byQuestion.set(a.questionIndex, list)
-  }
+  const mine = input.answers.filter((a) => activeIds.has(a.playerId))
+  // Grundlage ist Runde 1 (allein); Runde 2 nur bei der Teamrunde (CLAUDE.md 6.6, 9)
+  const answers = mine.filter((a) => a.round === 1)
+  const byQuestion = groupByQuestion(answers)
+  const byQuestion2 = groupByQuestion(mine.filter((a) => a.round === 2))
   const participants = active.length
 
   const questions: QuestionStats[] = []
@@ -112,12 +157,30 @@ export function buildResults(input: {
     const logic = input.logicFor(q)
     if (!logic.hasAnswer) return
     const list = byQuestion.get(index) ?? []
-    const results = list.map((a) => ({
-      answerId: a.id,
-      correctness: a.correctness ?? 0,
-      points: a.points ?? 0,
-      feedback: a.feedback,
-    }))
+    const list2 = byQuestion2.get(index) ?? []
+    const results = asResults(list)
+    let round2: RoundTwoStats | null = null
+    if (logic.scored && list2.length > 0) {
+      const first = new Map(list.map((a) => [a.playerId, a]))
+      const second = new Map(list2.map((a) => [a.playerId, a]))
+      let improved = 0
+      let worsened = 0
+      for (const p of active) {
+        const before = fully(first.get(p.id))
+        const after = fully(second.get(p.id))
+        if (!before && after) improved++
+        if (before && !after) worsened++
+      }
+      round2 = {
+        answered: list2.length,
+        share: participants
+          ? list2.reduce((s, a) => s + (a.correctness ?? 0), 0) / participants
+          : 0,
+        fullyCorrect: list2.filter((a) => fully(a)).length / list2.length,
+        improved,
+        worsened,
+      }
+    }
     const mistakes = new Map<string, number>()
     for (const a of list) {
       if ((a.correctness ?? 0) < 1 && a.feedback) {
@@ -142,7 +205,11 @@ export function buildResults(input: {
         : null,
       avgResponseMs: mean(list.flatMap((a) => (a.responseMs == null ? [] : [a.responseMs]))),
       topMistake: logic.scored && top ? { text: top[0], count: top[1] } : null,
-      reveal: buildReveal(q, index, list, results, logic),
+      reveal: round2
+        ? buildReveal(q, index, list2, asResults(list2), logic, { answers: list, results })
+        : buildReveal(q, index, list, results, logic),
+      sureWrong: logic.scored ? list.filter(isSureWrong).length : 0,
+      round2,
     })
   })
 
@@ -168,6 +235,9 @@ export function buildResults(input: {
 
   // Je Person
   const answerOf = new Map(answers.map((a) => [`${a.playerId}:${a.questionIndex}`, a]))
+  const answer2Of = new Map(
+    mine.filter((a) => a.round === 2).map((a) => [`${a.playerId}:${a.questionIndex}`, a]),
+  )
   const teamById = new Map(input.teams.map((t) => [t.id, t]))
   const players: PlayerResult[] = active.map((player) => {
     const cells: PlayerCell[] = input.questions.map(() => null)
@@ -175,11 +245,14 @@ export function buildResults(input: {
     let sum = 0
     for (const s of questions) {
       const a = answerOf.get(`${player.id}:${s.index}`)
-      if (a) {
+      const a2 = s.round2 ? answer2Of.get(`${player.id}:${s.index}`) : undefined
+      if (a || a2) {
         cells[s.index] = {
-          correctness: s.scored ? (a.correctness ?? 0) : null,
-          points: s.scored ? (a.points ?? 0) : null,
-          responseMs: a.responseMs,
+          correctness: s.scored && a ? (a.correctness ?? 0) : null,
+          points: s.scored ? (a?.points ?? 0) + (a2?.points ?? 0) : null,
+          responseMs: a?.responseMs ?? null,
+          confidence: a?.confidence ?? null,
+          ...(s.round2 ? { correctness2: a2 ? (a2.correctness ?? 0) : null } : {}),
         }
       }
       if (s.scored && a) {
@@ -203,6 +276,42 @@ export function buildResults(input: {
       a.player.nickname.localeCompare(b.player.nickname, 'de'),
   )
 
+  // Teamrunde: Wechsel je Team (Mitglieder = aktive Spieler im Team)
+  const teamRound = questions.some((s) => s.round2)
+  const teams: TeamChange[] = teamRound
+    ? input.teams.map((team) => {
+        const members = active.filter((p) => p.teamId === team.id)
+        let improved = 0
+        let worsened = 0
+        for (const s of questions) {
+          if (!s.round2) continue
+          for (const p of members) {
+            const before = fully(answerOf.get(`${p.id}:${s.index}`))
+            const after = fully(answer2Of.get(`${p.id}:${s.index}`))
+            if (!before && after) improved++
+            if (before && !after) worsened++
+          }
+        }
+        return { team, members: members.length, improved, worsened }
+      })
+    : []
+
+  // Sicherheitsabfrage: Ergebnis × Angabe (Runde 1, bewertete Fragen)
+  const scoredIndex = new Set(scored.map((s) => s.index))
+  const withConfidence = answers.filter(
+    (a) => a.confidence != null && scoredIndex.has(a.questionIndex),
+  )
+  const confidence: ConfidenceMatrix | null = withConfidence.length
+    ? (['correct', 'partial', 'wrong'] as const).map((kind) => ({
+        kind,
+        counts: [1, 2, 3].map(
+          (c) =>
+            withConfidence.filter((a) => a.confidence === c && resultKind(a.correctness) === kind)
+              .length,
+        ) as [number, number, number],
+      }))
+    : null
+
   return {
     settings,
     participants,
@@ -210,5 +319,8 @@ export function buildResults(input: {
     questions,
     tags,
     players,
+    teamRound,
+    teams,
+    confidence,
   }
 }

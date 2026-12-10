@@ -17,6 +17,7 @@ import {
   type TeamRow,
   type Unsubscribe,
 } from '../core/backend'
+import type { TeamHint } from '../core/types'
 import { generateNickname } from '../core/names'
 import { teamScore } from '../core/scoring'
 import { resolveSettings, type PartialSettings } from '../core/settings'
@@ -50,6 +51,8 @@ export class LocalGameServer {
   private teams = new Map<string, TeamRow>()
   /** Kürzel-Liste je Spiel: Kürzel → Team (oder null im Einzelmodus) */
   private rosters = new Map<string, Map<string, string | null>>()
+  /** Teamrunde: Verteilung aus Runde 1 je „Spiel:Frage:Team“ (wie Tabelle team_round_hints) */
+  private teamHints = new Map<string, TeamHint>()
   private gameListeners = new Map<string, Set<(g: GameRow) => void>>()
   private playerListeners = new Map<string, Set<() => void>>()
   private answerListeners = new Map<string, Set<() => void>>()
@@ -216,6 +219,15 @@ export class LocalGameServer {
       this.emit(this.playerListeners, gameId)
     },
 
+    saveTeamHints: async (gameId, index, hints) => {
+      const g = this.requireGame(gameId)
+      if (index < 0 || index >= g.questionCount) throw new BackendError('index_invalid')
+      for (const { teamId, hint } of hints) {
+        if (this.teams.get(teamId)?.gameId !== gameId) throw new BackendError('team_invalid')
+        this.teamHints.set(`${gameId}:${index}:${teamId}`, structuredClone(hint))
+      }
+    },
+
     subscribeGame: (gameId, cb) => this.listen(this.gameListeners, gameId, cb),
     subscribePlayers: (gameId, cb) => this.listen(this.playerListeners, gameId, cb),
     subscribeAnswers: (gameId, cb) => this.listen(this.answerListeners, gameId, cb),
@@ -271,6 +283,9 @@ export class LocalGameServer {
   clearAnswers(gameId: string, index: number) {
     for (const [id, a] of this.answers) {
       if (a.gameId === gameId && a.questionIndex === index) this.answers.delete(id)
+    }
+    for (const key of this.teamHints.keys()) {
+      if (key.startsWith(`${gameId}:${index}:`)) this.teamHints.delete(key)
     }
     this.emit(this.answerListeners, gameId)
   }
@@ -415,6 +430,13 @@ export class LocalGameServer {
         }
         if (confidence != null && (confidence < 1 || confidence > 3))
           throw new BackendError('confidence_invalid')
+        // Beitritt während Runde 2: erst ab der nächsten Frage dabei (CLAUDE.md 6.6)
+        if (
+          round === 2 &&
+          g.phaseStartedAt &&
+          Date.parse(p.joinedAt) > Date.parse(g.phaseStartedAt)
+        )
+          throw new BackendError('joined_late')
         const duplicate = [...this.answers.values()].some(
           (a) => a.playerId === p.id && a.questionIndex === index && a.round === round,
         )
@@ -439,6 +461,32 @@ export class LocalGameServer {
         this.answers.set(a.id, a)
         this.emit(this.answerListeners, gameId)
         return { answerId: a.id, responseMs }
+      },
+
+      setConfidence: async (gameId, index, round, confidence) => {
+        const p = myPlayer(gameId)
+        if (!p) throw new BackendError('not_in_game')
+        if (p.kicked) throw new BackendError('kicked')
+        const g = this.requireGame(gameId)
+        if (g.currentIndex !== index || (g.status !== 'question' && g.status !== 'closed'))
+          throw new BackendError('question_closed')
+        if (!Number.isInteger(confidence) || confidence < 1 || confidence > 3)
+          throw new BackendError('confidence_invalid')
+        const a = [...this.answers.values()].find(
+          (x) => x.playerId === p.id && x.questionIndex === index && x.round === round,
+        )
+        if (!a) throw new BackendError('answer_not_found')
+        a.confidence = confidence
+        this.emit(this.answerListeners, gameId)
+      },
+
+      getMyTeamHint: async (gameId, index) => {
+        const p = myPlayer(gameId)
+        if (!p) throw new BackendError('not_in_game')
+        if (p.kicked) throw new BackendError('kicked')
+        if (!p.teamId) return null
+        const hint = this.teamHints.get(`${gameId}:${index}:${p.teamId}`)
+        return hint ? structuredClone(hint) : null
       },
 
       subscribeGame: (gameId, cb) => this.listen(this.gameListeners, gameId, cb),

@@ -1,3 +1,4 @@
+import { countLabels } from '../shared/teamHint'
 import type { NumberValue } from '../../core/parseNumber'
 import type { QuestionLogic } from '../types'
 import { answerKey, numberCheck, numberSolution } from './check'
@@ -30,6 +31,20 @@ export const numberLogic: QuestionLogic<NumberQuestion, NumberPublic, NumberAnsw
   publicPart: numberPublicPart,
   check: numberCheck,
   distributionKeys: (a, data) => [answerKey(a, data.unordered)],
+  teamHint: (answers, data) => ({
+    values: countLabels(
+      answers.map((a) => {
+        if ('none' in a) return 'keine Lösung'
+        const key = answerKey(a, data.unordered)
+        // feste Reihenfolge: mit Feldnamen, z. B. „x₁ = 2; x₂ = −2“
+        if (data.unordered || a.values.length !== data.fields.length) return key
+        return key
+          .split('; ')
+          .map((part, i) => `${data.fields[i]?.label ?? ''} = ${part}`)
+          .join('; ')
+      }),
+    ),
+  }),
   solution: numberSolution,
   hasAnswer: true,
   scored: true,

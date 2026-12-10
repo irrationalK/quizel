@@ -1,3 +1,4 @@
+import { countLabels } from '../shared/teamHint'
 import type { QuestionLogic } from '../types'
 import { finderrorCheck } from './check'
 import { finderrorPublicPart } from './publicPart'
@@ -18,6 +19,11 @@ export const finderrorLogic: QuestionLogic<FinderrorQuestion, FinderrorPublic, F
   publicPart: finderrorPublicPart,
   check: finderrorCheck,
   distributionKeys: (a, data) => (a.line < data.lines.length ? [String(a.line)] : []),
+  teamHint: (answers, data) => ({
+    values: countLabels(
+      answers.filter((a) => a.line < data.lines.length).map((a) => `Zeile ${a.line + 1}`),
+    ),
+  }),
   solution: (q) => q.errorLine,
   hasAnswer: true,
   scored: true,
