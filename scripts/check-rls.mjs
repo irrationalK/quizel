@@ -44,7 +44,9 @@ async function expectRpcError(fn, args, pattern) {
   report(!error && typeof data === 'string', 'server_now() erreichbar', error?.message)
   const lookup = await client.rpc('lookup_game', { p_pin: '000000' })
   report(!lookup.error, 'lookup_game() erreichbar', lookup.error?.message)
-  for (const t of ['quizzes', 'games', 'answers', 'roster', 'game_questions']) await expectNoRows(t)
+  for (const t of ['quizzes', 'quiz_folders', 'games', 'answers', 'roster', 'game_questions']) {
+    await expectNoRows(t)
+  }
   await expectRpcError(
     'join_game',
     { p_pin: '000000', p_nickname: 'Test' },
@@ -60,6 +62,7 @@ if (signInError) {
   report(true, 'Anonyme Anmeldung')
   for (const t of [
     'quizzes',
+    'quiz_folders',
     'team_presets',
     'games',
     'teams',

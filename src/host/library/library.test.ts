@@ -10,6 +10,7 @@ const quiz = (title: string, tags: string[], description: string | null = null):
   tags,
   questionCount: 1,
   updatedAt: '2026-12-01T00:00:00Z',
+  folderId: null,
 })
 
 describe('filterQuizzes', () => {

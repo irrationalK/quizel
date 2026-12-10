@@ -11,9 +11,11 @@ export type QuizSummary = {
   tags: string[]
   questionCount: number
   updatedAt: string
+  /** Ordner; null = direkt in der Bibliothek */
+  folderId: string | null
 }
 
-export type StoredQuiz = QuizContent & { id: string; updatedAt: string }
+export type StoredQuiz = QuizContent & { id: string; updatedAt: string; folderId?: string | null }
 
 type DbError = { message?: string; code?: string; details?: string | null; hint?: string | null }
 
@@ -28,7 +30,7 @@ function fail(message: string, error?: DbError | null): never {
 export async function listQuizzes(): Promise<QuizSummary[]> {
   const { data, error } = await requireSupabase()
     .from('quizzes')
-    .select('id, title, description, tags, questions, updated_at')
+    .select('id, title, description, tags, questions, updated_at, folder_id')
     .order('updated_at', { ascending: false })
   if (error) fail('Die Quizze konnten nicht geladen werden.', error)
   return (data ?? []).map((r) => ({
@@ -38,6 +40,7 @@ export async function listQuizzes(): Promise<QuizSummary[]> {
     tags: r.tags ?? [],
     questionCount: Array.isArray(r.questions) ? r.questions.length : 0,
     updatedAt: r.updated_at,
+    folderId: r.folder_id ?? null,
   }))
 }
 
@@ -57,10 +60,15 @@ export async function getQuiz(id: string): Promise<StoredQuiz> {
     settings: settings.success ? settings.data : {},
     questions: questions.value,
     updatedAt: data.updated_at,
+    folderId: data.folder_id ?? null,
   }
 }
 
-export async function createQuiz(quiz: QuizContent): Promise<string> {
+/** Legt ein Quiz an – optional direkt in einem Ordner. */
+export async function createQuiz(
+  quiz: QuizContent,
+  folderId: string | null = null,
+): Promise<string> {
   const { data, error } = await requireSupabase()
     .from('quizzes')
     .insert({
@@ -69,6 +77,7 @@ export async function createQuiz(quiz: QuizContent): Promise<string> {
       tags: quiz.tags,
       settings: quiz.settings,
       questions: quiz.questions,
+      folder_id: folderId,
     })
     .select('id')
     .single()
@@ -90,6 +99,7 @@ export type QuizDraft = {
   settings: PartialSettings
   questions: Question[]
   updatedAt: string
+  folderId: string | null
 }
 
 export async function getQuizDraft(id: string): Promise<QuizDraft> {
@@ -107,13 +117,14 @@ export async function getQuizDraft(id: string): Promise<QuizDraft> {
       (q): q is Question => typeof q === 'object' && q !== null && !Array.isArray(q),
     ),
     updatedAt: data.updated_at,
+    folderId: data.folder_id ?? null,
   }
 }
 
 /** Speichert den Stand aus dem Editor (auch unvollständige Fragen). Gibt updated_at zurück. */
 export async function updateQuiz(
   id: string,
-  quiz: Omit<QuizDraft, 'id' | 'updatedAt'>,
+  quiz: Omit<QuizDraft, 'id' | 'updatedAt' | 'folderId'>,
 ): Promise<string> {
   const { data, error } = await requireSupabase()
     .from('quizzes')

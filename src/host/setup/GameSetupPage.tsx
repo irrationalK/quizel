@@ -8,6 +8,7 @@ import { getQuiz, type StoredQuiz } from '../../lib/quizzes'
 import { Card } from '../../ui'
 import { GameSetupForm } from './GameSetupForm'
 import styles from './Setup.module.css'
+import { libraryPath } from '../library/libraryPath'
 
 /** Spiel einrichten (#/host/quiz/:id/start): Modus, Teams und Einstellungen. */
 export function GameSetupPage() {
@@ -44,7 +45,7 @@ export function GameSetupPage() {
 
   return (
     <div className={page.narrow} style={{ maxWidth: 760 }}>
-      <Link to="/host">← Bibliothek</Link>
+      <Link to={libraryPath(quiz?.folderId)}>← Bibliothek</Link>
       {error && (
         <div role="alert" className={styles.error}>
           {error}
