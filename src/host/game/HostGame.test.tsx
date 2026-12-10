@@ -147,7 +147,8 @@ describe('HostGame (Beamer-Ansicht)', () => {
   })
 
   it('Quiz vorzeitig beenden: Rückfrage, dann Podium', async () => {
-    const { gameId, anna } = await setup({})
+    // ohne Schnelligkeit: volle 1000 Punkte, egal wie lange die Antwort im Test dauert
+    const { gameId, anna } = await setup({ speedPoints: false })
     await click(screen.getByRole('button', { name: 'Start' }))
     await act(async () => {
       await anna.submitAnswer(gameId, 0, 1, { selected: ['b'] })
