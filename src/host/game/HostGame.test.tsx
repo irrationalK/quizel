@@ -42,7 +42,11 @@ async function setup(settings: PartialSettings, offsetMs = 0, answerDelayMs = 0)
       server.host.subscribeGame(id, (g) => setTimeout(() => cb(g), answerDelayMs / 3)),
   }
   const quizId = server.addQuiz('Testquiz', questions.length)
-  const { gameId, pin } = await server.host.createGame(quizId, settings)
+  const { gameId, pin } = await server.host.createGame(quizId, {
+    speedPoints: true,
+    showLeaderboard: 'every',
+    ...settings,
+  })
   render(
     <MemoryRouter>
       <HostGame

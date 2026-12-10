@@ -3,6 +3,8 @@ import { parseQuizJson } from '../../core/quizSchema'
 import { createQuiz } from '../../lib/quizzes'
 import { Button, Card } from '../../ui'
 import page from '../../app/Page.module.css'
+import aiGuide from '../../../quizzes/KI-ANLEITUNG.md?raw'
+import { downloadFile } from './download'
 import styles from './Library.module.css'
 
 /** JSON-Import per Datei oder Einfügen (CLAUDE.md 8). */
@@ -43,6 +45,10 @@ export function ImportCard({ onImported }: { onImported(id: string): void }) {
       <p className={page.muted}>
         JSON-Datei im Quizel-Format auswählen oder den Inhalt unten einfügen.
       </p>
+      <p className={page.muted}>
+        Quiz mit einer KI erstellen: Gib ihr die Anleitung und nenne Thema, Klasse und Anzahl der
+        Fragen – sie antwortet mit einer Datei, die du hier importierst.
+      </p>
       <div className={styles.actions}>
         <Button tone="paper" disabled={busy} onClick={() => fileRef.current?.click()}>
           Datei auswählen …
@@ -54,6 +60,12 @@ export function ImportCard({ onImported }: { onImported(id: string): void }) {
           hidden
           onChange={(e) => void onFile(e.target.files?.[0])}
         />
+        <Button
+          tone="paper"
+          onClick={() => downloadFile('quizel-ki-anleitung.md', aiGuide, 'text/markdown')}
+        >
+          Anleitung für KI herunterladen
+        </Button>
       </div>
       <label className={styles.pasteLabel}>
         JSON einfügen
