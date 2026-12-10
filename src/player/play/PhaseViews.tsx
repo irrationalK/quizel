@@ -339,7 +339,7 @@ export function RevealPlay({
         </ul>
         <AutoSubmittedNote rounds={[round1, answer]} />
         {feedback && (
-          <Card tone="red-soft" padding="sm">
+          <Card tone="yellow-soft" padding="sm">
             <MathText block text={feedback} />
           </Card>
         )}
@@ -383,7 +383,7 @@ export function RevealPlay({
         <AutoSubmittedNote rounds={[answer]} />
       </div>
       {answer?.feedback && (
-        <Card tone="red-soft" padding="sm">
+        <Card tone="yellow-soft" padding="sm">
           <MathText block text={answer.feedback} />
         </Card>
       )}
