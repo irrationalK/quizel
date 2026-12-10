@@ -42,6 +42,9 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
    select id, email from auth.users where email = 'lehrkraft@example.org';
    ```
 
+   Ausführliche Anleitung (inkl. Bild-Upload, Prüfen, Entfernen):
+   [`docs/lehrkraft-hinzufuegen.md`](docs/lehrkraft-hinzufuegen.md).
+
    Nur freigeschaltete Konten gelten als Lehrkraft. Selbst registrierte Konten sehen
    „Nicht freigeschaltet“ und können weder Quizze noch Spiele anlegen.
 
