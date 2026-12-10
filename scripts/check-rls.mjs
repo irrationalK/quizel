@@ -106,6 +106,29 @@ if (signInError) {
   )
   await expectRpcError('join_game', { p_pin: '000000', p_nickname: 'Test' }, /game_not_found/)
 
+  // Bild-Upload (Etappe 7 Teil D): SuS dürfen nichts hochladen und sehen keinen Speicherverbrauch
+  const images = await client.rpc('can_upload_images')
+  report(
+    !images.error && images.data === false,
+    'SuS dürfen keine Bilder hochladen',
+    images.error?.message,
+  )
+  const { data: session } = await client.auth.getSession()
+  const upload = await client.storage
+    .from('quiz-images')
+    .upload(`${session.session?.user.id}/rls-check.webp`, new Blob(['x'], { type: 'image/webp' }))
+  report(
+    Boolean(upload.error),
+    'quiz-images nicht beschreibbar',
+    upload.error?.message ?? 'Hochladen gelang!',
+  )
+  const used = await client.rpc('storage_used_bytes')
+  report(
+    !used.error && used.data === null,
+    'Speicherverbrauch für SuS nicht sichtbar',
+    used.error?.message,
+  )
+
   await client.auth.signOut()
 }
 

@@ -56,6 +56,24 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
    und IP-Adresse) auf z. B. **300** erhöhen. Im Schul-WLAN teilen sich meist alle Handys eine
    IP-Adresse – sonst scheitert der Beitritt ab dem 31. Gerät (auch beim Simulationsskript).
 
+6. **Bild-Upload freischalten** (vorerst nur einzelne Lehrkräfte, Free-Plan: 1 GB Speicher).
+   Die Migration `…_image_upload.sql` legt den öffentlichen Bucket `quiz-images` an
+   (höchstens 2 MB je Datei, nur JPEG/PNG/WebP). Freischalten im SQL-Editor:
+
+   ```sql
+   update private.teachers set can_upload_images = true
+   where user_id = (select id from auth.users where email = 'lehrkraft@example.org');
+   ```
+
+   Bilder werden im Browser auf höchstens 1600 px verkleinert und als WebP gespeichert. In der
+   Bibliothek zeigt „Speicher für Bilder“ den Verbrauch; „Nicht verwendete Bilder löschen“
+   entfernt eigene Bilder, die in keinem Quiz mehr vorkommen.
+
+7. **Pausieren verhindern**: Free-Projekte werden nach einer Woche ohne Aktivität pausiert. Der
+   Workflow „Supabase wach halten“ fragt alle 3 Tage `server_now()` ab (nutzt die Variablen
+   `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY`). GitHub schaltet geplante Workflows ab,
+   wenn 60 Tage lang nichts im Repository passiert – dann unter Actions wieder aktivieren.
+
 ### Tests
 
 | Befehl                                          | Zweck                                                                                                                                                                       |
