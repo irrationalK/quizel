@@ -8,7 +8,7 @@ import { getModule } from '../../questions/registry'
 import { createPlayerBackend } from '../../lib/gameBackend'
 import { useClockOffset } from '../../lib/useClockOffset'
 import { Animal, Button, Card } from '../../ui'
-import { recallPin } from '../pinMemory'
+import { forgetCurrentGame, recallPin, rememberCurrentGame } from '../pinMemory'
 import {
   AnsweredWait,
   ClosedWait,
@@ -65,6 +65,16 @@ export function PlayGame({
     if (preselectKey) saveDraft(preselect, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- einmal je Frage
   }, [preselectKey, saveDraft])
+
+  // Laufendes Spiel merken (Logo → Startseite führt zurück hierher), beendetes vergessen
+  const finished = game?.status === 'finished'
+  const active = !!game && !!me && !state.kicked && !state.fatal && !finished
+  const gameStatus = game?.status
+  const gameIndex = game?.currentIndex
+  useEffect(() => {
+    if (active) rememberCurrentGame(gameId)
+    else if (finished || state.kicked || state.fatal) forgetCurrentGame(gameId)
+  }, [active, finished, state.kicked, state.fatal, gameId, gameStatus, gameIndex])
 
   if (state.kicked) {
     return <KickedNotice backend={backend} gameId={gameId} pin={game?.pin ?? recallPin(gameId)} />
@@ -172,6 +182,11 @@ export function PlayGame({
         <ClosedWait
           answered={state.current !== null}
           autoSubmitted={state.current?.autoSubmitted === true}
+          // Sicherheitsabfrage (nur Runde 1) geht noch bis zur Auflösung
+          confidence={state.current?.confidence}
+          onConfidence={
+            askConfidence && game.round === 1 ? (c) => void state.setConfidence(c) : undefined
+          }
         />
       )}
       {game.status === 'reveal' && question && (
