@@ -142,6 +142,25 @@ describe('Teamrunde am Handy', () => {
     },
   )
 
+  it('Sicherheitsabfrage zu Runde 1 noch während des Übergangs', async () => {
+    const env = await setup({ confidence: 'ask' })
+    await screen.findByText('Du bist dabei!')
+    await env.step() // Runde 1
+    await click(await screen.findByRole('button', { name: /drei/ }))
+    await screen.findByText('Antwort gespeichert')
+    await act(() => env.ole.submitAnswer(env.gameId, 0, 1, { selected: ['b'] }, null))
+    await act(() => env.pia.submitAnswer(env.gameId, 0, 1, { selected: ['c'] }, null))
+    // Runde 2 beginnt mit dem Übergang (Phasenbeginn = jetzt)
+    env.setShift(0)
+    await env.step()
+    expect(await screen.findByText('Jetzt im Team!')).toBeTruthy()
+    expect(screen.getByText('Runde 1: Wie sicher warst du?')).toBeTruthy()
+    await click(screen.getByRole('button', { name: 'geraten' }))
+    const [mine] = await env.me.getMyAnswers(env.gameId)
+    expect(mine.round).toBe(1)
+    expect(mine.confidence).toBe(3)
+  })
+
   it('Übergang, danach allein im Team: Hinweis statt Verteilung', { timeout: 10_000 }, async () => {
     const env = await setup()
     await screen.findByText('Du bist dabei!')
