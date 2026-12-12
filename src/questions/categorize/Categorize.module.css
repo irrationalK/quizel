@@ -61,6 +61,9 @@ button.item:focus-visible,
 
 .bucket {
   display: grid;
+  /* Spalte nie breiter als die Box, auch bei langen Kategorie-Namen */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: var(--s2);
   padding: var(--s3);
   background: var(--yellow-soft);
@@ -70,6 +73,9 @@ button.item:focus-visible,
 
 .bucketButton {
   display: flex;
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
   align-items: center;
   justify-content: space-between;
   gap: var(--s2);
@@ -156,6 +162,7 @@ button.item:focus-visible,
 }
 
 .bucketLabel {
+  display: block;
   justify-content: center;
   text-align: center;
   font-size: var(--fs-lg);
