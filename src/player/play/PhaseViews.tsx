@@ -88,13 +88,15 @@ export function AnsweredWait({
 function ConfidencePicker({
   value,
   onChange,
+  legend = 'Wie sicher bist du?',
 }: {
   value: number | null
   onChange(value: number): void
+  legend?: string
 }) {
   return (
     <fieldset className={styles.confidence}>
-      <legend>Wie sicher bist du?</legend>
+      <legend>{legend}</legend>
       <div>
         {[1, 2, 3].map((c) => (
           <Button
@@ -125,7 +127,17 @@ export function RoundSticker({ round }: { round: number }) {
 }
 
 /** Teamrunde: Übergang vor Runde 2 */
-export function TeamTransition({ team }: { team: TeamRow | null }) {
+export function TeamTransition({
+  team,
+  confidence,
+  onConfidence,
+}: {
+  team: TeamRow | null
+  /** Sicherheitsabfrage zur Antwort aus Runde 1: bisherige Angabe */
+  confidence?: number | null
+  /** noch während des Übergangs möglich (z. B. wer als Letzte*r abgegeben hat) */
+  onConfidence?: (value: number) => void
+}) {
   return (
     <div className={styles.center}>
       <Sticker tone="yellow" size="lg" rotate={-3} style={{ alignSelf: 'center' }}>
@@ -133,6 +145,13 @@ export function TeamTransition({ team }: { team: TeamRow | null }) {
       </Sticker>
       {team && <TeamBadge team={team} />}
       <p className={styles.muted}>Besprecht euch und antwortet dann gemeinsam neu.</p>
+      {onConfidence && (
+        <ConfidencePicker
+          value={confidence ?? null}
+          onChange={onConfidence}
+          legend="Runde 1: Wie sicher warst du?"
+        />
+      )}
     </div>
   )
 }

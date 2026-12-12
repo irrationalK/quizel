@@ -147,7 +147,14 @@ export function PlayGame({
         (round2 && joinedDuringRound2(game, me) ? (
           <LateJoinWait />
         ) : round2 && transitionLeft > 0 ? (
-          <TeamTransition team={state.team} />
+          <TeamTransition
+            team={state.team}
+            // Sicherheitsabfrage zu Runde 1 noch während des Übergangs
+            confidence={state.round1?.confidence}
+            onConfidence={
+              askConfidence && state.round1 ? (c) => void state.setConfidence(c) : undefined
+            }
+          />
         ) : state.current ? (
           <>
             {question.teamRound && <RoundSticker round={game.round} />}
