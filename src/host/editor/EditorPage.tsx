@@ -22,7 +22,9 @@ import { QuestionForm } from './QuestionForm'
 import { QuestionList, type Selection } from './QuestionList'
 import { QuizSettingsForm } from './QuizSettingsForm'
 import { TypePicker } from './TypePicker'
+import { downloadFile, slugify } from '../library/download'
 import { libraryPath } from '../library/libraryPath'
+import { toQuizFile } from '../../core/quizSchema'
 import { useAutosave, type SaveStatus } from './useAutosave'
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
@@ -142,6 +144,12 @@ export function QuizEditor({ id, load, save }: EditorProps) {
     navigate(`/host/quiz/${id}/start`)
   }
 
+  /** Quiz als JSON-Datei herunterladen (zum Teilen, Import über die Bibliothek) */
+  function exportJson() {
+    if (!quiz) return
+    downloadFile(`${slugify(quiz.title)}.quizel.json`, JSON.stringify(toQuizFile(quiz), null, 2))
+  }
+
   async function test() {
     await autosave.flush()
     navigate(`/host/quiz/${id}/test`)
@@ -176,6 +184,14 @@ export function QuizEditor({ id, load, save }: EditorProps) {
         ) : (
           <span className={styles.ok}>✓ bereit</span>
         )}
+        <Button
+          tone="paper"
+          disabled={issues.count > 0}
+          title={issues.count > 0 ? 'Erst alle Probleme beheben' : 'Als JSON-Datei zum Teilen'}
+          onClick={exportJson}
+        >
+          Exportieren
+        </Button>
         <Button tone="paper" disabled={issues.count > 0} onClick={() => void test()}>
           Testen
         </Button>

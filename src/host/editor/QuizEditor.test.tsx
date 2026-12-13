@@ -3,6 +3,13 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { QuizEditor } from './EditorPage'
 import { createQuestion, type EditorQuiz } from './editorState'
+import { parseQuizJson } from '../../core/quizSchema'
+
+const download = vi.hoisted(() => vi.fn())
+vi.mock('../library/download', async (orig) => ({
+  ...(await orig<typeof import('../library/download')>()),
+  downloadFile: download,
+}))
 
 function setup() {
   const quiz: EditorQuiz = {
@@ -36,6 +43,23 @@ describe('Quiz-Editor', () => {
     expect(saved.questions[0].prompt).toBe('Was ist $2+2$?')
     expect((saved.questions[0].options as { text: string }[])[0].text).toBe('4')
     await waitFor(() => expect(screen.getByText('Gespeichert ✓')).toBeTruthy())
+  })
+
+  it('exportiert das Quiz als JSON-Datei', async () => {
+    setup()
+    const answerA = await screen.findByLabelText('Antwort A')
+    fireEvent.change(answerA, { target: { value: '' } })
+    expect(
+      (screen.getByRole('button', { name: 'Exportieren' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
+    fireEvent.change(answerA, { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Exportieren' }))
+    expect(download).toHaveBeenCalledTimes(1)
+    const [name, content] = download.mock.calls[0] as [string, string]
+    expect(name).toBe('mein-quiz.quizel.json')
+    const parsed = parseQuizJson(content)
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok) expect(parsed.value.title).toBe('Mein Quiz')
   })
 
   it('Frage ohne Zeitlimit', async () => {

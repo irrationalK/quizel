@@ -47,7 +47,7 @@ Die Datei wird beim Import streng geprüft. **Halte dich exakt an die Felder, Gr
     {
       "id": "q1",
       "type": "truefalse",
-      "prompt": "Der Graph von $f(x)=x^4-3x^2$ ist achsensymmetrisch zur $y$-Achse.",
+      "prompt": "Gegeben ist $$f(x)=x^4-3x^2$$ Der Graph von $f$ ist achsensymmetrisch zur $y$-Achse.",
       "tags": ["Symmetrie"],
       "correct": true,
       "explanation": "Nur gerade Exponenten – also gilt $f(-x)=f(x)$."
@@ -114,6 +114,11 @@ Bedeutung: Einzelspiel mit Punkten, Schnelligkeit zählt **nicht**, Rangliste **
 - Alle Texte auf **Deutsch**. SuS werden **geduzt** („Bestimme …“, „Ordne …“).
 - Texte sind **Markdown-light**: `**fett**`, `*kursiv*`, Zeilenumbruch mit `\n`. **Kein HTML**, keine Listen, keine Überschriften, keine Links, keine Bilder.
 - Formeln in **KaTeX**: inline `$…$`, abgesetzt `$$…$$`. Ein echtes Dollarzeichen schreibst du als `\\$`.
+- **Längere Formeln und Funktionsterme stehen abgesetzt** mit `$$…$$` – sie erscheinen dann in einer eigenen Zeile, zentriert und gut lesbar (auch am Beamer). Das gilt vor allem im Aufgabentext (`prompt`) und in der Erklärung (`explanation`):
+  - richtig: `"Berechne alle Nullstellen von $$f(x)=x^3-4x$$"`
+  - richtig: `"Gegeben ist $$f(x)=-2x^5+x^2$$ Wie verhält sich $f(x)$ für $x \\to +\\infty$?"`
+  - Kurze Ausdrücke im Satz bleiben inline: `$a$`, `$x=2$`, `$P(2 \\mid 4)$`, `$f'(x)$`, `$y$-Achse`.
+  - In Antwortoptionen, Zeilen von „Fehler finden“, Elementen und Kategorien bleibt alles inline mit `$…$` (die Kachel ist klein).
 - **Wichtig – JSON-Escaping:** Jeder Backslash muss im JSON **verdoppelt** werden.
   - richtig: `"$\\frac{1}{2}$"`, `"$x \\to \\infty$"`, `"$P(2 \\mid 4)$"`, `"$\\sqrt{2}$"`
   - falsch: `"$\frac{1}{2}$"` (zerstört die Datei oder die Formel)
@@ -161,7 +166,7 @@ Wähle für jede Frage den Typ, der das Wissen am besten prüft. Überblick:
 {
   "id": "q2",
   "type": "mc",
-  "prompt": "Wie verhält sich $f(x)=-2x^5+x^2$ für $x \\to +\\infty$?",
+  "prompt": "Gegeben ist $$f(x)=-2x^5+x^2$$ Wie verhält sich $f(x)$ für $x \\to +\\infty$?",
   "tags": ["Grenzverhalten"],
   "multi": false,
   "options": [
@@ -214,7 +219,7 @@ Wähle für jede Frage den Typ, der das Wissen am besten prüft. Überblick:
 {
   "id": "q4",
   "type": "number",
-  "prompt": "Berechne alle Nullstellen von $f(x)=x^3-4x$.",
+  "prompt": "Berechne alle Nullstellen von $$f(x)=x^3-4x$$",
   "tags": ["Nullstellen"],
   "fields": [
     { "label": "x₁", "kind": "number" },
@@ -242,7 +247,7 @@ Beispiel mit Punkt:
 {
   "id": "q5",
   "type": "number",
-  "prompt": "Bestimme den Scheitelpunkt von $f(x)=(x-3)^2+1$.",
+  "prompt": "Bestimme den Scheitelpunkt von $$f(x)=(x-3)^2+1$$",
   "tags": ["Scheitelpunktform"],
   "fields": [{ "label": "S", "kind": "point" }],
   "solution": [[3, 1]],
@@ -256,7 +261,7 @@ Beispiel mit Punkt:
 {
   "id": "q6",
   "type": "order",
-  "prompt": "Bringe die Schritte zur Berechnung der Nullstellen von $f(x)=x^3-4x$ in die richtige Reihenfolge.",
+  "prompt": "Bringe die Schritte zur Berechnung der Nullstellen in die richtige Reihenfolge: $$f(x)=x^3-4x$$",
   "tags": ["Nullstellen"],
   "items": [
     { "id": "a", "text": "Ansatz $f(x)=0$ aufschreiben" },
@@ -369,7 +374,7 @@ Beispiel mit Punkt:
 {
   "id": "q10",
   "type": "pin",
-  "prompt": "Setze alle Extrempunkte von $f(x)=x^4-2x^2$.",
+  "prompt": "Setze alle Extrempunkte von $$f(x)=x^4-2x^2$$",
   "tags": ["Extrempunkte"],
   "board": {
     "kind": "graph",
@@ -428,7 +433,7 @@ Beispiel mit Punkt:
 {
   "id": "q12",
   "type": "finderror",
-  "prompt": "Bestimme die Nullstellen von $f(x)=x^3-4x$. In welcher Zeile steckt der **erste** Fehler?",
+  "prompt": "Bestimme die Nullstellen von $$f(x)=x^3-4x$$ In welcher Zeile steckt der **erste** Fehler?",
   "tags": ["Nullstellen"],
   "lines": [
     { "text": "$x^3-4x=0$", "feedback": "Der Ansatz ist richtig." },
@@ -593,6 +598,7 @@ Ein Graph kann als `media` (Graph zur Aufgabe), als `board` (bei `pin`), als Inh
 - [ ] `pin`: alle Ziele im `viewport`, `maxPins` ≥ Anzahl Ziele
 - [ ] `slider`: Lösung zwischen `min` und `max` und mit `step` erreichbar
 - [ ] Terme in Rechen-Syntax (`2*x^3`), Formeln in Texten mit KaTeX und **doppelten Backslashes**
+- [ ] Längere Formeln/Funktionsterme im Aufgabentext und in der Erklärung abgesetzt mit `$$…$$`
 - [ ] Alle Lösungen nachgerechnet
 - [ ] Unterthemen-`tags` je Frage einheitlich geschrieben
 - [ ] Ausgabe: ein einziger `json`-Codeblock, gültiges JSON
