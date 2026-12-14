@@ -58,11 +58,34 @@ describe('Beitritt im Teammodus', () => {
     expect(screen.queryByLabelText('Dein Spitzname')).toBeNull()
     await click(screen.getByRole('button', { name: 'CD' }))
     await click(screen.getByRole('button', { name: 'Beitreten' }))
-    expect(await screen.findByText('Dieses Kürzel ist schon vergeben.')).toBeTruthy()
+    // Rückfrage vor dem Beitritt
+    expect(screen.getByText(/Bist du wirklich/).textContent).toBe('Bist du wirklich CD?')
+    await click(screen.getByRole('button', { name: 'Ja, ich bin CD' }))
+    expect(await screen.findByText('Dieser Name ist schon vergeben.')).toBeTruthy()
     expect((screen.getByRole('button', { name: 'CD' }) as HTMLButtonElement).disabled).toBe(true)
+    await click(screen.getByRole('button', { name: 'GH' }))
+    await click(screen.getByRole('button', { name: 'Beitreten' }))
+    // „Nein, zurück“: Auswahl ändern
+    await click(screen.getByRole('button', { name: 'Nein, zurück' }))
     await click(screen.getByRole('button', { name: 'EF' }))
     await click(screen.getByRole('button', { name: 'Beitreten' }))
+    await click(screen.getByRole('button', { name: 'Ja, ich bin EF' }))
     expect((await screen.findByText(/Du bist in Team/)).textContent).toBe('Du bist in Team Wale')
+  })
+
+  it('Einzelspiel mit Kursliste: Namen antippen und bestätigen', async () => {
+    const { server, gameId } = await setup(
+      { nicknameMode: 'roster' },
+      { mode: 'single', codes: ['Ali B.', 'Lena M.'] },
+    )
+    expect(await screen.findByText('Tippe deinen Namen an')).toBeTruthy()
+    await click(screen.getByRole('button', { name: 'Beitreten' }))
+    expect(screen.getByText('Bitte tippe deinen Namen an.')).toBeTruthy()
+    await click(screen.getByRole('button', { name: 'Lena M.' }))
+    await click(screen.getByRole('button', { name: 'Beitreten' }))
+    await click(screen.getByRole('button', { name: 'Ja, ich bin Lena M.' }))
+    expect(await screen.findByText('Du bist dabei!')).toBeTruthy()
+    expect((await server.host.listPlayers(gameId)).map((p) => p.nickname)).toEqual(['Lena M.'])
   })
 
   it('von Hand: Warten auf Zuteilung', async () => {

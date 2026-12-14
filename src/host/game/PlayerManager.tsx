@@ -12,6 +12,9 @@ type Props = {
   /** Teammodus: Teams zur Auswahl */
   teams?: TeamRow[]
   onTeam?(playerId: string, teamId: string | null): Promise<void>
+  /** Einzelspiel mit Kursliste: nur Namen der Liste, vergebene werden getauscht */
+  rosterCodes?: string[]
+  onAssign?(playerId: string, code: string): Promise<unknown>
   onClose(): void
 }
 
@@ -23,9 +26,12 @@ export function PlayerManager({
   onRename,
   teams = [],
   onTeam,
+  rosterCodes = [],
+  onAssign,
   onClose,
 }: Props) {
   const active = players.filter((p) => !p.kicked)
+  const fromList = rosterCodes.length > 0 && onAssign !== undefined
   const [editing, setEditing] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [error, setError] = useState<string>()
@@ -49,7 +55,8 @@ export function PlayerManager({
     setBusy(true)
     setError(undefined)
     try {
-      await onRename(playerId, name)
+      if (fromList) await onAssign!(playerId, name)
+      else await onRename(playerId, name)
       setEditing(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Umbenennen hat nicht geklappt.')
@@ -111,15 +118,27 @@ export function PlayerManager({
               <li key={p.id} className={styles.row}>
                 {editing === p.id ? (
                   <form className={styles.renameForm} onSubmit={(e) => void rename(e, p.id)}>
-                    <Input
-                      label={`Neuer Name für „${p.nickname}“`}
-                      value={name}
-                      maxLength={NICKNAME_MAX}
-                      autoFocus
-                      onChange={(e) => setName(e.target.value)}
-                    />
-                    <Button type="submit" size="sm" disabled={busy}>
-                      Speichern
+                    {fromList ? (
+                      <RosterSelect
+                        player={p}
+                        players={players}
+                        codes={rosterCodes}
+                        value={name}
+                        onChange={setName}
+                      />
+                    ) : (
+                      <Input
+                        label={`Neuer Name für „${p.nickname}“`}
+                        value={name}
+                        maxLength={NICKNAME_MAX}
+                        autoFocus
+                        onChange={(e) => setName(e.target.value)}
+                      />
+                    )}
+                    <Button type="submit" size="sm" disabled={busy || name === p.nickname}>
+                      {fromList && players.some((o) => o.id !== p.id && o.nickname === name)
+                        ? 'Tauschen'
+                        : 'Speichern'}
                     </Button>
                     <Button tone="paper" size="sm" onClick={() => setEditing(null)}>
                       Abbrechen
@@ -163,7 +182,7 @@ export function PlayerManager({
                         setError(undefined)
                       }}
                     >
-                      Umbenennen
+                      {fromList ? 'Namen ändern' : 'Umbenennen'}
                     </Button>
                     <Button tone="red-soft" size="sm" disabled={busy} onClick={() => void kick(p)}>
                       Entfernen
@@ -176,5 +195,49 @@ export function PlayerManager({
         )}
       </div>
     </div>
+  )
+}
+
+/** Auswahl eines Namens der Kursliste; vergebene Namen werden getauscht */
+function RosterSelect({
+  player,
+  players,
+  codes,
+  value,
+  onChange,
+}: {
+  player: PlayerRow
+  players: PlayerRow[]
+  codes: string[]
+  value: string
+  onChange(code: string): void
+}) {
+  const holder = (code: string) => players.find((o) => o.id !== player.id && o.nickname === code)
+  const other = holder(value)
+  return (
+    <label className={styles.rosterField}>
+      <span className={styles.rosterLabel}>Name für „{player.nickname}“</span>
+      <select
+        className={styles.teamSelect}
+        value={value}
+        autoFocus
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {codes.map((c) => {
+          const h = holder(c)
+          return (
+            <option key={c} value={c}>
+              {c}
+              {c === player.nickname ? ' (aktuell)' : h ? ' – vergeben, wird getauscht' : ''}
+            </option>
+          )
+        })}
+      </select>
+      {other && (
+        <span className={styles.rosterHint}>
+          „{player.nickname}“ und „{other.nickname}“ tauschen die Namen.
+        </span>
+      )}
+    </label>
   )
 }

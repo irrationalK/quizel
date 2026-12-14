@@ -47,6 +47,7 @@ async function expectRpcError(fn, args, pattern) {
   for (const t of [
     'quizzes',
     'quiz_folders',
+    'course_lists',
     'games',
     'answers',
     'roster',
@@ -73,6 +74,7 @@ if (signInError) {
     'quizzes',
     'quiz_folders',
     'team_presets',
+    'course_lists',
     'games',
     'teams',
     'roster',

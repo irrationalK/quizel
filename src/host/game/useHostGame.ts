@@ -3,7 +3,7 @@ import type { GameRow, HostBackend, PlayerRow, TeamRow } from '../../core/backen
 import { remainingMs, parseServerTimestamp } from '../../core/clock'
 import { advance, endGame, skip } from '../../core/hostFlow'
 import { isOlderGame } from '../../core/gameOrder'
-import type { PartialSettings } from '../../core/settings'
+import { resolveSettings, type PartialSettings } from '../../core/settings'
 import { joinedDuringRound2 } from '../../core/teamRound'
 import type { BaseQuestion } from '../../core/types'
 import { getLogicFor } from '../../questions/logicRegistry'
@@ -44,6 +44,10 @@ export type HostGameState = {
   kickPlayer(playerId: string): Promise<void>
   renamePlayer(playerId: string, nickname: string): Promise<void>
   setPlayerTeam(playerId: string, teamId: string | null): Promise<void>
+  /** Einzelspiel mit Kursliste: Namen der Liste (sonst leer) */
+  rosterCodes: string[]
+  /** Namen der Kursliste zuweisen bzw. tauschen */
+  assignRosterName(playerId: string, code: string): Promise<{ swappedWith: string | null }>
 }
 
 /**
@@ -61,6 +65,7 @@ export function useHostGame({
   const [questions, setQuestions] = useState<BaseQuestion[] | null>(null)
   const [players, setPlayers] = useState<PlayerRow[]>([])
   const [teams, setTeams] = useState<TeamRow[]>([])
+  const [rosterCodes, setRosterCodes] = useState<string[]>([])
   // Anzahl gehört zu einer Phase (Frage:Runde) – sonst gilt der Zähler der vorigen Frage
   // kurz weiter und die neue Frage würde sofort als „alle haben geantwortet“ geschlossen
   const [answerTally, setAnswerTally] = useState<{ key: string; playerIds: string[] }>({
@@ -124,6 +129,9 @@ export function useHostGame({
         if (g.mode === 'team') {
           const list = await backend.listTeams(gameId)
           if (active) setTeams(list)
+        } else if (resolveSettings(g.settings).nicknameMode === 'roster') {
+          const codes = await backend.listRosterCodes(gameId)
+          if (active) setRosterCodes(codes)
         }
       } catch (e) {
         if (active)
@@ -249,9 +257,22 @@ export function useHostGame({
     [backend, gameId, refreshPlayers],
   )
 
+  const assignRosterName = useCallback(
+    async (playerId: string, code: string) => {
+      try {
+        return await backend.assignRosterName(gameId, playerId, code)
+      } finally {
+        await refreshPlayers()
+      }
+    },
+    [backend, gameId, refreshPlayers],
+  )
+
   return {
     kickPlayer,
     renamePlayer,
+    rosterCodes,
+    assignRosterName,
     setPlayerTeam,
     teams,
     game,

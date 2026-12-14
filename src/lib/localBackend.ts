@@ -151,6 +151,32 @@ export class LocalGameServer {
       this.emit(this.playerListeners, gameId)
     },
 
+    listRosterCodes: async (gameId) => {
+      const g = this.games.get(gameId)
+      if (!g || g.mode !== 'single' || this.nicknameMode(g) !== 'roster') return []
+      return [...(this.rosters.get(gameId)?.keys() ?? [])].sort((a, b) => a.localeCompare(b, 'de'))
+    },
+
+    assignRosterName: async (gameId, playerId, rawCode) => {
+      const g = this.games.get(gameId)
+      if (!g) throw new BackendError('forbidden')
+      if (g.mode !== 'single' || this.nicknameMode(g) !== 'roster') {
+        throw new BackendError('not_roster')
+      }
+      const code = cleanText(rawCode)
+      if (!this.rosters.get(gameId)?.has(code)) throw new BackendError('code_invalid')
+      const p = this.players.get(playerId)
+      if (!p || p.gameId !== gameId) throw new BackendError('player_not_found')
+      if (p.nickname === code) return { swappedWith: null }
+      const other = [...this.players.values()].find(
+        (o) => o.gameId === gameId && o.id !== playerId && o.nickname === code,
+      )
+      if (other) other.nickname = p.nickname
+      p.nickname = code
+      this.emit(this.playerListeners, gameId)
+      return { swappedWith: other?.id ?? null }
+    },
+
     setPlayerTeam: async (gameId, playerId, teamId) => {
       const p = this.players.get(playerId)
       if (!p || p.gameId !== gameId) throw new BackendError('forbidden')

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import {
   presetCodes,
@@ -10,7 +10,8 @@ import {
   type TeamSpec,
 } from '../../core/teams'
 import { deleteTeamPreset, listTeamPresets, saveTeamPreset } from '../../lib/teamPresets'
-import { Animal, Button, Card, Input } from '../../ui'
+import { Animal, Button, Card, Input, Segmented } from '../../ui'
+import { CourseListsPanel } from './CourseListsPanel'
 import { TeamListEditor } from './TeamListEditor'
 import styles from './Teams.module.css'
 
@@ -18,8 +19,32 @@ type Draft = { id?: string; name: string; teams: TeamSpec[] }
 
 const emptyDraft = (): Draft => ({ name: '', teams: resizeTeams([], 4) })
 
-/** Team-Listen verwalten (#/host/teams): Teams mit Kürzeln, wiederverwendbar pro Kurs. */
+type Kind = 'kurs' | 'team'
+
+/** Kurs- und Team-Listen verwalten (#/host/teams, ?art=team für Team-Listen). */
 export function TeamPresetsPage() {
+  const [params, setParams] = useSearchParams()
+  const kind: Kind = params.get('art') === 'team' ? 'team' : 'kurs'
+  return (
+    <div className={page.wide}>
+      <Link to="/host">← Bibliothek</Link>
+      <h1>Kurs- und Team-Listen</h1>
+      <Segmented
+        label="Art der Liste"
+        value={kind}
+        options={[
+          { value: 'kurs', label: 'Kurslisten (Einzelspiel)' },
+          { value: 'team', label: 'Team-Listen (Teamspiel)' },
+        ]}
+        onChange={(next) => setParams(next === 'team' ? { art: 'team' } : {}, { replace: true })}
+      />
+      {kind === 'team' ? <TeamPresetsPanel /> : <CourseListsPanel />}
+    </div>
+  )
+}
+
+/** Team-Listen: Teams mit Kürzeln, wiederverwendbar pro Kurs. */
+export function TeamPresetsPanel() {
   const [presets, setPresets] = useState<TeamPreset[] | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   // erzwingt neue Eingabefelder beim Wechsel der Liste
@@ -92,15 +117,11 @@ export function TeamPresetsPage() {
   }
 
   return (
-    <div className={page.wide}>
-      <Link to="/host">← Bibliothek</Link>
-      <div>
-        <h1>Team-Listen</h1>
-        <p className={page.muted}>
-          Feste Teams für einen Kurs: Beim Beitreten wählen die SuS ihr Kürzel und landen
-          automatisch im richtigen Team. Bitte nur Kürzel eintragen, keine vollständigen Namen.
-        </p>
-      </div>
+    <>
+      <p className={page.muted}>
+        Feste Teams für einen Kurs: Beim Beitreten wählen die SuS ihr Kürzel und landen automatisch
+        im richtigen Team. Bitte nur Kürzel eintragen, keine vollständigen Namen.
+      </p>
 
       {notice && (
         <div role="status" className={styles.status}>
@@ -189,6 +210,6 @@ export function TeamPresetsPage() {
           )
         )}
       </div>
-    </div>
+    </>
   )
 }

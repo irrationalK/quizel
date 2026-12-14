@@ -149,6 +149,17 @@ export interface HostBackend {
   kickPlayer(gameId: string, playerId: string): Promise<void>
   /** Spieler umbenennen (2–20 Zeichen, eindeutig im Spiel) */
   renamePlayer(gameId: string, playerId: string, nickname: string): Promise<void>
+  /** Namen der Kursliste eines Einzelspiels (leer, wenn das Spiel keine Kursliste hat) */
+  listRosterCodes(gameId: string): Promise<string[]>
+  /**
+   * Einzelspiel mit Kursliste: einem Spieler einen anderen Namen der Liste geben.
+   * Ist er schon vergeben, tauschen die beiden (swappedWith = ID des Tauschpartners).
+   */
+  assignRosterName(
+    gameId: string,
+    playerId: string,
+    code: string,
+  ): Promise<{ swappedWith: string | null }>
   /** Spieler einem Team zuordnen (null = ohne Team) */
   setPlayerTeam(gameId: string, playerId: string, teamId: string | null): Promise<void>
   listPlayers(gameId: string): Promise<PlayerRow[]>
@@ -230,8 +241,10 @@ const MESSAGES: Record<string, string> = {
   nickname_invalid: 'Der Name muss 2 bis 20 Zeichen lang sein.',
   nickname_blocked: 'Dieser Name ist nicht erlaubt. Bitte wähle einen anderen.',
   nickname_taken: 'Dieser Name ist schon vergeben.',
-  code_invalid: 'Dieses Kürzel gibt es nicht.',
-  code_taken: 'Dieses Kürzel ist schon vergeben.',
+  code_invalid: 'Dieser Name steht nicht in der Liste.',
+  code_taken: 'Dieser Name ist schon vergeben.',
+  not_roster: 'Namen tauschen geht nur im Einzelspiel mit Kursliste.',
+  player_not_found: 'Diese Person ist nicht mehr im Spiel.',
   team_invalid: 'Bitte wähle ein Team.',
   not_in_game: 'Du bist nicht in diesem Spiel.',
   question_closed: 'Die Frage ist schon geschlossen.',

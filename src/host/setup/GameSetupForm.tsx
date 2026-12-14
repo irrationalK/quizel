@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { startIndexFor } from '../../core/gameFlow'
 import { resolveSettings, type GameSettings, type PartialSettings } from '../../core/settings'
 import type { BaseQuestion } from '../../core/types'
+import { courseCodes, type CourseList } from '../../core/courses'
 import {
   buildGameSetup,
-  presetCodes,
   resizeTeams,
   settingsForMode,
   validateTeams,
@@ -12,6 +12,7 @@ import {
   type TeamPreset,
   type TeamSpec,
 } from '../../core/teams'
+import { listCourseLists } from '../../lib/courseLists'
 import { listTeamPresets } from '../../lib/teamPresets'
 import { Button } from '../../ui'
 import { SettingsForm } from './SettingsForm'
@@ -52,13 +53,14 @@ export function GameSetupForm({
   const [teams, setTeams] = useState<TeamSpec[]>(() => resizeTeams([], 4))
   const [presets, setPresets] = useState<TeamPreset[] | null>(null)
   const [presetId, setPresetId] = useState<string | null>(null)
+  const [courses, setCourses] = useState<CourseList[] | null>(null)
+  const [courseId, setCourseId] = useState<string | null>(null)
   const [problems, setProblems] = useState<string[]>([])
 
-  // Team-Listen erst laden, wenn sie gebraucht werden
+  // Team- bzw. Kurslisten erst laden, wenn sie gebraucht werden
   const resolved = resolveSettings(settingsForMode(settings, mode))
-  const needsPresets =
-    (mode === 'team' && resolved.teamAssignment === 'roster') ||
-    (mode === 'single' && resolved.nicknameMode === 'roster')
+  const needsPresets = mode === 'team' && resolved.teamAssignment === 'roster'
+  const needsCourses = mode === 'single' && resolved.nicknameMode === 'roster'
   useEffect(() => {
     if (!needsPresets || presets !== null) return
     let active = true
@@ -78,24 +80,50 @@ export function GameSetupForm({
       active = false
     }
   }, [needsPresets, presets])
+  useEffect(() => {
+    if (!needsCourses || courses !== null) return
+    let active = true
+    listCourseLists().then(
+      (list) => {
+        if (!active) return
+        setCourses(list)
+        if (list.length === 1) setCourseId(list[0].id)
+      },
+      (e: unknown) => {
+        if (!active) return
+        setCourses([])
+        setError(e instanceof Error ? e.message : String(e))
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [needsCourses, courses])
 
   /** Prüft die Eingaben; gibt das Setup für create_game zurück oder null */
   function prepare(effective: GameSettings) {
-    const preset = presets?.find((p) => p.id === presetId) ?? null
     const issues: string[] = []
     let used: TeamSpec[] = teams
+    let codes: string[] = []
     if (needsPresets) {
+      const preset = presets?.find((p) => p.id === presetId) ?? null
       if (!preset) issues.push('Bitte wähle eine Team-Liste.')
       else {
         used = preset.teams
-        if (mode === 'team') issues.push(...validateTeams(used, true))
-        else if (presetCodes(used).length === 0) issues.push('Die Team-Liste enthält keine Kürzel.')
+        issues.push(...validateTeams(used, true))
+      }
+    } else if (needsCourses) {
+      const course = courses?.find((c) => c.id === courseId) ?? null
+      if (!course) issues.push('Bitte wähle eine Kursliste.')
+      else {
+        codes = courseCodes(course.members)
+        if (codes.length === 0) issues.push('Die Kursliste enthält keine Namen.')
       }
     } else if (mode === 'team') {
       issues.push(...validateTeams(used, false))
     }
     setProblems(issues)
-    return issues.length > 0 ? null : buildGameSetup(mode, effective, used)
+    return issues.length > 0 ? null : buildGameSetup(mode, effective, used, codes)
   }
 
   function submit() {
@@ -121,6 +149,9 @@ export function GameSetupForm({
         presets={presets}
         presetId={presetId}
         onPreset={setPresetId}
+        courses={courses}
+        courseId={courseId}
+        onCourse={setCourseId}
         disabled={busy}
       />
       <SettingsForm value={settings} onChange={setSettings} disabled={busy} mode={mode} />

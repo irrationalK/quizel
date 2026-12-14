@@ -31,6 +31,11 @@ vi.mock('../../lib/quizzes', () => ({
   }),
 }))
 vi.mock('../../lib/teamPresets', () => ({ listTeamPresets: async () => presets }))
+vi.mock('../../lib/courseLists', () => ({
+  listCourseLists: async () => [
+    { id: 'c1', name: 'EF Mathe', members: ['Tom K.', 'Lena M.', 'Ali B.'], updatedAt: '' },
+  ],
+}))
 vi.mock('../../lib/gameBackend', () => ({ createHostBackend: () => ({ createGame }) }))
 
 function renderPage() {
@@ -137,20 +142,21 @@ describe('Spiel einrichten', () => {
     )
   })
 
-  it('Einzelspiel mit Kürzel-Liste', async () => {
+  it('Einzelspiel mit Kursliste', async () => {
     renderPage()
-    fireEvent.click(await screen.findByLabelText('Kürzel aus Liste'))
+    fireEvent.click(await screen.findByLabelText('aus Kursliste'))
     await waitFor(() =>
-      expect(
-        (screen.getByRole('combobox', { name: 'Team-Liste' }) as HTMLSelectElement).value,
-      ).toBe('p1'),
+      expect((screen.getByRole('combobox', { name: 'Kursliste' }) as HTMLSelectElement).value).toBe(
+        'c1',
+      ),
     )
+    expect(screen.getByText(/aus 3\s+Namen/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Spiel erstellen' }))
     await screen.findByText('Spielseite')
     expect(createGame).toHaveBeenCalledWith(
       'quiz1',
       expect.objectContaining({ nicknameMode: 'roster' }),
-      { mode: 'single', codes: ['AB', 'CD', 'EF'] },
+      { mode: 'single', codes: ['Ali B.', 'Lena M.', 'Tom K.'] },
     )
   })
 })

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { GameSettings } from '../../core/settings'
+import { courseCodes, type CourseList } from '../../core/courses'
 import { presetCodes, type TeamPreset, type TeamSpec } from '../../core/teams'
 import { Animal, Input, Segmented, Toggle } from '../../ui'
 import { TeamListEditor } from '../teams/TeamListEditor'
@@ -18,6 +19,9 @@ type Props = {
   presets: TeamPreset[] | null
   presetId: string | null
   onPreset(id: string | null): void
+  courses?: CourseList[] | null
+  courseId?: string | null
+  onCourse?(id: string | null): void
   disabled?: boolean
 }
 
@@ -39,12 +43,14 @@ export function TeamSetup({
   presets,
   presetId,
   onPreset,
+  courses = null,
+  courseId = null,
+  onCourse = () => {},
   disabled = false,
 }: Props) {
   const fullyAnonymous = s.anonymity === 'full'
-  const needsPreset =
-    (mode === 'team' && s.teamAssignment === 'roster') ||
-    (mode === 'single' && s.nicknameMode === 'roster')
+  const needsPreset = mode === 'team' && s.teamAssignment === 'roster'
+  const needsCourse = mode === 'single' && s.nicknameMode === 'roster'
 
   return (
     <div className={styles.group}>
@@ -84,7 +90,15 @@ export function TeamSetup({
           presets={presets}
           presetId={presetId}
           onPreset={onPreset}
-          showTeams={mode === 'team'}
+          disabled={disabled}
+        />
+      )}
+
+      {needsCourse && (
+        <CoursePicker
+          courses={courses}
+          courseId={courseId}
+          onCourse={onCourse}
           disabled={disabled}
         />
       )}
@@ -155,20 +169,18 @@ function PresetPicker({
   presets,
   presetId,
   onPreset,
-  showTeams,
   disabled,
 }: {
   presets: TeamPreset[] | null
   presetId: string | null
   onPreset(id: string | null): void
-  showTeams: boolean
   disabled: boolean
 }) {
   if (presets === null) return <p className={styles.muted}>Lade Team-Listen …</p>
   if (presets.length === 0) {
     return (
       <p className={styles.notice}>
-        Noch keine Team-Listen. <Link to="/host/teams">Team-Liste anlegen</Link>
+        Noch keine Team-Listen. <Link to="/host/teams?art=team">Team-Liste anlegen</Link>
       </p>
     )
   }
@@ -191,7 +203,7 @@ function PresetPicker({
           ))}
         </select>
       </label>
-      {preset && showTeams && (
+      {preset && (
         <ul className={styles.presetTeams}>
           {preset.teams.map((t, i) => (
             <li key={i}>
@@ -202,13 +214,60 @@ function PresetPicker({
           ))}
         </ul>
       )}
-      {preset && !showTeams && (
+      <p className={styles.muted}>
+        <Link to="/host/teams?art=team">Team-Listen bearbeiten</Link>
+      </p>
+    </div>
+  )
+}
+
+function CoursePicker({
+  courses,
+  courseId,
+  onCourse,
+  disabled,
+}: {
+  courses: CourseList[] | null
+  courseId: string | null
+  onCourse(id: string | null): void
+  disabled: boolean
+}) {
+  if (courses === null) return <p className={styles.muted}>Lade Kurslisten …</p>
+  if (courses.length === 0) {
+    return (
+      <p className={styles.notice}>
+        Noch keine Kurslisten. <Link to="/host/teams">Kursliste anlegen</Link>
+      </p>
+    )
+  }
+  const course = courses.find((c) => c.id === courseId) ?? null
+  return (
+    <div className={styles.group}>
+      <label className={styles.selectField}>
+        <span className={styles.selectLabel}>Kursliste</span>
+        <select
+          className={styles.select}
+          value={courseId ?? ''}
+          disabled={disabled}
+          onChange={(e) => onCourse(e.target.value || null)}
+        >
+          <option value="">– bitte wählen –</option>
+          {courses.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name} ({courseCodes(c.members).length} Namen)
+            </option>
+          ))}
+        </select>
+      </label>
+      {course && (
         <p className={styles.muted}>
-          Die SuS wählen beim Beitreten ihr Kürzel aus {presetCodes(preset.teams).length} Kürzeln.
+          Die SuS wählen beim Beitreten ihren Namen aus {courseCodes(course.members).length} Namen.
+          Falsch gewählt? In der Lobby kannst du jemandem einen anderen Namen der Liste geben – ist
+          er schon vergeben, tauschen die beiden.
         </p>
       )}
       <p className={styles.muted}>
-        <Link to="/host/teams">Team-Listen bearbeiten</Link>
+        <Link to="/host/teams">Kurslisten bearbeiten</Link>
       </p>
     </div>
   )

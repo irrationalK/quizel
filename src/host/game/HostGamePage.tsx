@@ -298,6 +298,8 @@ export function HostGame({
           onRename={host.renamePlayer}
           teams={game.mode === 'team' ? host.teams : []}
           onTeam={host.setPlayerTeam}
+          rosterCodes={game.mode === 'single' ? host.rosterCodes : []}
+          onAssign={host.assignRosterName}
           onClose={() => setManaging(false)}
         />
       )}

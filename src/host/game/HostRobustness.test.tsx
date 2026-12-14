@@ -73,6 +73,46 @@ describe('Host-Robustheit', () => {
     expect(await screen.findByRole('button', { name: 'Auflösen' })).toBeTruthy()
   })
 
+  it('Kursliste: Namen aus der Liste zuweisen, vergebene werden getauscht', async () => {
+    const server = new LocalGameServer()
+    const quizId = server.addQuiz('Testquiz', questions.length)
+    const { gameId, pin } = await server.host.createGame(
+      quizId,
+      { nicknameMode: 'roster' },
+      { mode: 'single', codes: ['Ali B.', 'Lena M.', 'Tom K.'] },
+    )
+    const annaId = (await server.player('u-a').joinGame(pin, null, { code: 'Tom K.' })).playerId
+    const benId = (await server.player('u-b').joinGame(pin, null, { code: 'Lena M.' })).playerId
+    renderHost(server, gameId)
+    expect(await screen.findByText('2 sind dabei')).toBeTruthy()
+    await click(screen.getByRole('button', { name: 'Spieler' }))
+    const dialog = screen.getByRole('dialog', { name: 'Spieler verwalten' })
+    const nameOf = async (id: string) =>
+      (await server.host.listPlayers(gameId)).find((p) => p.id === id)?.nickname
+
+    // „Tom K.“ bekommt den freien Namen „Ali B.“
+    const row = () => within(dialog).getByText('Tom K.').closest('li') as HTMLElement
+    await waitFor(() =>
+      expect(within(row()).getByRole('button', { name: 'Namen ändern' })).toBeTruthy(),
+    )
+    await click(within(row()).getByRole('button', { name: 'Namen ändern' }))
+    const select = within(dialog).getByRole('combobox', { name: 'Name für „Tom K.“' })
+    fireEvent.change(select, { target: { value: 'Ali B.' } })
+    await click(within(dialog).getByRole('button', { name: 'Speichern' }))
+    await waitFor(async () => expect(await nameOf(annaId)).toBe('Ali B.'))
+
+    // vergebener Name: tauschen
+    const aliRow = () => within(dialog).getByText('Ali B.').closest('li') as HTMLElement
+    await click(within(aliRow()).getByRole('button', { name: 'Namen ändern' }))
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Name für „Ali B.“' }), {
+      target: { value: 'Lena M.' },
+    })
+    expect(within(dialog).getByText('„Ali B.“ und „Lena M.“ tauschen die Namen.')).toBeTruthy()
+    await click(within(dialog).getByRole('button', { name: 'Tauschen' }))
+    await waitFor(async () => expect(await nameOf(annaId)).toBe('Lena M.'))
+    expect(await nameOf(benId)).toBe('Ali B.')
+  })
+
   it('entfernt und benennt Spieler um; entfernte zählen nicht mehr mit', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { server, gameId, ben, benId } = await prepare()

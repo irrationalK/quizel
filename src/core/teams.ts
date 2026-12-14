@@ -157,12 +157,14 @@ export function presetCodes(teams: readonly TeamSpec[]): string[] {
 /**
  * Team-Setup für create_game aus den Einstellungen bauen.
  * - Teammodus: Teams (bei Zuteilung nach Liste mit Kürzeln, sonst ohne)
- * - Einzelmodus mit Kürzel-Liste: alle Kürzel
+ * - Einzelmodus mit Kursliste: alle Namen der Liste
  */
 export function buildGameSetup(
   mode: 'single' | 'team',
   settings: GameSettings,
   teams: readonly TeamSpec[],
+  /** Namen der Kursliste (Einzelspiel mit Kursliste) */
+  codes: readonly string[] = [],
 ): GameSetup {
   if (mode === 'team') {
     const roster = settings.teamAssignment === 'roster'
@@ -176,7 +178,13 @@ export function buildGameSetup(
       })),
     }
   }
-  return settings.nicknameMode === 'roster' ? { mode, codes: presetCodes(teams) } : { mode }
+  if (settings.nicknameMode !== 'roster') return { mode }
+  return {
+    mode,
+    codes: [...new Set(codes.map(cleanText).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, 'de'),
+    ),
+  }
 }
 
 /**

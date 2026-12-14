@@ -357,7 +357,7 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
               {!current && (
                 <>
                   <Link to="/host/teams" className={styles.toolbarLink}>
-                    Team-Listen
+                    Kurs- und Team-Listen
                   </Link>
                   <Link to="/host/games" className={styles.toolbarLink}>
                     Vergangene Spiele
