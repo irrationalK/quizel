@@ -151,14 +151,14 @@ export function SettingsForm({
                   s.anonymity === 'full'
                     ? 'Bei vollständiger Anonymität gibt es immer Zufallsnamen.'
                     : s.nicknameMode === 'roster' && mode === 'single'
-                      ? 'Die SuS wählen ihr Kürzel aus einer Team-Liste (oben).'
+                      ? 'Die SuS wählen ihren Namen aus einer Kursliste (oben).'
                       : undefined
                 }
                 options={[
                   { value: 'free', label: 'frei wählbar' },
                   { value: 'generated', label: 'Zufallsnamen' },
                   ...(mode === 'single'
-                    ? [{ value: 'roster' as const, label: 'Kürzel aus Liste' }]
+                    ? [{ value: 'roster' as const, label: 'aus Kursliste' }]
                     : []),
                 ]}
                 onChange={(nicknameMode) => set({ nicknameMode })}

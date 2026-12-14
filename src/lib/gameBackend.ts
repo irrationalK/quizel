@@ -187,6 +187,24 @@ export function createHostBackend(): HostBackend {
       )
     },
 
+    async listRosterCodes(gameId) {
+      const data = check(
+        await client.from('roster').select('code').eq('game_id', gameId).order('code'),
+      ) as { code: string }[] | null
+      return (data ?? []).map((r) => r.code).sort((a, b) => a.localeCompare(b, 'de'))
+    },
+
+    async assignRosterName(gameId, playerId, code) {
+      const data = check(
+        await client.rpc('assign_roster_name', {
+          p_game_id: gameId,
+          p_player_id: playerId,
+          p_code: code,
+        }),
+      ) as { swapped_with?: string | null } | null
+      return { swappedWith: data?.swapped_with ?? null }
+    },
+
     async setPlayerTeam(gameId, playerId, teamId) {
       check(
         await client

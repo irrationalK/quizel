@@ -34,6 +34,20 @@
   gap: var(--s2);
 }
 
+.names {
+  grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr));
+}
+
+.names .code {
+  font-family: var(--font-sans);
+}
+
+.confirm {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
 .code {
   min-height: var(--touch);
   padding: var(--s1) var(--s2);

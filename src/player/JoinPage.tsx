@@ -42,6 +42,8 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
   const [teamId, setTeamId] = useState<string | null>(null)
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
+  // Rückfrage „Bist du wirklich …?“ bei Namen/Kürzeln aus einer Liste
+  const [confirming, setConfirming] = useState(false)
 
   // Spiel suchen; wer schon beigetreten ist (gleiche anonyme Sitzung), kommt direkt zurück ins Spiel
   useEffect(() => {
@@ -69,14 +71,20 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
     }
   }, [backend, pin, navigate])
 
-  async function join(e: FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault()
+    void join(false)
+  }
+
+  async function join(confirmed: boolean) {
     if (lookup.state !== 'found') return
     const { info } = lookup
     const free = info.nicknameMode === 'free'
     const name = nickname.trim()
     if (info.nicknameMode === 'roster' && !code) {
-      setError('Bitte tippe dein Kürzel an.')
+      setError(
+        info.mode === 'single' ? 'Bitte tippe deinen Namen an.' : 'Bitte tippe dein Kürzel an.',
+      )
       return
     }
     if (free && (name.length < NAME_MIN || name.length > NAME_MAX)) {
@@ -85,6 +93,11 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
     }
     if (info.teamAssignment === 'choose' && !teamId) {
       setError('Bitte wähle ein Team.')
+      return
+    }
+    if (info.nicknameMode === 'roster' && !confirmed) {
+      setError(undefined)
+      setConfirming(true)
       return
     }
     const options: JoinOptions = {
@@ -100,6 +113,7 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Beitreten hat nicht geklappt.')
       setBusy(false)
+      setConfirming(false)
       // Kürzel inzwischen vergeben: Liste neu laden
       if (err instanceof Error && 'code' in err && err.code === 'code_taken') {
         setCode(null)
@@ -157,10 +171,27 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
         )}
         {!info.joinable ? (
           <p>Das Spiel hat schon begonnen – späte Beitritte sind ausgeschaltet.</p>
+        ) : confirming && code ? (
+          <div className={page.stack}>
+            <p className={styles.confirm}>
+              Bist du wirklich <strong>{code}</strong>?
+            </p>
+            <p className={page.muted}>
+              Wähle nur deinen eigenen {info.mode === 'single' ? 'Namen' : 'Kürzel'} – deine
+              Antworten werden unter diesem Namen gespeichert.
+            </p>
+            <Button size="lg" block disabled={busy} onClick={() => void join(true)}>
+              {busy ? 'Trete bei …' : `Ja, ich bin ${code}`}
+            </Button>
+            <Button tone="paper" block disabled={busy} onClick={() => setConfirming(false)}>
+              Nein, zurück
+            </Button>
+          </div>
         ) : (
-          <form onSubmit={join} noValidate className={page.stack}>
+          <form onSubmit={submit} noValidate className={page.stack}>
             {info.nicknameMode === 'roster' ? (
               <CodePicker
+                names={info.mode === 'single'}
                 codes={info.codes}
                 value={code}
                 onChange={(c) => {
@@ -235,19 +266,23 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
 }
 
 function CodePicker({
+  names,
   codes,
   value,
   onChange,
 }: {
+  /** Namen aus einer Kursliste (Einzelspiel) statt Kürzel einer Team-Liste */
+  names: boolean
   codes: LobbyInfo['codes']
   value: string | null
   onChange(code: string): void
 }) {
-  if (codes.length === 0) return <p>Für dieses Spiel gibt es keine Kürzel.</p>
+  const word = names ? 'Namen' : 'Kürzel'
+  if (codes.length === 0) return <p>Für dieses Spiel gibt es keine {word}.</p>
   return (
     <fieldset className={styles.fieldset}>
-      <legend className={styles.legend}>Tippe dein Kürzel an</legend>
-      <div className={styles.codes}>
+      <legend className={styles.legend}>Tippe {names ? 'deinen Namen' : 'dein Kürzel'} an</legend>
+      <div className={`${styles.codes} ${names ? styles.names : ''}`}>
         {codes.map((c) => (
           <button
             key={c.code}
@@ -262,7 +297,7 @@ function CodePicker({
           </button>
         ))}
       </div>
-      <p className={styles.hint}>Ausgegraute Kürzel sind schon vergeben.</p>
+      <p className={styles.hint}>Ausgegraute {word} sind schon vergeben.</p>
     </fieldset>
   )
 }

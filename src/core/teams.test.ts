@@ -105,11 +105,14 @@ describe('buildGameSetup', () => {
     })
   })
 
-  it('Einzelmodus mit Kürzel-Liste', () => {
-    expect(buildGameSetup('single', resolveSettings({ nicknameMode: 'roster' }), teams)).toEqual({
-      mode: 'single',
-      codes: ['AB', 'CD', 'EF'],
-    })
+  it('Einzelmodus mit Kursliste', () => {
+    expect(
+      buildGameSetup('single', resolveSettings({ nicknameMode: 'roster' }), teams, [
+        'Tom K.',
+        ' Ali  B. ',
+        'Tom K.',
+      ]),
+    ).toEqual({ mode: 'single', codes: ['Ali B.', 'Tom K.'] })
     expect(buildGameSetup('single', DEFAULT_SETTINGS, teams)).toEqual({ mode: 'single' })
     expect(presetCodes([team('A', ['b', 'a', 'b'])])).toEqual(['a', 'b'])
   })

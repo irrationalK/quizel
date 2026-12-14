@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import type { CourseList } from '../../core/courses'
 import type { TeamPreset, TeamSpec } from '../../core/teams'
 import { TeamPresetsPage } from './TeamPresetsPage'
 
@@ -18,6 +19,25 @@ const saveTeamPreset = vi.fn(
   },
 )
 
+const courses: CourseList[] = []
+const saveCourseList = vi.fn(
+  async (c: { id?: string; name: string; members: readonly string[] }) => {
+    const saved = {
+      id: c.id ?? `c${courses.length + 1}`,
+      name: c.name,
+      members: [...c.members],
+      updatedAt: '',
+    }
+    courses.push(saved)
+    return saved
+  },
+)
+vi.mock('../../lib/courseLists', () => ({
+  listCourseLists: async () => [...courses],
+  saveCourseList: (c: never) => saveCourseList(c),
+  deleteCourseList: async () => {},
+}))
+
 vi.mock('../../lib/teamPresets', () => ({
   listTeamPresets: async () => [...store],
   saveTeamPreset: (p: never) => saveTeamPreset(p),
@@ -27,7 +47,7 @@ vi.mock('../../lib/teamPresets', () => ({
 describe('Team-Listen', () => {
   it('neue Liste anlegen: Fehler verständlich, dann speichern', async () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/?art=team']}>
         <TeamPresetsPage />
       </MemoryRouter>,
     )
@@ -58,5 +78,31 @@ describe('Team-Listen', () => {
       ],
     })
     expect(await screen.findByText('2 Teams · 5 Kürzel')).toBeTruthy()
+  })
+
+  it('Kursliste anlegen: ein Name pro Zeile', async () => {
+    render(
+      <MemoryRouter>
+        <TeamPresetsPage />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('Noch keine Kurslisten.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '+ Neue Kursliste' }))
+    fireEvent.change(screen.getByLabelText('Name der Liste'), { target: { value: 'EF Mathe' } })
+    const names = screen.getByLabelText('Namen (0)')
+    fireEvent.change(names, { target: { value: 'Lena M.\nTom K.\nlena m.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+    expect(await screen.findByText('„lena m.“ steht doppelt in der Liste.')).toBeTruthy()
+    expect(saveCourseList).not.toHaveBeenCalled()
+
+    fireEvent.change(names, { target: { value: 'Lena M.\nTom K.\n\nAli B.' } })
+    expect(screen.getByLabelText('Namen (3)')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+    expect(await screen.findByText('„EF Mathe“ wurde gespeichert.')).toBeTruthy()
+    expect(saveCourseList).toHaveBeenCalledWith({
+      name: 'EF Mathe',
+      members: ['Lena M.', 'Tom K.', 'Ali B.'],
+    })
+    expect(await screen.findByText('3 Namen')).toBeTruthy()
   })
 })
