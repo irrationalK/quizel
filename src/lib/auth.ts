@@ -111,6 +111,18 @@ export async function signUpTeacher(
   return data.session ? 'signed-in' : 'confirm'
 }
 
+/**
+ * E-Mail-Adresse ändern. Supabase schickt Bestätigungslinks (bei „Secure email change“ an die
+ * alte UND die neue Adresse); erst danach gilt die neue Adresse.
+ */
+export async function changeEmail(email: string): Promise<void> {
+  const { error } = await requireSupabase().auth.updateUser(
+    { email: email.trim() },
+    { emailRedirectTo: authRedirectUrl() },
+  )
+  if (error) fail(error)
+}
+
 /** Adresse, auf die der Link aus der „Passwort vergessen“-Mail zurückführt. */
 export function authRedirectUrl(): string {
   return window.location.origin + window.location.pathname
@@ -148,6 +160,8 @@ export async function ensureAnonymousSession(
 }
 
 export const AUTH_ERROR_KEY = 'quizel-auth-error'
+/** Hinweis für die Konto-Seite nach einem Bestätigungslink zum E-Mail-Wechsel */
+export const AUTH_NOTICE_KEY = 'quizel-auth-notice'
 
 /**
  * Verarbeitet Rückleitungen von Supabase Auth (z. B. Link aus „Passwort vergessen“).
@@ -156,7 +170,7 @@ export const AUTH_ERROR_KEY = 'quizel-auth-error'
  */
 export async function handleAuthRedirect(): Promise<void> {
   const hash = window.location.hash
-  if (!/(access_token|error_description|error_code)=/.test(hash)) return
+  if (!/(access_token|error_description|error_code)=|^#message=/.test(hash)) return
 
   const params = new URLSearchParams(hash.replace(/^#\/?/, ''))
   const base = window.location.pathname + window.location.search
@@ -174,8 +188,22 @@ export async function handleAuthRedirect(): Promise<void> {
     return
   }
 
+  // E-Mail-Wechsel: erster von zwei Links bestätigt (noch ohne Token)
+  if (!params.get('access_token') && params.get('message')) {
+    sessionStorage.setItem(AUTH_NOTICE_KEY, 'email-change-partial')
+    window.history.replaceState(null, '', base + '#/host/konto')
+    return
+  }
+
   // supabase-js liest die Token selbst aus der Adresse und legt die Sitzung an.
   if (supabase) await supabase.auth.getSession()
-  const target = params.get('type') === 'recovery' ? '#/login/neues-passwort' : '#/host'
+  const type = params.get('type')
+  if (type === 'email_change') sessionStorage.setItem(AUTH_NOTICE_KEY, 'email-changed')
+  const target =
+    type === 'recovery'
+      ? '#/login/neues-passwort'
+      : type === 'email_change'
+        ? '#/host/konto'
+        : '#/host'
   window.history.replaceState(null, '', base + target)
 }
