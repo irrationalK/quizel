@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { LoginPage } from '../host/LoginPage'
 import { NewPasswordPage } from '../host/NewPasswordPage'
+import { RegisterPage } from '../host/RegisterPage'
 import { HomePage } from '../player/HomePage'
 import { JoinPage } from '../player/JoinPage'
 import { AuthProvider } from './auth/AuthProvider'
@@ -146,6 +147,7 @@ export function AppRoutes() {
         />
         <Route path="login" element={<LoginPage />} />
         <Route path="login/neues-passwort" element={<NewPasswordPage />} />
+        <Route path="login/registrieren" element={<RegisterPage />} />
         <Route
           path="host"
           element={

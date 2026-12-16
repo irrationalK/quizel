@@ -33,6 +33,19 @@ export function authErrorMessage(error: Pick<AuthError, 'code' | 'message' | 'st
     case 'session_not_found':
     case 'session_expired':
       return 'Die Sitzung ist abgelaufen. Bitte erneut anmelden.'
+    case 'user_already_exists':
+    case 'email_exists':
+      return 'Zu dieser E-Mail-Adresse gibt es schon ein Konto. Bitte anmelden.'
+    case 'email_address_invalid':
+      return 'Diese E-Mail-Adresse ist ungültig.'
+    case 'email_address_not_authorized':
+      return (
+        'An diese Adresse kann gerade keine Bestätigungs-Mail verschickt werden. ' +
+        'Bitte die Administration informieren (E-Mail-Versand in Supabase einrichten).'
+      )
+    case 'signup_disabled':
+    case 'email_provider_disabled':
+      return 'Registrieren ist gerade nicht möglich.'
     case 'anonymous_provider_disabled':
       return 'Anonyme Anmeldung ist im Supabase-Projekt nicht aktiviert.'
   }
@@ -59,6 +72,43 @@ export async function signInTeacher(email: string, password: string): Promise<vo
 export async function signOut(): Promise<void> {
   const { error } = await requireSupabase().auth.signOut()
   if (error) fail(error)
+}
+
+/** Prüft einen Einladungscode, bevor ein Konto angelegt wird. */
+export async function checkInviteCode(code: string): Promise<boolean> {
+  const { data, error } = await requireSupabase().rpc('check_invite_code', {
+    p_code: code.trim(),
+  })
+  if (error) {
+    throw new AuthFailure(
+      /fetch/i.test(error.message)
+        ? 'Keine Verbindung zum Server. Bitte Internetverbindung prüfen.'
+        : 'Der Einladungscode konnte nicht geprüft werden.',
+    )
+  }
+  return data === true
+}
+
+/**
+ * Lehrkraft-Konto mit Einladungscode anlegen. Die Datenbank prüft den Code noch einmal
+ * und schaltet das Konto frei. Ergebnis: `confirm` = Bestätigungs-Mail wurde verschickt,
+ * `signed-in` = sofort angemeldet (falls „Confirm email“ ausgeschaltet ist).
+ */
+export async function signUpTeacher(
+  email: string,
+  password: string,
+  inviteCode: string,
+): Promise<'confirm' | 'signed-in'> {
+  const { data, error } = await requireSupabase().auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      emailRedirectTo: authRedirectUrl(),
+      data: { invite_code: inviteCode.trim() },
+    },
+  })
+  if (error) fail(error)
+  return data.session ? 'signed-in' : 'confirm'
 }
 
 /** Adresse, auf die der Link aus der „Passwort vergessen“-Mail zurückführt. */

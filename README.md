@@ -45,8 +45,29 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
    Ausführliche Anleitung (inkl. Bild-Upload, Prüfen, Entfernen):
    [`docs/lehrkraft-hinzufuegen.md`](docs/lehrkraft-hinzufuegen.md).
 
-   Nur freigeschaltete Konten gelten als Lehrkraft. Selbst registrierte Konten sehen
-   „Nicht freigeschaltet“ und können weder Quizze noch Spiele anlegen.
+   Nur freigeschaltete Konten gelten als Lehrkraft. Selbst registrierte Konten ohne gültigen
+   Einladungscode sehen „Nicht freigeschaltet“ und können weder Quizze noch Spiele anlegen.
+
+   **Registrieren mit Einladungscode** (`#/login/registrieren`, Button „Registrieren“ auf der
+   Anmeldeseite): Wer sich mit einem gültigen Code registriert, ist nach dem Bestätigen der
+   E-Mail-Adresse automatisch freigeschaltet. Codes legst du im SQL-Editor an (mindestens
+   8 Zeichen, Groß-/Kleinschreibung egal; am besten zufällig, damit niemand ihn errät):
+
+   ```sql
+   insert into private.invite_codes (code, note) values ('Mathe-Kollegium-7Q4K', 'Fachschaft');
+   -- optional: höchstens 10 Registrierungen, gültig bis Ende Januar
+   insert into private.invite_codes (code, max_uses, expires_at)
+   values ('Referendare-2027-X9', 10, '2027-01-31');
+   -- Übersicht und abschalten
+   select code, note, uses, max_uses, expires_at, active from private.invite_codes;
+   update private.invite_codes set active = false where code = 'Mathe-Kollegium-7Q4K';
+   ```
+
+   **E-Mail-Versand:** Der eingebaute Versand von Supabase schickt nur an Adressen von
+   Mitgliedern des Supabase-Teams und nur wenige Mails pro Stunde. Damit Kolleginnen und
+   Kollegen die Bestätigungs-Mail bekommen, unter **Authentication → Emails → SMTP Settings**
+   einen eigenen SMTP-Server eintragen (z. B. das Schul-Postfach oder einen Mail-Anbieter mit
+   Server in der EU).
 
 3. **Authentication → URL Configuration**
    - Site URL: `https://irrationalk.github.io/quizel/`

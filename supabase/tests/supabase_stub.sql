@@ -21,8 +21,10 @@ create table if not exists auth.users (
   id uuid primary key,
   email text,
   is_anonymous boolean not null default false,
+  raw_user_meta_data jsonb,
   created_at timestamptz not null default now()
 );
+alter table auth.users add column if not exists raw_user_meta_data jsonb;
 
 -- wie in Supabase: Werte aus den JWT-Claims der Anfrage
 create or replace function auth.uid()
