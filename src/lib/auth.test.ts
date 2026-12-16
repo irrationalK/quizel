@@ -17,6 +17,15 @@ describe('authErrorMessage', () => {
     )
   })
 
+  it('übersetzt Fehler beim Registrieren', () => {
+    expect(authErrorMessage({ code: 'user_already_exists', message: '', status: 422 })).toMatch(
+      /schon ein Konto/,
+    )
+    expect(
+      authErrorMessage({ code: 'email_address_not_authorized', message: '', status: 400 }),
+    ).toMatch(/Bestätigungs-Mail/)
+  })
+
   it('erkennt fehlende Verbindung', () => {
     expect(authErrorMessage({ code: undefined, message: 'Failed to fetch', status: 0 })).toMatch(
       /Keine Verbindung/,

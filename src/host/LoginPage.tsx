@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../app/auth/AuthContext'
 import { NotTeacherNotice } from '../app/auth/NotTeacherNotice'
 import page from '../app/Page.module.css'
@@ -18,6 +18,7 @@ function takeRedirectError(): string | undefined {
 export function LoginPage() {
   const { configured, loading, signedIn, isTeacher } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const from = (location.state as { from?: string } | null)?.from ?? '/host'
 
   const [mode, setMode] = useState<Mode>('login')
@@ -143,9 +144,20 @@ export function LoginPage() {
           Zurück zur Anmeldung
         </Button>
       )}
-      <p className={page.muted}>
-        Nur für Lehrkräfte. Konten werden von der Administration angelegt.
-      </p>
+      {mode === 'login' && (
+        <Card tone="yellow-soft" className={page.stack}>
+          <h2>Noch kein Konto?</h2>
+          <p>Lehrkräfte registrieren sich mit E-Mail, Passwort und einem Einladungscode.</p>
+          <Button
+            tone="paper"
+            className={page.start}
+            onClick={() => navigate('/login/registrieren')}
+          >
+            Registrieren
+          </Button>
+        </Card>
+      )}
+      <p className={page.muted}>Nur für Lehrkräfte. SuS treten mit der PIN bei.</p>
     </div>
   )
 }

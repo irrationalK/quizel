@@ -1,5 +1,10 @@
 # Quizel – Neue Lehrkraft hinzufügen (mit Bild-Upload)
 
+> **Einfacher:** Gib der Lehrkraft einen Einladungscode. Sie registriert sich dann selbst über
+> „Registrieren“ auf der Anmeldeseite und ist nach dem Bestätigen der E-Mail freigeschaltet
+> (Codes anlegen: siehe README, „Registrieren mit Einladungscode“). Bild-Upload danach wie in
+> Schritt 2 erlauben. Die folgenden Schritte sind der Weg ohne Code.
+
 ## 1. Konto anlegen (Supabase-Dashboard)
 
 1. Supabase-Projekt öffnen → **Authentication → Users**

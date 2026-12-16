@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import page from '../app/Page.module.css'
 import type { PlayerBackend } from '../core/backend'
 import { createPlayerBackend } from '../lib/gameBackend'
@@ -77,6 +77,10 @@ export function HomePage({
         </form>
       </Card>
       <p className={page.muted}>Die PIN steht am Beamer. Du kannst auch den QR-Code scannen.</p>
+      <p className={page.muted}>
+        Für Lehrkräfte: <Link to="/login">Anmelden</Link> ·{' '}
+        <Link to="/login/registrieren">Registrieren</Link>
+      </p>
     </div>
   )
 }
