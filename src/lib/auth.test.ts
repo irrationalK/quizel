@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Session } from '@supabase/supabase-js'
-import { AUTH_ERROR_KEY, authErrorMessage, handleAuthRedirect, isAccountSession } from './auth'
+import {
+  AUTH_ERROR_KEY,
+  AUTH_NOTICE_KEY,
+  authErrorMessage,
+  handleAuthRedirect,
+  isAccountSession,
+} from './auth'
 
 describe('isAccountSession', () => {
   it('unterscheidet E-Mail-Konto und anonyme SuS', () => {
@@ -57,6 +63,21 @@ describe('handleAuthRedirect', () => {
     await handleAuthRedirect()
     expect(window.location.hash).toBe('#/login')
     expect(sessionStorage.getItem(AUTH_ERROR_KEY)).toMatch(/abgelaufen/)
+  })
+
+  it('führt den ersten Link beim E-Mail-Wechsel zur Konto-Seite', async () => {
+    window.location.hash =
+      '#message=Confirmation+link+accepted.+Please+proceed+to+confirm+link+sent+to+the+other+email'
+    await handleAuthRedirect()
+    expect(window.location.hash).toBe('#/host/konto')
+    expect(sessionStorage.getItem(AUTH_NOTICE_KEY)).toBe('email-change-partial')
+  })
+
+  it('meldet den abgeschlossenen E-Mail-Wechsel', async () => {
+    window.location.hash = '#access_token=abc&refresh_token=def&type=email_change'
+    await handleAuthRedirect()
+    expect(window.location.hash).toBe('#/host/konto')
+    expect(sessionStorage.getItem(AUTH_NOTICE_KEY)).toBe('email-changed')
   })
 
   it('führt Passwort-Links zur Seite „Neues Passwort“', async () => {

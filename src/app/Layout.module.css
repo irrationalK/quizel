@@ -24,7 +24,9 @@
 
 .nav {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: var(--s4);
+  gap: var(--s2) var(--s4);
   font-weight: 700;
 }

@@ -32,6 +32,11 @@ const HostGamePage = lazy(() =>
 const PlayPage = lazy(() =>
   importWithReload(() => import('../player/play/PlayPage')).then((m) => ({ default: m.PlayPage })),
 )
+const AccountPage = lazy(() =>
+  importWithReload(() => import('../host/AccountPage')).then((m) => ({
+    default: m.AccountPage,
+  })),
+)
 const TeamPresetsPage = lazy(() =>
   importWithReload(() => import('../host/teams/TeamPresetsPage')).then((m) => ({
     default: m.TeamPresetsPage,
@@ -193,6 +198,14 @@ export function AppRoutes() {
           element={
             <Teacher>
               <TeamPresetsPage />
+            </Teacher>
+          }
+        />
+        <Route
+          path="host/konto"
+          element={
+            <Teacher>
+              <AccountPage />
             </Teacher>
           }
         />

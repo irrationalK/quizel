@@ -33,6 +33,7 @@ export function Layout() {
         {signedIn && (
           <nav className={styles.nav} aria-label="Lehrkraft">
             {isTeacher && <Link to="/host">Bibliothek</Link>}
+            {isTeacher && <Link to="/host/konto">Konto</Link>}
             <Button tone="paper" size="sm" onClick={onSignOut} disabled={busy}>
               Abmelden
             </Button>

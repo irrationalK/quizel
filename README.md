@@ -69,6 +69,11 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
    einen eigenen SMTP-Server eintragen (z. B. das Schul-Postfach oder einen Mail-Anbieter mit
    Server in der EU).
 
+   **E-Mail-Adresse ändern:** Lehrkräfte können ihre Adresse unter „Konto“ (`#/host/konto`)
+   selbst ändern. Supabase schickt dann Bestätigungslinks an die alte und an die neue Adresse
+   („Secure email change“ unter Authentication → Sign In / Providers → Email, Standard: an);
+   erst wenn beide geöffnet wurden, gilt die neue Adresse. Braucht ebenfalls den eigenen SMTP-Server.
+
 3. **Authentication → URL Configuration**
    - Site URL: `https://irrationalk.github.io/quizel/`
    - Redirect URLs: `https://irrationalk.github.io/quizel/` (für lokale Entwicklung zusätzlich
