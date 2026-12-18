@@ -5,11 +5,12 @@ import { AuthContext, type AuthState } from '../app/auth/AuthContext'
 import { AUTH_NOTICE_KEY } from '../lib/auth'
 import { AccountPage } from './AccountPage'
 
-const auth = vi.hoisted(() => ({ changeEmail: vi.fn() }))
+const auth = vi.hoisted(() => ({ changeEmail: vi.fn(), changePassword: vi.fn() }))
 
 vi.mock('../lib/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/auth')>()),
   changeEmail: auth.changeEmail,
+  changePassword: auth.changePassword,
 }))
 
 function renderPage(user: { email: string; new_email?: string }) {
@@ -32,7 +33,10 @@ function submit(email: string) {
   fireEvent.click(screen.getByRole('button', { name: 'E-Mail-Adresse ändern' }))
 }
 
-beforeEach(() => auth.changeEmail.mockResolvedValue(undefined))
+beforeEach(() => {
+  auth.changeEmail.mockResolvedValue(undefined)
+  auth.changePassword.mockResolvedValue(undefined)
+})
 afterEach(() => {
   vi.clearAllMocks()
   sessionStorage.clear()
@@ -70,5 +74,25 @@ describe('Mein Konto', () => {
     sessionStorage.setItem(AUTH_NOTICE_KEY, 'email-changed')
     renderPage({ email: 'neu@example.org' })
     expect(screen.getByText('Deine E-Mail-Adresse wurde geändert.')).toBeTruthy()
+  })
+
+  it('prüft und ändert das Passwort', async () => {
+    renderPage({ email: 'alt@example.org' })
+    const fill = (a: string, b: string, c: string) => {
+      fireEvent.change(screen.getByLabelText('Bisheriges Passwort'), { target: { value: a } })
+      fireEvent.change(screen.getByLabelText('Neues Passwort'), { target: { value: b } })
+      fireEvent.change(screen.getByLabelText('Neues Passwort wiederholen'), {
+        target: { value: c },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Passwort ändern' }))
+    }
+    fill('alt12345', 'kurz', 'kurz')
+    expect(screen.getByText('Das neue Passwort braucht mindestens 8 Zeichen.')).toBeTruthy()
+    fill('alt12345', 'neu12345', 'neu54321')
+    expect(screen.getByText('Die beiden neuen Passwörter stimmen nicht überein.')).toBeTruthy()
+    expect(auth.changePassword).not.toHaveBeenCalled()
+    fill('alt12345', 'neu12345', 'neu12345')
+    expect(await screen.findByText('Dein Passwort wurde geändert.')).toBeTruthy()
+    expect(auth.changePassword).toHaveBeenCalledWith('alt12345', 'neu12345')
   })
 })
