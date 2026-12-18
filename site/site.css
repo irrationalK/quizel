@@ -1,0 +1,256 @@
+/* Startseite pausenbrot.net – gleiche Tokens und Grundstile wie Quizel */
+@import '@fontsource/lexend/400.css';
+@import '@fontsource/lexend/700.css';
+@import '@fontsource/lexend/800.css';
+@import '../src/styles/global.css';
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--s4);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--s5);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s1) var(--s3);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--yellow);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  transform: rotate(-2deg);
+}
+
+.logo .dot {
+  display: inline-block;
+  width: 0.38em;
+  height: 0.38em;
+  margin-left: -0.1em;
+  align-self: flex-end;
+  margin-bottom: 0.3em;
+  overflow: hidden;
+  color: transparent;
+  background: var(--red);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s5);
+}
+
+.hero h1 {
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  hyphens: manual;
+}
+
+.lead {
+  max-width: 38em;
+  margin: var(--s4) 0 0;
+  font-size: var(--fs-lg);
+}
+
+.mascot {
+  width: clamp(96px, 18vw, 160px);
+  height: auto;
+  transform: rotate(4deg);
+}
+
+.mark {
+  padding: 0 0.12em;
+  background: linear-gradient(transparent 55%, var(--yellow) 55%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--s5);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding: var(--s5);
+  background: var(--tone, var(--paper));
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.card p {
+  margin: 0;
+}
+
+.card.soon {
+  color: var(--muted);
+  background: var(--sand);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.sticker {
+  align-self: flex-start;
+  padding: 2px var(--s3);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  background: var(--tone, var(--blue-soft));
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  transform: rotate(-2deg);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-top: auto;
+  padding-top: var(--s2);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  padding: var(--s2) var(--s5);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--tone, var(--yellow));
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition:
+    transform var(--dur) var(--ease-spring),
+    box-shadow var(--dur) var(--ease-spring);
+}
+
+.button.paper {
+  --tone: var(--paper);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+.button:active {
+  transform: translate(3px, 3px);
+  box-shadow: var(--shadow-pressed);
+}
+
+.button:focus-visible,
+.logo:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  padding: var(--s1) var(--s3);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+}
+
+main.prose {
+  display: block;
+  max-width: 44em;
+}
+
+.prose h1 {
+  margin-bottom: var(--s5);
+}
+
+.prose h2 {
+  margin: var(--s6) 0 var(--s3);
+  font-size: var(--fs-lg);
+}
+
+.prose p,
+.prose ul {
+  margin: 0 0 var(--s3);
+}
+
+.fill {
+  padding: 0 0.2em;
+  background: var(--red-soft);
+  border-radius: 4px;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s3);
+  margin-top: var(--s7);
+  padding-top: var(--s4);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  border-top: var(--line);
+}
+
+.footer nav {
+  display: flex;
+  gap: var(--s4);
+}
+
+.footer a {
+  color: inherit;
+}
+
+@media (max-width: 560px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mascot {
+    order: -1;
+  }
+}
+
+.muted {
+  color: var(--muted);
+}

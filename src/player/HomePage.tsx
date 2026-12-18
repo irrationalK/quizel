@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { LegalLinks } from '../app/LegalLinks'
 import page from '../app/Page.module.css'
 import type { PlayerBackend } from '../core/backend'
 import { createPlayerBackend } from '../lib/gameBackend'
@@ -81,6 +82,7 @@ export function HomePage({
         Für Lehrkräfte: <Link to="/login">Anmelden</Link> ·{' '}
         <Link to="/login/registrieren">Registrieren</Link>
       </p>
+      <LegalLinks />
     </div>
   )
 }

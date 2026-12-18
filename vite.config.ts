@@ -2,9 +2,10 @@ import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
-// GitHub Pages liefert die App unter /quizel/ aus.
+// Quizel läuft unter https://quizel.pausenbrot.net/ (Pfad /).
+// Für die Übergangszeit auf GitHub Pages: QUIZEL_BASE=/quizel/ npm run build
 export default defineConfig({
-  base: '/quizel/',
+  base: process.env.QUIZEL_BASE || '/',
   plugins: [react()],
   build: {
     rollupOptions: {

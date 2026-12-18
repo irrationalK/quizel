@@ -1,4 +1,4 @@
-/** Beitritts-URL für QR-Code und Anzeige, z. B. https://…/quizel/#/join/123456 */
+/** Beitritts-URL für QR-Code und Anzeige, z. B. https://quizel.pausenbrot.net/#/join/123456 */
 export function joinUrl(
   pin: string,
   location: Pick<Location, 'origin' | 'pathname'> = window.location,

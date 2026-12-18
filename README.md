@@ -75,9 +75,9 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
    erst wenn beide geöffnet wurden, gilt die neue Adresse. Braucht ebenfalls den eigenen SMTP-Server.
 
 3. **Authentication → URL Configuration**
-   - Site URL: `https://irrationalk.github.io/quizel/`
-   - Redirect URLs: `https://irrationalk.github.io/quizel/` (für lokale Entwicklung zusätzlich
-     `http://localhost:5173/quizel/`)
+   - Site URL: `https://quizel.pausenbrot.net/`
+   - Redirect URLs: `https://quizel.pausenbrot.net/` (während des Umzugs zusätzlich
+     `https://irrationalk.github.io/quizel/`, für lokale Entwicklung `http://localhost:5173/`)
 4. **Migrationen einspielen**: alle Dateien aus `supabase/migrations/` in Reihenfolge der Dateinamen,
    die noch nicht eingespielt sind (SQL-Editor oder `supabase db push`). Bestehende Migrationen
    werden nie geändert, nur neue ergänzt.
@@ -150,10 +150,46 @@ Lokal werden die Sitzungen in `.simulate-sessions.json` gemerkt und wiederverwen
 3. „Spiel starten“ → Einstellungen wählen (Punkte, Anonymität, Zeit …) → „Spiel erstellen“.
 4. Beamer-Ansicht: QR-Code und PIN zeigen, mit „Start“ bzw. **Leertaste** weiter, **F** = Vollbild.
 
-## Deployment (GitHub Pages)
+## Deployment
 
-1. Repository → Settings → Pages → Source: **GitHub Actions**.
-2. Repository → Settings → Secrets and variables → Actions → **Variables**:
-   `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY`.
-3. Jeder Push auf `main` prüft (Lint, Format, Tests), baut und veröffentlicht die App unter
-   `https://irrationalk.github.io/quizel/`. Pull Requests werden nur geprüft.
+Quizel läuft unter **https://quizel.pausenbrot.net/**, die Startseite der Plattform (mit Impressum
+und Datenschutzerklärung, Ordner `site/`) unter **https://pausenbrot.net/**. Beides liegt als
+statische Dateien beim Webhoster All-Inkl. Jeder Push auf `main` prüft (Lint, Format, Tests,
+Datenbank, E2E), baut und lädt hoch; Pull Requests werden nur geprüft.
+
+| Befehl               | Ergebnis                                                                  |
+| -------------------- | ------------------------------------------------------------------------- |
+| `npm run build`      | Quizel → `dist/` (Basis `/`; mit `QUIZEL_BASE=/quizel/` für GitHub Pages) |
+| `npm run build:site` | Startseite → `dist-site/`                                                 |
+| `npm run dev:site`   | Startseite lokal ansehen                                                  |
+
+### All-Inkl (KAS) einrichten
+
+1. **Domain/Subdomain:** Subdomain `quizel.pausenbrot.net` mit eigenem Ordner (z. B. `/quizel/`)
+   anlegen; `pausenbrot.net` zeigt auf einen eigenen Ordner (z. B. `/pausenbrot/`).
+   Für beide **SSL (Let’s Encrypt)** einschalten und „SSL erzwingen“ aktivieren.
+2. **Zwei FTP-Zugänge** anlegen, jeweils **nur auf ihren Ordner** beschränkt
+   (einer für Quizel, einer für die Startseite).
+3. **Postfach** für den Mailversand (z. B. `quizel@pausenbrot.net`), DKIM für die Domain einschalten.
+   In Supabase unter Authentication → Emails → SMTP Settings eintragen: Host = Server aus dem KAS
+   (`w0….kasserver.com`), Port 465, Benutzer = Postfach-Name, Passwort = Postfach-Passwort.
+4. **Vertrag zur Auftragsverarbeitung** mit All-Inkl im KAS abschließen.
+5. **Impressum und Datenschutz** in `site/impressum.html` und `site/datenschutz.html` ausfüllen
+   (alle Stellen „BITTE AUSFÜLLEN“). Solange Platzhalter darin stehen, wird die Startseite nicht
+   hochgeladen (Warnung im Workflow).
+
+### GitHub einrichten
+
+Repository → Settings → Secrets and variables → Actions:
+
+- **Variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (öffentliche Werte).
+- **Secrets:** `FTP_HOST` (FTP-Server aus dem KAS), `FTP_QUIZEL_USER`, `FTP_QUIZEL_PASSWORD`,
+  `FTP_SITE_USER`, `FTP_SITE_PASSWORD`. Ohne Secrets wird der Upload übersprungen.
+  Hochgeladen wird per FTPS (verschlüsselt); veraltete Dateien werden danach gelöscht.
+
+### Übergang von GitHub Pages
+
+Settings → Pages → Source: **GitHub Actions**. Solange die Variable `QUIZEL_URL` fehlt, läuft
+Quizel zusätzlich wie bisher unter `https://irrationalk.github.io/quizel/`. Sobald die neue
+Adresse funktioniert, `QUIZEL_URL` = `https://quizel.pausenbrot.net/` setzen: GitHub Pages leitet
+dann nur noch weiter (auch Links aus alten QR-Codes wie `#/join/123456`).

@@ -13,7 +13,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://localhost:${PORT}/quizel/`,
+    baseURL: `http://localhost:${PORT}/`,
     trace: 'off',
     screenshot: 'only-on-failure',
   },
@@ -25,7 +25,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npx vite --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/quizel/e2e.html`,
+    url: `http://localhost:${PORT}/e2e.html`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },
