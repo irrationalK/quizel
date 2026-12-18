@@ -8,7 +8,9 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:site": "vite --config vite.site.config.ts",
     "build": "tsc -b && vite build",
+    "build:site": "vite build --config vite.site.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "oxlint",

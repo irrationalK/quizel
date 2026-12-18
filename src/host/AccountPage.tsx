@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../app/auth/AuthContext'
 import page from '../app/Page.module.css'
-import { AUTH_NOTICE_KEY, AuthFailure, changeEmail } from '../lib/auth'
+import { AUTH_NOTICE_KEY, AuthFailure, changeEmail, changePassword } from '../lib/auth'
 import { Button, Card, Input, ResultBadge } from '../ui'
 
+const MIN_LENGTH = 8
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const NOTICES: Record<string, string> = {
@@ -18,7 +19,7 @@ function takeNotice(): string | undefined {
   return key ? NOTICES[key] : undefined
 }
 
-/** Konto der Lehrkraft: E-Mail-Adresse ändern (#/host/konto). */
+/** Konto der Lehrkraft: E-Mail-Adresse und Passwort ändern (#/host/konto). */
 export function AccountPage() {
   const { session } = useAuth()
   const current = session?.user.email ?? ''
@@ -92,6 +93,86 @@ export function AccountPage() {
           </Button>
         </form>
       </Card>
+
+      <PasswordCard />
     </div>
+  )
+}
+
+function PasswordCard() {
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [repeat, setRepeat] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+  const [done, setDone] = useState(false)
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    setDone(false)
+    if (!current) {
+      setError('Bitte das bisherige Passwort eingeben.')
+      return
+    }
+    if (next.length < MIN_LENGTH) {
+      setError(`Das neue Passwort braucht mindestens ${MIN_LENGTH} Zeichen.`)
+      return
+    }
+    if (next !== repeat) {
+      setError('Die beiden neuen Passwörter stimmen nicht überein.')
+      return
+    }
+    if (next === current) {
+      setError('Das neue Passwort muss sich vom bisherigen unterscheiden.')
+      return
+    }
+    setBusy(true)
+    setError(undefined)
+    try {
+      await changePassword(current, next)
+      setDone(true)
+      setCurrent('')
+      setNext('')
+      setRepeat('')
+    } catch (err) {
+      setError(err instanceof AuthFailure ? err.message : 'Das hat nicht geklappt.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card pop className={page.stack}>
+      <h2>Passwort</h2>
+      <form className={page.stack} onSubmit={onSubmit} noValidate aria-label="Passwort ändern">
+        <Input
+          label="Bisheriges Passwort"
+          type="password"
+          autoComplete="current-password"
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+        />
+        <Input
+          label="Neues Passwort"
+          type="password"
+          autoComplete="new-password"
+          hint={`Mindestens ${MIN_LENGTH} Zeichen`}
+          value={next}
+          onChange={(e) => setNext(e.target.value)}
+        />
+        <Input
+          label="Neues Passwort wiederholen"
+          type="password"
+          autoComplete="new-password"
+          value={repeat}
+          onChange={(e) => setRepeat(e.target.value)}
+        />
+        {error && <ResultBadge kind="wrong" label={error} />}
+        {done && <ResultBadge kind="correct" label="Dein Passwort wurde geändert." />}
+        <Button type="submit" className={page.start} disabled={busy}>
+          {busy ? 'Bitte warten …' : 'Passwort ändern'}
+        </Button>
+      </form>
+    </Card>
   )
 }

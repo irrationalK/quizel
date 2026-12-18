@@ -28,6 +28,8 @@ export function authErrorMessage(error: Pick<AuthError, 'code' | 'message' | 'st
       return 'Zu viele Versuche. Bitte in ein paar Minuten erneut probieren.'
     case 'weak_password':
       return 'Das Passwort ist zu schwach. Bitte mindestens 8 Zeichen verwenden.'
+    case 'reauthentication_needed':
+      return 'Bitte melde dich ab und wieder an, dann klappt es.'
     case 'same_password':
       return 'Das neue Passwort muss sich vom bisherigen unterscheiden.'
     case 'session_not_found':
@@ -120,6 +122,25 @@ export async function changeEmail(email: string): Promise<void> {
     { email: email.trim() },
     { emailRedirectTo: authRedirectUrl() },
   )
+  if (error) fail(error)
+}
+
+/**
+ * Passwort ändern: erst das bisherige Passwort prüfen (erneute Anmeldung), dann das neue setzen.
+ */
+export async function changePassword(current: string, next: string): Promise<void> {
+  const client = requireSupabase()
+  const { data } = await client.auth.getSession()
+  const email = data.session?.user.email
+  if (!email) throw new AuthFailure('Bitte melde dich erneut an.')
+  const { error: signInError } = await client.auth.signInWithPassword({ email, password: current })
+  if (signInError) {
+    if (signInError.code === 'invalid_credentials') {
+      throw new AuthFailure('Das bisherige Passwort stimmt nicht.')
+    }
+    fail(signInError)
+  }
+  const { error } = await client.auth.updateUser({ password: next })
   if (error) fail(error)
 }
 

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../app/auth/AuthContext'
 import { NotTeacherNotice } from '../app/auth/NotTeacherNotice'
+import { LegalLinks } from '../app/LegalLinks'
 import page from '../app/Page.module.css'
 import { AUTH_ERROR_KEY, AuthFailure, requestPasswordReset, signInTeacher } from '../lib/auth'
 import { Button, Card, Input, ResultBadge } from '../ui'
@@ -158,6 +159,7 @@ export function LoginPage() {
         </Card>
       )}
       <p className={page.muted}>Nur für Lehrkräfte. SuS treten mit der PIN bei.</p>
+      <LegalLinks />
     </div>
   )
 }

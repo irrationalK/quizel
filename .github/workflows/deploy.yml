@@ -44,16 +44,54 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
-      - name: Build
+      - name: Build Quizel (für quizel.pausenbrot.net)
         run: npm run build
         env:
           # Öffentliche Werte (Repository-Variablen), KEIN service_role-Schlüssel
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      - name: Build Startseite (pausenbrot.net)
+        run: npm run build:site
+      - name: Build GitHub Pages (Übergang bzw. Weiterleitung)
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          QUIZEL_URL: ${{ vars.QUIZEL_URL }}
+        run: |
+          if [ -n "$QUIZEL_URL" ]; then
+            # Quizel läuft auf der eigenen Domain: GitHub Pages leitet nur noch weiter (inkl. #/join/… aus alten QR-Codes)
+            mkdir -p dist-pages
+            cat > dist-pages/index.html <<HTML
+          <!doctype html>
+          <html lang="de">
+            <head>
+              <meta charset="utf-8" />
+              <title>Quizel ist umgezogen</title>
+              <script>location.replace('${QUIZEL_URL}' + location.hash)</script>
+              <meta http-equiv="refresh" content="0; url=${QUIZEL_URL}" />
+            </head>
+            <body>
+              <p>Quizel ist umgezogen: <a href="${QUIZEL_URL}">${QUIZEL_URL}</a></p>
+            </body>
+          </html>
+          HTML
+            cp dist-pages/index.html dist-pages/404.html
+          else
+            QUIZEL_BASE=/quizel/ npx vite build --outDir dist-pages
+          fi
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
-          path: dist
+          path: dist-pages
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: webspace
+          include-hidden-files: true
+          retention-days: 3
+          path: |
+            dist
+            dist-site
 
   e2e:
     runs-on: ubuntu-latest
@@ -78,6 +116,7 @@ jobs:
           retention-days: 7
 
   deploy:
+    # GitHub Pages (Übergang: alte Adresse bzw. Weiterleitung auf vars.QUIZEL_URL)
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [build, database, e2e]
     runs-on: ubuntu-latest
@@ -90,3 +129,51 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  deploy-allinkl:
+    # Upload per FTPS zu All-Inkl. Ohne Secrets wird nichts hochgeladen.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [build, database, e2e]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: allinkl
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: webspace
+      - name: lftp installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+      - name: Quizel hochladen (quizel.pausenbrot.net)
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_QUIZEL_USER }}
+          LFTP_PASSWORD: ${{ secrets.FTP_QUIZEL_PASSWORD }}
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$LFTP_PASSWORD" ]; then
+            echo "::notice::Keine FTP-Zugangsdaten für Quizel – Upload übersprungen."
+            exit 0
+          fi
+          # Erst neue Dateien dazu, dann Veraltetes löschen (alte Chunks: ErrorBoundary lädt neu)
+          lftp -c "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate yes; \
+            open --env-password -u \"$FTP_USER\" \"$FTP_HOST\"; \
+            mirror -R --no-perms --verbose=1 dist/ /; \
+            mirror -R --no-perms --delete --verbose=1 dist/ /"
+      - name: Startseite hochladen (pausenbrot.net)
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_SITE_USER }}
+          LFTP_PASSWORD: ${{ secrets.FTP_SITE_PASSWORD }}
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$LFTP_PASSWORD" ]; then
+            echo "::notice::Keine FTP-Zugangsdaten für die Startseite – Upload übersprungen."
+            exit 0
+          fi
+          if grep -q 'BITTE AUSFÜLLEN' dist-site/*.html; then
+            echo "::warning::Impressum/Datenschutz enthalten noch Platzhalter (BITTE AUSFÜLLEN) – Startseite nicht hochgeladen."
+            exit 0
+          fi
+          lftp -c "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate yes; \
+            open --env-password -u \"$FTP_USER\" \"$FTP_HOST\"; \
+            mirror -R --no-perms --verbose=1 dist-site/ /; \
+            mirror -R --no-perms --delete --verbose=1 dist-site/ /"
