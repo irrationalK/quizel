@@ -4,3 +4,6 @@ package-lock.json
 CLAUDE.md
 dist-site
 dist-pages
+# Rechtstexte werden von Hand im GitHub-Editor gepflegt
+site/impressum.html
+site/datenschutz.html
