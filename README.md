@@ -74,6 +74,15 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
    („Secure email change“ unter Authentication → Sign In / Providers → Email, Standard: an);
    erst wenn beide geöffnet wurden, gilt die neue Adresse. Braucht ebenfalls den eigenen SMTP-Server.
 
+   **Deutsche Mail-Vorlagen:** unter Authentication → Emails → Templates den Inhalt aus
+   `supabase/email-templates/` einfügen (Ansicht „Source“):
+
+   | Vorlage in Supabase  | Betreff                                  | Datei                            |
+   | -------------------- | ---------------------------------------- | -------------------------------- |
+   | Confirm signup       | Bestätige deine Registrierung bei Quizel | `registrierung-bestaetigen.html` |
+   | Reset password       | Neues Passwort für Quizel                | `passwort-zuruecksetzen.html`    |
+   | Change email address | Quizel: E-Mail-Adresse ändern            | `email-aendern.html`             |
+
 3. **Authentication → URL Configuration**
    - Site URL: `https://quizel.pausenbrot.net/`
    - Redirect URLs: `https://quizel.pausenbrot.net/` (während des Umzugs zusätzlich
