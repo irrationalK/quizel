@@ -362,9 +362,32 @@ div.media {
   }
 }
 
+.stepPerson {
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+}
+
+/* Gleichstand: mehrere Namen auf einer Stufe, kompakt untereinander */
+.stepShared {
+  gap: var(--s1);
+}
+
+.stepShared .stepPerson {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.stepShared .stepName {
+  font-size: var(--fs-md);
+}
+
 .stepName {
   font-size: var(--fs-lg);
   font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .stepScore {

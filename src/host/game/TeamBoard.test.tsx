@@ -74,6 +74,46 @@ describe('Team-Rangliste am Beamer', () => {
     expect(rest.textContent).toContain('Frösche')
   })
 
+  it('Gleichstand: gleiche Punkte stehen auf demselben Platz, danach kein Platz übersprungen', () => {
+    const settings = resolveSettings({ scoring: true })
+    const tied: Leaderboard = {
+      ...board,
+      teams: [
+        { teamId: 'b', rank: 1, name: 'Wale', color: 'blue', icon: 'whale', score: 900, size: 2 },
+        { teamId: 'a', rank: 1, name: 'Füchse', color: 'red', icon: 'fox', score: 900, size: 2 },
+        {
+          teamId: 'c',
+          rank: 2,
+          name: 'Küken',
+          color: 'yellow',
+          icon: 'chick',
+          score: 650,
+          size: 2,
+        },
+        { teamId: 'd', rank: 3, name: 'Frösche', color: 'green', icon: 'frog', score: 10, size: 2 },
+      ],
+    }
+    const { container } = render(
+      <FinishedStage
+        game={{ ...game('finished'), leaderboard: tied }}
+        settings={settings}
+        questions={[]}
+      />,
+    )
+    const steps = [...container.querySelectorAll('[style*="--delay"]')].filter((el) =>
+      el.textContent?.match(/^(Wale|Füchse|Küken|Frösche)/),
+    )
+    const first = steps.find((el) => el.textContent?.includes('Wale'))!
+    expect(first.textContent).toContain('Füchse')
+    expect(first.textContent).toContain('je 900 Punkte ⌀')
+    expect(first.textContent?.endsWith('1')).toBe(true)
+    const second = steps.find((el) => el.textContent?.includes('Küken'))!
+    expect(second.textContent?.endsWith('2')).toBe(true)
+    const third = steps.find((el) => el.textContent?.includes('Frösche'))!
+    expect(third.textContent?.endsWith('3')).toBe(true)
+    expect(screen.queryByRole('list', { name: 'Weitere Plätze' })).toBeNull()
+  })
+
   it('ohne Punkte kein Podium', () => {
     const settings = resolveSettings({ scoring: false })
     render(<FinishedStage game={game('finished')} settings={settings} questions={[]} />)

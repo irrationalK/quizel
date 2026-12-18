@@ -13,6 +13,7 @@ import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
 import { useTransitionLeft } from '../../lib/useTransitionLeft'
 import { playedRange } from '../../core/gameFlow'
+import { PODIUM_PLACES } from '../../core/scoring'
 import { Animal, Card, Sticker } from '../../ui'
 import { AnimatedRanking, type RankingRow } from './AnimatedRanking'
 import { SettingsForm } from '../setup/SettingsForm'
@@ -489,40 +490,57 @@ type PodiumEntry = {
 /** Zeitpunkte der Einblendung: erst Platz 3, dann 2, dann 1, zum Schluss die übrigen */
 const PODIUM_DELAYS = { third: 400, second: 1600, first: 3000, rest: 4600 }
 
-/** Podium: die ersten drei nacheinander (3 – 2 – 1), danach die übrigen als Liste */
+/** Höchstens so viele Namen je Stufe, die übrigen als „+ n weitere“ */
+const PODIUM_MAX_PER_STEP = 4
+
+/**
+ * Podium: Platz 3, 2, 1 nacheinander, danach die übrigen als Liste. Bei Gleichstand stehen
+ * mehrere auf derselben Stufe; die Plätze gehen ohne Lücke weiter (1, 1, 2 …).
+ */
 function Podium({ entries }: { entries: PodiumEntry[] }) {
-  // Reihenfolge auf dem Podium: 2 – 1 – 3; Höhe nach Stufe, Zahl nach Platz (Gleichstand möglich)
+  const onPlace = (rank: number) => entries.filter((e) => e.rank === rank)
+  // Reihenfolge auf dem Podium: 2 – 1 – 3
   const slots = [
-    { entry: entries[1], step: styles.place2, delay: PODIUM_DELAYS.second },
-    { entry: entries[0], step: styles.place1, delay: PODIUM_DELAYS.first },
-    { entry: entries[2], step: styles.place3, delay: PODIUM_DELAYS.third },
-  ]
-  const rest = entries.slice(3)
+    { rank: 2, step: styles.place2, delay: PODIUM_DELAYS.second },
+    { rank: 1, step: styles.place1, delay: PODIUM_DELAYS.first },
+    { rank: 3, step: styles.place3, delay: PODIUM_DELAYS.third },
+  ].map((slot) => ({ ...slot, group: onPlace(slot.rank) }))
+  const rest = entries.filter((e) => e.rank > PODIUM_PLACES)
   return (
     <div className={styles.center}>
       <h2>Podium</h2>
       <div className={styles.podium}>
-        {slots.map(({ entry: e, step, delay }) =>
-          e ? (
+        {slots.map(({ rank, group, step, delay }) => {
+          if (group.length === 0) return null
+          const shown = group.slice(0, PODIUM_MAX_PER_STEP)
+          const more = group.length - shown.length
+          const single = group.length === 1
+          return (
             <div
-              key={e.key}
+              key={rank}
               className={`${styles.step} ${step}`}
               style={{ ['--delay' as string]: `${delay}ms` }}
             >
-              <div className={styles.stepHead}>
-                {e.icon}
-                <span className={styles.stepName}>{e.name}</span>
-                <span className={styles.stepScore}>{e.score}</span>
+              <div className={`${styles.stepHead} ${single ? '' : styles.stepShared}`}>
+                {shown.map((e) => (
+                  <div key={e.key} className={styles.stepPerson}>
+                    {single ? e.icon : e.smallIcon}
+                    <span className={styles.stepName}>{e.name}</span>
+                    {single && <span className={styles.stepScore}>{e.score}</span>}
+                  </div>
+                ))}
+                {more > 0 && <span className={styles.stepScore}>+ {more} weitere</span>}
+                {!single && <span className={styles.stepScore}>je {group[0].score}</span>}
               </div>
               <span
                 className={styles.stepBlock}
-                style={e.block ? { background: e.block } : undefined}
+                style={single && group[0].block ? { background: group[0].block } : undefined}
               >
-                {e.rank}
+                {rank}
               </span>
             </div>
-          ) : null,
-        )}
+          )
+        })}
       </div>
       {rest.length > 0 && (
         <ol

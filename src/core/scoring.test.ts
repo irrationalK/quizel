@@ -91,9 +91,9 @@ describe('buildLeaderboard', () => {
     { id: 'e', nickname: 'Emil', score: 5000, kicked: true },
   ]
 
-  it('gleiche Punkte = gleicher Platz, Entfernte zählen nicht', () => {
+  it('gleiche Punkte = gleicher Platz ohne Lücke danach, Entfernte zählen nicht', () => {
     const board = buildLeaderboard(players, { showNames: true })
-    expect(board.ranks).toEqual({ b: 1, a: 2, c: 2, d: 4 })
+    expect(board.ranks).toEqual({ b: 1, a: 2, c: 2, d: 3 })
     expect(board.top.map((e) => e.nickname)).toEqual(['Ben', 'Anna', 'Cleo', 'Dana'])
     expect(board.playerCount).toBe(4)
   })
@@ -106,6 +106,28 @@ describe('buildLeaderboard', () => {
 
   it('begrenzt die Top-Liste', () => {
     expect(buildLeaderboard(players, { showNames: true, topN: 2 }).top).toHaveLength(2)
+  })
+
+  it('am Ende stehen alle mit Platz 1–3 in der Liste, auch über topN hinaus', () => {
+    const many = [
+      { id: 'a', nickname: 'A', score: 500 },
+      { id: 'b', nickname: 'B', score: 500 },
+      { id: 'c', nickname: 'C', score: 400 },
+      { id: 'd', nickname: 'D', score: 400 },
+      { id: 'e', nickname: 'E', score: 300 },
+      { id: 'f', nickname: 'F', score: 300 },
+      { id: 'g', nickname: 'G', score: 200 },
+    ]
+    const board = buildLeaderboard(many, { showNames: true, topN: 2, final: true })
+    expect(board.top.map((e) => [e.nickname, e.rank])).toEqual([
+      ['A', 1],
+      ['B', 1],
+      ['C', 2],
+      ['D', 2],
+      ['E', 3],
+      ['F', 3],
+    ])
+    expect(board.ranks.g).toBe(4)
   })
 })
 
@@ -148,7 +170,7 @@ describe('Teampunkte', () => {
     expect(board.map((t) => [t.name, t.rank, t.score])).toEqual([
       ['Füchse', 1, 1000],
       ['Wale', 1, 1000],
-      ['Küken', 3, 0],
+      ['Küken', 2, 0],
     ])
   })
 })

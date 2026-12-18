@@ -71,14 +71,20 @@ export function teamScore(members: readonly number[], scoring: 'avg' | 'sum'): n
   return scoring === 'sum' ? sum : Math.round(sum / members.length)
 }
 
-/** Plätze für eine bereits sortierte Liste: gleiche Punktzahl = gleicher Platz (1, 2, 2, 4 …) */
-function ranksOf(sortedScores: readonly number[]): number[] {
+/**
+ * Plätze für eine bereits sortierte Liste: gleiche Punktzahl = gleicher Platz, danach geht es
+ * ohne Lücke weiter (1, 1, 2, 3 …).
+ */
+export function ranksOf(sortedScores: readonly number[]): number[] {
   const ranks: number[] = []
   sortedScores.forEach((score, i) => {
-    ranks.push(i > 0 && score === sortedScores[i - 1] ? ranks[i - 1] : i + 1)
+    ranks.push(i === 0 ? 1 : score === sortedScores[i - 1] ? ranks[i - 1] : ranks[i - 1] + 1)
   })
   return ranks
 }
+
+/** Plätze, die auf dem Podium stehen (bei Gleichstand stehen mehrere auf einer Stufe) */
+export const PODIUM_PLACES = 3
 
 /** Punkte vor der letzten Frage je Spieler-ID (für die Animation der Rangliste) */
 export type PreviousScores = Record<string, number>
@@ -122,7 +128,8 @@ export function buildTeamBoard(
 }
 
 /**
- * Rangliste: gleiche Punktzahl = gleicher Platz (1, 2, 2, 4 …).
+ * Rangliste: gleiche Punktzahl = gleicher Platz (1, 1, 2 …).
+ * Am Ende (`final`) enthält die Top-Liste zusätzlich alle auf den Podiumsplätzen 1–3.
  * Mit `previous` enthält die Top-Liste zusätzlich alle, die vorher unter den ersten topN
  * waren (für die Animation: sie rutschen aus der Liste heraus).
  */
@@ -150,7 +157,8 @@ export function buildLeaderboard(
   sorted.forEach((p, i) => {
     ranks[p.id] = rankList[i]
     const prev = prevInfo.get(p.id)
-    if (!options.showNames || (i >= topN && !(prev && prev.pos < topN))) return
+    const onPodium = options.final && rankList[i] <= PODIUM_PLACES
+    if (!options.showNames || (i >= topN && !onPodium && !(prev && prev.pos < topN))) return
     entries.push({
       playerId: p.id,
       rank: rankList[i],
