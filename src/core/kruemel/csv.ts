@@ -3,6 +3,7 @@ import type { Cell } from '../csv'
 import type { StudentRow } from './assignment'
 import { isGraded, STATUS_LABEL } from './grading'
 import type { KruemelStats } from './stats'
+import type { YearAssignment, YearRow } from './year'
 
 const LEVEL_TEXT = { good: 'sicher', medium: 'teilweise', low: 'Förderbedarf' } as const
 
@@ -81,6 +82,43 @@ export function assignmentStudentRows(
       if (!cell || cell.kind === 'none') row.push(null, 0)
       else row.push(percent(cell.best), cell.attempts)
     }
+    out.push(row)
+  }
+  return out
+}
+
+const date = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short' })
+
+/** Jahresübersicht: je Kind Zählungen, ⌀ und je Hausaufgabe Status und Ergebnis */
+export function yearRows(
+  assignments: readonly YearAssignment[],
+  rows: readonly YearRow[],
+): Cell[][] {
+  const header: Cell[] = [
+    'Name',
+    'In Kursliste',
+    'Erledigt',
+    'Verspätet',
+    'Fehlt',
+    'Offen',
+    '⌀ Ergebnis (%)',
+  ]
+  for (const a of assignments) {
+    const label = `${a.title} (Frist ${date.format(new Date(a.dueAt))})`
+    header.push(`${label} Status`, `${label} Ergebnis (%)`)
+  }
+  const out: Cell[][] = [header]
+  for (const r of rows) {
+    const row: Cell[] = [
+      r.student.name,
+      r.student.active ? 'ja' : 'nein',
+      r.done,
+      r.late,
+      r.missing,
+      r.open,
+      percent(r.average),
+    ]
+    for (const c of r.cells) row.push(STATUS_LABEL[c.status].text, percent(c.score))
     out.push(row)
   }
   return out

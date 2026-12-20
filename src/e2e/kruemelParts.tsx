@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { BaseQuestion } from '../core/types'
 import { AssignmentPage } from '../host/kruemel/AssignmentPage'
+import { YearPage } from '../host/kruemel/YearPage'
 import { KruemelApp } from '../kruemel/app/KruemelApp'
 import { LocalKruemelServer } from '../kruemel/localServer'
 
@@ -47,6 +48,14 @@ server.course = '7b Mathe'
 const lena = server.addStudent('Lena M.', 'MENA2222')
 const tom = server.addStudent('Tom K.', 'TQMM3333')
 server.addStudent('Ali B.', 'AXYB4444')
+// ältere Hausaufgabe, Frist vorbei, von niemandem bearbeitet (für die Jahresübersicht)
+server.addAssignment({
+  title: 'Terme',
+  note: null,
+  releaseAt: new Date(Date.now() - 10 * DAY),
+  dueAt: new Date(Date.now() - 3 * DAY),
+  questions: questions.slice(0, 1),
+})
 const assignment = server.addAssignment({
   title: 'Brüche',
   note: 'Bitte bis Freitag',
@@ -91,6 +100,10 @@ export function Teacher() {
           <Route
             path="/host/hausaufgaben/:id"
             element={<AssignmentPage api={server.teacherApi()} />}
+          />
+          <Route
+            path="/host/hausaufgaben/kurs/:courseListId"
+            element={<YearPage api={server.teacherApi()} now={server.now()} />}
           />
         </Routes>
       </MemoryRouter>

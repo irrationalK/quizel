@@ -182,3 +182,33 @@
   background: var(--sand);
   color: var(--muted);
 }
+
+.year th[scope='row'] {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  white-space: nowrap;
+}
+
+.yearHead {
+  min-width: 7rem;
+  vertical-align: bottom;
+}
+
+.yearHead a {
+  display: block;
+}
+
+.yearDate {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.yearCell {
+  border-left: 2px solid var(--paper);
+}
+
+.year th.cell {
+  text-align: center;
+}

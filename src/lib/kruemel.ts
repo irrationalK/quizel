@@ -8,6 +8,8 @@ import {
   assignmentSnapshot,
   type AssignmentSettings,
   type DetailAttempt,
+  type YearAssignment,
+  type YearProgress,
   type StudentRef,
   type StudentRow,
 } from '../core/kruemel'
@@ -331,4 +333,80 @@ export async function updateAssignment(input: AssignmentUpdate): Promise<void> {
 export async function deleteAssignment(id: string): Promise<void> {
   const { error } = await requireSupabase().from('assignments').delete().eq('id', id)
   if (error) fail('Die Hausaufgabe konnte nicht gelöscht werden.', error)
+}
+
+export type CourseYear = {
+  courseListId: string
+  courseName: string
+  /** freigegebene Hausaufgaben, nach Frist sortiert */
+  assignments: YearAssignment[]
+  students: StudentRef[]
+  progress: YearProgress[]
+}
+
+const PAGE = 1000
+
+/** Jahresübersicht eines Kurses (#/host/hausaufgaben/kurs/:courseListId) */
+export async function getCourseYear(courseListId: string, now = new Date()): Promise<CourseYear> {
+  const client = requireSupabase()
+  const [course, assignments, students] = await Promise.all([
+    client.from('course_lists').select('id, name').eq('id', courseListId).single(),
+    client
+      .from('assignments')
+      .select('id, title, release_at, due_at')
+      .eq('course_list_id', courseListId)
+      .lte('release_at', now.toISOString())
+      .order('due_at', { ascending: true }),
+    client
+      .from('kruemel_students')
+      .select('id, name, active')
+      .eq('course_list_id', courseListId)
+      .order('name'),
+  ])
+  if (course.error || !course.data) fail('Die Kursliste wurde nicht gefunden.', course.error)
+  if (assignments.error) fail('Die Hausaufgaben konnten nicht geladen werden.', assignments.error)
+  if (students.error) fail('Die Kinder konnten nicht geladen werden.', students.error)
+
+  type A = { id: string; title: string; release_at: string; due_at: string }
+  const list = (assignments.data ?? []) as A[]
+  const ids = list.map((a) => a.id)
+  type P = {
+    assignment_id: string
+    student_id: string
+    finished_at: string | null
+    late: boolean
+    score: number | string
+  }
+  const progress: P[] = []
+  // seitenweise (Supabase liefert höchstens 1000 Zeilen je Abfrage)
+  for (let from = 0; ids.length > 0; from += PAGE) {
+    const { data, error } = await client
+      .from('assignment_progress')
+      .select('assignment_id, student_id, finished_at, late, score')
+      .in('assignment_id', ids)
+      .order('assignment_id')
+      .order('student_id')
+      .range(from, from + PAGE - 1)
+    if (error) fail('Die Ergebnisse konnten nicht geladen werden.', error)
+    progress.push(...((data ?? []) as P[]))
+    if ((data ?? []).length < PAGE) break
+  }
+  return {
+    courseListId,
+    courseName: (course.data as { name: string }).name,
+    assignments: list.map((a) => ({
+      id: a.id,
+      title: a.title,
+      releaseAt: a.release_at,
+      dueAt: a.due_at,
+    })),
+    students: (students.data ?? []) as StudentRef[],
+    progress: progress.map((p) => ({
+      assignmentId: p.assignment_id,
+      studentId: p.student_id,
+      finishedAt: p.finished_at,
+      late: p.late,
+      score: Number(p.score),
+    })),
+  }
 }

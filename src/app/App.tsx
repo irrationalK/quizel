@@ -85,6 +85,11 @@ const AssignmentEditPage = lazy(() =>
     default: m.AssignmentEditPage,
   })),
 )
+const YearPage = lazy(() =>
+  importWithReload(() => import('../host/kruemel/YearPage')).then((m) => ({
+    default: m.YearPage,
+  })),
+)
 const CardPrintPage = lazy(() =>
   importWithReload(() => import('../host/kruemel/CardPrintPage')).then((m) => ({
     default: m.CardPrintPage,
@@ -232,6 +237,14 @@ export function AppRoutes() {
           element={
             <Teacher>
               <AssignmentPage />
+            </Teacher>
+          }
+        />
+        <Route
+          path="host/hausaufgaben/kurs/:courseListId"
+          element={
+            <Teacher>
+              <YearPage />
             </Teacher>
           }
         />

@@ -16,7 +16,7 @@ import {
   type AttemptReveal,
 } from '../core/kruemel'
 import type { BaseQuestion, PublicQuestion } from '../core/types'
-import type { AssignmentDetail } from '../lib/kruemel'
+import type { AssignmentDetail, CourseYear } from '../lib/kruemel'
 import { getLogicFor } from '../questions/logicRegistry'
 import {
   KruemelError,
@@ -251,6 +251,40 @@ export class LocalKruemelServer {
       },
       deleteAssignment: async (id: string) => {
         this.assignments = this.assignments.filter((x) => x.id !== id)
+      },
+      /** Fortschritt wie in der Datenbank aus den Versuchen abgeleitet */
+      getCourseYear: async (courseListId: string): Promise<CourseYear> => {
+        const released = this.assignments
+          .filter((a) => new Date(a.releaseAt) <= this.now())
+          .sort((a, b) => a.dueAt.localeCompare(b.dueAt))
+        return {
+          courseListId,
+          courseName: this.course,
+          assignments: released.map((a) => ({
+            id: a.id,
+            title: a.title,
+            releaseAt: a.releaseAt,
+            dueAt: a.dueAt,
+          })),
+          students: this.students,
+          progress: released.flatMap((a) =>
+            assignmentOverview(
+              a.questions.map((q) => q.type),
+              a.dueAt,
+              this.students,
+              this.attempts.filter((t) => t.assignmentId === a.id),
+              this.now(),
+            )
+              .filter((r) => r.score !== null)
+              .map((r) => ({
+                assignmentId: a.id,
+                studentId: r.student.id,
+                finishedAt: r.finishedAt,
+                late: r.status === 'late',
+                score: r.score ?? 0,
+              })),
+          ),
+        }
       },
     }
   }
