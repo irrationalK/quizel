@@ -6,9 +6,10 @@ import { defaultDueAt, fromLocalInput, toLocalInput, validateAssignment } from '
 import { listCourseLists } from '../../lib/courseLists'
 import { createAssignment, type AssignmentInput } from '../../lib/kruemel'
 import { getQuiz, type StoredQuiz } from '../../lib/quizzes'
-import { Button, Card, Input, TextArea, Toggle } from '../../ui'
+import { Button, Card } from '../../ui'
 import { libraryPath } from '../library/libraryPath'
 import setup from '../setup/Setup.module.css'
+import { AssignmentForm, type AssignmentFormValue } from './AssignmentForm'
 
 type Api = {
   getQuiz(id: string): Promise<StoredQuiz>
@@ -35,12 +36,15 @@ export function AssignPage({ api = defaultApi, now }: { api?: Api; now?: Date })
   const [start] = useState(() => now ?? new Date())
   const [quiz, setQuiz] = useState<StoredQuiz | null>(null)
   const [courses, setCourses] = useState<CourseList[] | null>(null)
-  const [courseId, setCourseId] = useState<string | null>(null)
-  const [title, setTitle] = useState('')
-  const [note, setNote] = useState('')
-  const [release, setRelease] = useState(() => toLocalInput(start))
-  const [due, setDue] = useState(() => toLocalInput(defaultDueAt(start)))
-  const [shuffle, setShuffle] = useState(true)
+  const [form, setForm] = useState<AssignmentFormValue>(() => ({
+    courseId: null,
+    title: '',
+    note: '',
+    release: toLocalInput(start),
+    due: toLocalInput(defaultDueAt(start)),
+    shuffle: true,
+  }))
+  const update = (patch: Partial<AssignmentFormValue>) => setForm((f) => ({ ...f, ...patch }))
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
 
@@ -50,10 +54,12 @@ export function AssignPage({ api = defaultApi, now }: { api?: Api; now?: Date })
       ([q, list]) => {
         if (!active) return
         setQuiz(q)
-        setTitle(q.title)
         setCourses(list)
         const last = lastCourse()
-        setCourseId(list.find((c) => c.id === last)?.id ?? list[0]?.id ?? null)
+        update({
+          title: q.title,
+          courseId: list.find((c) => c.id === last)?.id ?? list[0]?.id ?? null,
+        })
       },
       (e: unknown) => active && setErrors([e instanceof Error ? e.message : String(e)]),
     )
@@ -64,8 +70,9 @@ export function AssignPage({ api = defaultApi, now }: { api?: Api; now?: Date })
 
   async function submit() {
     if (!quiz) return
-    const releaseAt = fromLocalInput(release)
-    const dueAt = fromLocalInput(due)
+    const { courseId, title, note, shuffle } = form
+    const releaseAt = fromLocalInput(form.release)
+    const dueAt = fromLocalInput(form.due)
     const problems = validateAssignment({ courseListId: courseId, title, releaseAt, dueAt })
     setErrors(problems)
     if (problems.length > 0 || !courseId || !releaseAt || !dueAt) return
@@ -113,48 +120,7 @@ export function AssignPage({ api = defaultApi, now }: { api?: Api; now?: Date })
             </p>
           ) : (
             <>
-              <label className={setup.selectField}>
-                <span className={setup.selectLabel}>Kursliste</span>
-                <select
-                  className={setup.select}
-                  value={courseId ?? ''}
-                  onChange={(e) => setCourseId(e.target.value)}
-                >
-                  {courses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.members.length})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Input
-                label="Titel"
-                maxLength={200}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-              <Input
-                label="Freigabe"
-                type="datetime-local"
-                hint="Ab dann sehen die Kinder die Hausaufgabe."
-                value={release}
-                onChange={(e) => setRelease(e.target.value)}
-              />
-              <Input
-                label="Abgabefrist"
-                type="datetime-local"
-                hint="Danach kann weiter bearbeitet werden, die Abgabe gilt dann als „verspätet“."
-                value={due}
-                onChange={(e) => setDue(e.target.value)}
-              />
-              <TextArea
-                label="Hinweis an die Kinder (freiwillig)"
-                rows={3}
-                maxLength={1000}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-              <Toggle label="Antworten pro Gerät mischen" checked={shuffle} onChange={setShuffle} />
+              <AssignmentForm courses={courses} value={form} onChange={update} />
               <p className={page.muted}>
                 Zwei Versuche je Frage, der bessere zählt. Zeitlimits und Punkte des Quiz spielen
                 keine Rolle. Spätere Änderungen am Quiz verändern die Hausaufgabe nicht.

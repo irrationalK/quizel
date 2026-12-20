@@ -172,3 +172,20 @@ export function overviewStats(rows: readonly StudentRow[]): {
 export function gradedCount(types: readonly string[]): number {
   return types.filter(isGraded).length
 }
+
+/** Was sich an einer Hausaufgabe noch ändern lässt (KRUEMEL.md 4; Regeln auch in der Datenbank). */
+export type AssignmentEditRules = {
+  /** vor der Freigabe und ohne Bearbeitungen: Kursliste, Fragen, Mischen */
+  everything: boolean
+  /** Freigabe verschieben: solange niemand angefangen hat */
+  release: boolean
+}
+
+export function assignmentEditRules(
+  releaseAt: string,
+  started: boolean,
+  now: Date,
+): AssignmentEditRules {
+  const released = new Date(releaseAt) <= now
+  return { everything: !released && !started, release: !started }
+}
