@@ -65,6 +65,26 @@ const PreviewPage = lazy(() =>
     default: m.PreviewPage,
   })),
 )
+const AssignPage = lazy(() =>
+  importWithReload(() => import('../host/kruemel/AssignPage')).then((m) => ({
+    default: m.AssignPage,
+  })),
+)
+const AssignmentsPage = lazy(() =>
+  importWithReload(() => import('../host/kruemel/AssignmentsPage')).then((m) => ({
+    default: m.AssignmentsPage,
+  })),
+)
+const AssignmentPage = lazy(() =>
+  importWithReload(() => import('../host/kruemel/AssignmentPage')).then((m) => ({
+    default: m.AssignmentPage,
+  })),
+)
+const CardPrintPage = lazy(() =>
+  importWithReload(() => import('../host/kruemel/CardPrintPage')).then((m) => ({
+    default: m.CardPrintPage,
+  })),
+)
 const StyleguidePage = lazy(() =>
   importWithReload(() => import('./styleguide/StyleguidePage')).then((m) => ({
     default: m.StyleguidePage,
@@ -130,6 +150,15 @@ export function AppRoutes() {
           </Teacher>
         }
       />
+      {/* Druckansicht der Krümel-Karten, ohne Kopfzeile */}
+      <Route
+        path="host/karten/:courseListId"
+        element={
+          <Teacher>
+            <CardPrintPage />
+          </Teacher>
+        }
+      />
       {/* Vorschau für den Editor (im iframe, Daten per postMessage) */}
       <Route
         path="preview"
@@ -174,6 +203,30 @@ export function AppRoutes() {
           element={
             <Teacher>
               <GameSetupPage />
+            </Teacher>
+          }
+        />
+        <Route
+          path="host/quiz/:id/hausaufgabe"
+          element={
+            <Teacher>
+              <AssignPage />
+            </Teacher>
+          }
+        />
+        <Route
+          path="host/hausaufgaben"
+          element={
+            <Teacher>
+              <AssignmentsPage />
+            </Teacher>
+          }
+        />
+        <Route
+          path="host/hausaufgaben/:id"
+          element={
+            <Teacher>
+              <AssignmentPage />
             </Teacher>
           }
         />

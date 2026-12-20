@@ -1,0 +1,173 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm, 0.95rem);
+}
+
+.table th,
+.table td {
+  padding: var(--s2) var(--s3);
+  text-align: left;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  vertical-align: middle;
+}
+
+.table th {
+  font-weight: 700;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.code {
+  font-family: var(--font-mono);
+  letter-spacing: 0.05em;
+}
+
+.inactive {
+  color: var(--muted);
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: 2px var(--s2);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.done {
+  background: var(--green-soft);
+}
+
+.late {
+  background: var(--yellow-soft);
+}
+
+.started,
+.incomplete {
+  background: var(--blue-soft);
+}
+
+.missing {
+  background: var(--sand);
+}
+
+.cell {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.legend {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.groups {
+  display: grid;
+  gap: var(--s6);
+}
+
+.notice {
+  padding: var(--s3) var(--s4);
+  background: var(--yellow-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+/* Druckansicht: 2 × 4 Karten je A4-Seite */
+.printPage {
+  display: grid;
+  gap: var(--s5);
+  padding: var(--s5);
+}
+
+.printBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6mm;
+  max-width: 190mm;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 1fr 32mm;
+  gap: 3mm;
+  align-items: center;
+  height: 62mm;
+  padding: 4mm 5mm;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius);
+  break-inside: avoid;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 15pt;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.cardText {
+  display: grid;
+  gap: 1.5mm;
+  font-size: 9pt;
+}
+
+.brand {
+  font-weight: 800;
+  font-size: 11pt;
+}
+
+.cardCode {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13pt;
+  letter-spacing: 0.08em;
+}
+
+.qr {
+  width: 32mm;
+  height: 32mm;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+
+  :global(body) {
+    background: #fff !important;
+  }
+
+  .printBar {
+    display: none;
+  }
+
+  .printPage {
+    padding: 0;
+  }
+
+  .card {
+    box-shadow: none;
+  }
+}

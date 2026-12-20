@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import page from '../../app/Page.module.css'
 import { courseCodes, parseMembers, validateCourseList, type CourseList } from '../../core/courses'
 import { deleteCourseList, listCourseLists, saveCourseList } from '../../lib/courseLists'
+import { countStudents } from '../../lib/kruemel'
+import { KruemelCards } from '../kruemel/KruemelCards'
 import { Button, Card, Input, TextArea } from '../../ui'
 import styles from './Teams.module.css'
 
@@ -17,6 +19,23 @@ export function CourseListsPanel() {
   const [errors, setErrors] = useState<string[]>([])
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Anzahl Krümel-Karten der geöffneten Liste (null = unbekannt)
+  const [cards, setCards] = useState<number | null>(null)
+  const draftId = draft?.id
+  // nach dem Speichern Karten neu abgleichen
+  const [savedVersion, setSavedVersion] = useState(0)
+
+  useEffect(() => {
+    if (!draftId) return
+    let active = true
+    countStudents(draftId).then(
+      (n) => active && setCards(n),
+      () => active && setCards(0),
+    )
+    return () => {
+      active = false
+    }
+  }, [draftId])
 
   const load = useCallback(async () => {
     try {
@@ -38,6 +57,7 @@ export function CourseListsPanel() {
   }, [])
 
   function open(next: Draft) {
+    if (next.id !== draft?.id) setCards(null)
     setDraft(next)
     setDraftKey((k) => k + 1)
     setErrors([])
@@ -55,6 +75,7 @@ export function CourseListsPanel() {
     try {
       const saved = await saveCourseList({ id: draft.id, name: draft.name, members })
       setDraft(toDraft(saved))
+      setSavedVersion((n) => n + 1)
       setNotice(`„${saved.name}“ wurde gespeichert.`)
       await load()
     } catch (e) {
@@ -66,7 +87,10 @@ export function CourseListsPanel() {
 
   async function remove() {
     if (!draft?.id) return
-    if (!window.confirm(`„${draft.name}“ wirklich löschen?`)) return
+    const question = cards
+      ? `„${draft.name}“ wirklich löschen? Das löscht auch alle Krümel-Karten und Hausaufgaben-Ergebnisse dieses Kurses.`
+      : `„${draft.name}“ wirklich löschen?`
+    if (!window.confirm(question)) return
     setBusy(true)
     try {
       await deleteCourseList(draft.id)
@@ -121,44 +145,60 @@ export function CourseListsPanel() {
         </div>
 
         {draft ? (
-          <Card className={page.stack} key={draftKey}>
-            <h2>{draft.id ? 'Kursliste bearbeiten' : 'Neue Kursliste'}</h2>
-            <Input
-              label="Name der Liste"
-              placeholder="z. B. EF Mathe"
-              maxLength={100}
-              value={draft.name}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-            />
-            <TextArea
-              label={`Namen (${count})`}
-              hint="Ein Name pro Zeile, höchstens 20 Zeichen. Jeder Name darf nur einmal vorkommen."
-              rows={12}
-              value={draft.text}
-              placeholder={'Lena M.\nTom K.\nAli B.'}
-              onChange={(e) => setDraft({ ...draft, text: e.target.value })}
-            />
-            {errors.length > 0 && (
-              <ul role="alert" className={styles.errors}>
-                {errors.map((e) => (
-                  <li key={e}>{e}</li>
-                ))}
-              </ul>
-            )}
-            <div className={styles.actions}>
-              <Button onClick={() => void save()} disabled={busy}>
-                {busy ? 'Speichere …' : 'Speichern'}
-              </Button>
-              <Button tone="paper" onClick={() => setDraft(null)} disabled={busy}>
-                Schließen
-              </Button>
-              {draft.id && (
-                <Button tone="red-soft" onClick={() => void remove()} disabled={busy}>
-                  Löschen
-                </Button>
+          <div className={page.stack}>
+            <Card className={page.stack} key={draftKey}>
+              <h2>{draft.id ? 'Kursliste bearbeiten' : 'Neue Kursliste'}</h2>
+              <Input
+                label="Name der Liste"
+                placeholder="z. B. EF Mathe"
+                maxLength={100}
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              />
+              <TextArea
+                label={`Namen (${count})`}
+                hint="Ein Name pro Zeile, höchstens 20 Zeichen. Jeder Name darf nur einmal vorkommen."
+                rows={12}
+                value={draft.text}
+                placeholder={'Lena M.\nTom K.\nAli B.'}
+                onChange={(e) => setDraft({ ...draft, text: e.target.value })}
+              />
+              {cards ? (
+                <p className={page.muted}>
+                  Für diesen Kurs gibt es Krümel-Karten: Ein geänderter Name gilt als neues Kind mit
+                  neuer Karte. Entfernte Namen behalten ihre Ergebnisse, können sich aber nicht mehr
+                  anmelden.
+                </p>
+              ) : null}
+              {errors.length > 0 && (
+                <ul role="alert" className={styles.errors}>
+                  {errors.map((e) => (
+                    <li key={e}>{e}</li>
+                  ))}
+                </ul>
               )}
-            </div>
-          </Card>
+              <div className={styles.actions}>
+                <Button onClick={() => void save()} disabled={busy}>
+                  {busy ? 'Speichere …' : 'Speichern'}
+                </Button>
+                <Button tone="paper" onClick={() => setDraft(null)} disabled={busy}>
+                  Schließen
+                </Button>
+                {draft.id && (
+                  <Button tone="red-soft" onClick={() => void remove()} disabled={busy}>
+                    Löschen
+                  </Button>
+                )}
+              </div>
+            </Card>
+            {draft.id && cards !== null && (
+              <KruemelCards
+                key={`${draft.id}-${savedVersion}`}
+                courseListId={draft.id}
+                hasCards={cards > 0}
+              />
+            )}
+          </div>
         ) : (
           errors.length > 0 && (
             <ul role="alert" className={styles.errors}>
