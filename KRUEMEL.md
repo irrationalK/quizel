@@ -165,7 +165,7 @@ Weil kein Lehrer-Rechner online ist, prüft eine **Supabase Edge Function** `kru
 - Lösungen liegen in einer Tabelle, die SuS nicht lesen dürfen; SuS sehen nur den öffentlichen Teil.
 - Deploy der Funktion: per Supabase-CLI (`supabase functions deploy kruemel-check`), wahlweise
   automatisch im Deploy-Workflow mit einem GitHub-Secret `SUPABASE_ACCESS_TOKEN`.
-  _Rückfrage vor Etappe K1:_ Supabase-CLI als Entwicklungswerkzeug und Deno-Laufzeit der Edge Function.
+  _Entschieden (2026-12-20):_ Supabase-CLI als Entwicklungswerkzeug und Edge Function (Deno-Laufzeit) sind erlaubt.
 - Kosten: Free-Plan 500.000 Aufrufe im Monat; ein Kurs mit 25 Kindern und 10 Fragen braucht
   höchstens 500 Aufrufe je Hausaufgabe.
 
@@ -318,7 +318,7 @@ _Fertig, wenn:_ Krümel ist unter eigener Adresse erreichbar und auf pausenbrot.
 
 | Etappe              | Status                  | Notizen                                                                                                                                                                                                                      |
 | ------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spezifikation       | festgelegt (2026-12-20) | Name Krümel; Lehrkräfte in Quizel, SuS auf kruemel.pausenbrot.net; Zugangskarten fürs Schuljahr; 2 Versuche, bester zählt, anteilig; Freigabe + Frist Pflicht, verspätet erlaubt und markiert; Löschen 12 Monate nach Frist. |
+| Spezifikation       | festgelegt (2026-12-20) | Name Krümel; Lehrkräfte in Quizel, SuS auf kruemel.pausenbrot.net; Zugangskarten fürs Schuljahr; 2 Versuche, bester zählt, anteilig; Freigabe + Frist Pflicht, verspätet erlaubt und markiert; Löschen 12 Monate nach Frist; Edge Function + Supabase-CLI erlaubt. |
 | K1 Grundlage        | offen                   |                                                                                                                                                                                                                              |
 | K2 Kontrolle        | offen                   |                                                                                                                                                                                                                              |
 | K3 Veröffentlichung | offen                   |                                                                                                                                                                                                                              |
