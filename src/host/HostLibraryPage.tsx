@@ -485,6 +485,14 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
                     >
                       Spiel starten
                     </Button>
+                    <Button
+                      tone="paper"
+                      size="sm"
+                      disabled={q.questionCount === 0}
+                      onClick={() => navigate(`/host/quiz/${q.id}/hausaufgabe`)}
+                    >
+                      Als Hausaufgabe
+                    </Button>
                     <Button tone="paper" size="sm" onClick={() => navigate(`/host/quiz/${q.id}`)}>
                       Bearbeiten
                     </Button>
