@@ -13,6 +13,8 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         testmode: fileURLToPath(new URL('./testmode.html', import.meta.url)),
+        // Krümel (Hausaufgaben) für SuS; bis zur eigenen Adresse unter …/kruemel.html
+        kruemel: fileURLToPath(new URL('./kruemel.html', import.meta.url)),
       },
     },
   },

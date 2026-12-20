@@ -1,0 +1,92 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { errorMessage, type MyAssignment } from '../backend'
+import { useKruemel } from './context'
+import { formatDue, percent } from './format'
+import styles from './Kruemel.module.css'
+import { RedeemForm } from './RedeemForm'
+
+function stateOf(a: MyAssignment, now: Date): { text: string; className: string } {
+  if (a.finishedAt) {
+    const score = a.score === null ? '' : ` · ${percent(a.score)}`
+    return a.late
+      ? { text: `⏰ verspätet${score}`, className: styles.late }
+      : { text: `✓ erledigt${score}`, className: styles.done }
+  }
+  const over = now > new Date(a.dueAt)
+  if (a.startedAt) {
+    return {
+      text: `… angefangen (${a.closedCount}/${a.questionCount})${over ? ' · Frist vorbei' : ''}`,
+      className: styles.started,
+    }
+  }
+  return {
+    text: over ? '– offen · Frist vorbei' : `– offen · bis ${formatDue(a.dueAt)}`,
+    className: styles.open,
+  }
+}
+
+/** Startseite: „Meine Hausaufgaben“ bzw. Karte scannen. */
+export function HomePage({ now }: { now?: () => Date }) {
+  const { backend, me, error: startError } = useKruemel()
+  const navigate = useNavigate()
+  const [list, setList] = useState<MyAssignment[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [at] = useState(() => (now ? now() : new Date()))
+
+  useEffect(() => {
+    if (!me) return
+    let active = true
+    backend.myAssignments().then(
+      (l) => active && setList(l),
+      (e: unknown) => active && setError(errorMessage(e)),
+    )
+    return () => {
+      active = false
+    }
+  }, [backend, me])
+
+  if (me === undefined) {
+    return startError ? (
+      <p role="alert" className={styles.error}>
+        {startError}
+      </p>
+    ) : (
+      <p className={styles.muted}>Lade …</p>
+    )
+  }
+  if (me === null) return <RedeemForm />
+
+  return (
+    <>
+      <h1>Meine Hausaufgaben</h1>
+      {error && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      )}
+      {list === null && !error && <p className={styles.muted}>Lade …</p>}
+      {list?.length === 0 && (
+        <p className={styles.muted}>Gerade gibt es keine Hausaufgaben. Schön! 🍪</p>
+      )}
+      <ul className={styles.list}>
+        {list?.map((a) => {
+          const state = stateOf(a, at)
+          return (
+            <li key={a.id}>
+              <button
+                type="button"
+                className={styles.item}
+                onClick={() => navigate(`/aufgabe/${a.id}`)}
+              >
+                <h2>{a.title}</h2>
+                <span className={`${styles.state} ${state.className}`}>{state.text}</span>
+                {a.note && <span className={styles.muted}>{a.note}</span>}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}

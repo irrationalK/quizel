@@ -1,0 +1,99 @@
+/** Bausteine der Krümel-Testseite (kruemel-e2e.html). */
+import { useState } from 'react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import type { BaseQuestion } from '../core/types'
+import { AssignmentPage } from '../host/kruemel/AssignmentPage'
+import { KruemelApp } from '../kruemel/app/KruemelApp'
+import { LocalKruemelServer } from '../kruemel/localServer'
+
+const questions = [
+  {
+    id: 'q1',
+    type: 'truefalse',
+    prompt: 'Ein Halb ist mehr als ein Drittel.',
+    correct: true,
+    tags: ['Brüche vergleichen'],
+    explanation: 'Gleichnamig: 3/6 ist mehr als 2/6.',
+  },
+  {
+    id: 'q2',
+    type: 'mc',
+    prompt: 'Was ist 1/2 + 1/4?',
+    multi: false,
+    tags: ['Brüche addieren'],
+    options: [
+      { id: 'a', text: 'zwei Sechstel', correct: false, feedback: 'Nenner werden nicht addiert!' },
+      { id: 'b', text: 'drei Viertel', correct: true },
+      { id: 'c', text: 'ein Halb', correct: false },
+    ],
+  },
+  { id: 'q3', type: 'slide', title: 'Merke', prompt: 'Erst gleichnamig machen, dann addieren.' },
+  {
+    id: 'q4',
+    type: 'poll',
+    prompt: 'Wie sicher fühlst du dich?',
+    options: [
+      { id: 's', text: 'sicher' },
+      { id: 'u', text: 'unsicher' },
+    ],
+  },
+] as unknown as BaseQuestion[]
+
+const DAY = 86_400_000
+let offset = 0
+const server = new LocalKruemelServer()
+server.now = () => new Date(Date.now() + offset)
+server.course = '7b Mathe'
+const lena = server.addStudent('Lena M.', 'MENA2222')
+const tom = server.addStudent('Tom K.', 'TQMM3333')
+server.addStudent('Ali B.', 'AXYB4444')
+const assignment = server.addAssignment({
+  title: 'Brüche',
+  note: 'Bitte bis Freitag',
+  releaseAt: new Date(Date.now() - DAY),
+  dueAt: new Date(Date.now() + 2 * DAY),
+  questions,
+})
+
+declare global {
+  interface Window {
+    __kruemelE2E?: { advanceDays(days: number): void; codes: Record<string, string> }
+  }
+}
+window.__kruemelE2E = {
+  advanceDays: (days) => {
+    offset += days * DAY
+  },
+  codes: { lena: lena.code, tom: tom.code },
+}
+
+export function Child({ name, userId }: { name: string; userId: string }) {
+  const [started, setStarted] = useState(0)
+  return (
+    <section aria-label={name} style={{ width: 420, border: '2px solid #1F1F1F' }}>
+      <button type="button" onClick={() => setStarted((n) => n + 1)}>
+        {name} neu laden
+      </button>
+      <KruemelApp key={started} backend={server.session(userId)} initialPath="/" now={server.now} />
+    </section>
+  )
+}
+
+export function Teacher() {
+  const [key, setKey] = useState(0)
+  return (
+    <section aria-label="Lehrkraft" style={{ flex: 1, minWidth: 600, padding: 16 }}>
+      <button type="button" onClick={() => setKey((n) => n + 1)}>
+        Übersicht aktualisieren
+      </button>
+      <MemoryRouter key={key} initialEntries={[`/host/hausaufgaben/${assignment.id}`]}>
+        <Routes>
+          <Route
+            path="/host/hausaufgaben/:id"
+            element={<AssignmentPage api={server.teacherApi()} />}
+          />
+        </Routes>
+      </MemoryRouter>
+    </section>
+  )
+}

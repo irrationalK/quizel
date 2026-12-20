@@ -32,7 +32,10 @@ export function generateCardCode(random: () => number = Math.random): string {
 
 /** Adresse im QR-Code der Karte. */
 export function cardUrl(base: string, code: string): string {
-  return `${base.replace(/\/+$/, '')}/#/karte/${normalizeCardCode(code)}`
+  const clean = base.replace(/\/+$/, '')
+  // Seite als Datei (…/kruemel.html) oder als eigene Adresse (https://kruemel.…)
+  const sep = /\.html$/.test(clean) ? '' : '/'
+  return `${clean}${sep}#/karte/${normalizeCardCode(code)}`
 }
 
 /** Code aus einem gescannten Text (Adresse oder nur Code), sonst null. */
