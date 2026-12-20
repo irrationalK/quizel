@@ -33,6 +33,9 @@ describe('Karten-Codes', () => {
     const url = cardUrl('https://kruemel.pausenbrot.net/', 'k7m2-x9pq')
     expect(url).toBe('https://kruemel.pausenbrot.net/#/karte/K7M2X9PQ')
     expect(cardCodeFromText(url)).toBe('K7M2X9PQ')
+    expect(cardUrl('https://quizel.pausenbrot.net/kruemel.html', 'K7M2X9PQ')).toBe(
+      'https://quizel.pausenbrot.net/kruemel.html#/karte/K7M2X9PQ',
+    )
     expect(cardCodeFromText('K7M2-X9PQ')).toBe('K7M2X9PQ')
     expect(cardCodeFromText('https://example.org/')).toBeNull()
   })

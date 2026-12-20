@@ -6,7 +6,7 @@ import { listCourseLists } from '../../lib/courseLists'
 import { syncStudents, type KruemelStudent } from '../../lib/kruemel'
 import { Button } from '../../ui'
 import styles from './Kruemel.module.css'
-import { KRUEMEL_URL } from './kruemelUrl'
+import { kruemelUrl } from './kruemelUrl'
 
 type Api = {
   syncStudents(courseListId: string): Promise<KruemelStudent[]>
@@ -61,7 +61,8 @@ export function CardPrintPage({ api = defaultApi }: { api?: Api }) {
     }
   }, [api, courseListId, only])
 
-  const host = KRUEMEL_URL.replace(/^https?:\/\//, '')
+  const base = kruemelUrl()
+  const host = base.replace(/^https?:\/\//, '').replace(/\/$/, '')
 
   return (
     <div className={styles.printPage}>
@@ -93,7 +94,7 @@ export function CardPrintPage({ api = defaultApi }: { api?: Api }) {
                 Einmal scannen – gilt das ganze Schuljahr.
               </span>
             </div>
-            <CardQr url={cardUrl(KRUEMEL_URL, s.cardCode)} />
+            <CardQr url={cardUrl(base, s.cardCode)} />
           </article>
         ))}
       </div>
