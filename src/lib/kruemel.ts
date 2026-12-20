@@ -7,7 +7,7 @@ import {
   assignmentOverview,
   assignmentSnapshot,
   type AssignmentSettings,
-  type StudentAttempt,
+  type DetailAttempt,
   type StudentRef,
   type StudentRow,
 } from '../core/kruemel'
@@ -214,6 +214,8 @@ export type AssignmentDetail = {
   settings: AssignmentSettings
   questions: BaseQuestion[]
   rows: StudentRow[]
+  /** alle Versuche mit Antwort und Rückmeldung (Statistik je Frage) */
+  attempts: DetailAttempt[]
   /** hat schon jemand etwas abgegeben? (dann ist die Freigabe fest) */
   started: boolean
 }
@@ -236,7 +238,9 @@ export async function getAssignment(id: string, now = new Date()): Promise<Assig
       .eq('course_list_id', a.course_list_id),
     client
       .from('assignment_attempts')
-      .select('student_id, question_index, attempt, correctness, closed, created_at')
+      .select(
+        'student_id, question_index, attempt, payload, correctness, feedback, closed, created_at',
+      )
       .eq('assignment_id', id),
     client
       .from('assignment_progress')
@@ -253,15 +257,19 @@ export async function getAssignment(id: string, now = new Date()): Promise<Assig
     student_id: string
     question_index: number
     attempt: number
+    payload: unknown
     correctness: number | string | null
+    feedback: string | null
     closed: boolean
     created_at: string
   }
-  const studentAttempts: StudentAttempt[] = ((attempts.data ?? []) as AttemptRow[]).map((t) => ({
+  const studentAttempts: DetailAttempt[] = ((attempts.data ?? []) as AttemptRow[]).map((t) => ({
     studentId: t.student_id,
     questionIndex: t.question_index,
     attempt: t.attempt,
+    payload: t.payload,
     correctness: t.correctness === null ? null : Number(t.correctness),
+    feedback: t.feedback,
     closed: t.closed,
     createdAt: t.created_at,
   }))
@@ -283,6 +291,7 @@ export async function getAssignment(id: string, now = new Date()): Promise<Assig
       studentAttempts,
       now,
     ),
+    attempts: studentAttempts,
     started: (progress.count ?? 0) > 0,
   }
 }

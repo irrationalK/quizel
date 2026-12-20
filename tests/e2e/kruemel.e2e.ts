@@ -91,4 +91,14 @@ test('Hausaufgabe von der Karte bis zur Übersicht der Lehrkraft', async ({ page
   await expect(teacher.getByRole('row', { name: /Tom K\./ })).toContainText('50 %')
   await expect(teacher.getByRole('row', { name: /Ali B\./ })).toContainText('fehlt')
   await expect(teacher.getByText(/2 \/ 3 erledigt/)).toBeVisible()
+
+  // Diagnose und Fragen-Statistik
+  await expect(teacher.getByRole('heading', { name: 'Diagnose nach Themen' })).toBeVisible()
+  await expect(
+    teacher.getByText(/2 von 3 haben sie bearbeitet · 1\. Versuch 33\s% · gesamt 67\s%/),
+  ).toBeVisible()
+  await expect(teacher.getByText(/Häufigster Fehler \(1×\)/)).toBeVisible()
+  const csv = page.waitForEvent('download')
+  await teacher.getByRole('button', { name: 'CSV je Kind' }).click()
+  expect((await csv).suggestedFilename()).toBe('brueche-7b-mathe-kinder.csv')
 })
