@@ -44,6 +44,12 @@ export function AssignmentsPage({ api = defaultApi, now }: { api?: Api; now?: Da
       ),
     [list],
   )
+  // Jahresübersicht des gewählten (bzw. einzigen) Kurses
+  const yearCourse = course
+    ? courses.find(([cid]) => cid === course)
+    : courses.length === 1
+      ? courses[0]
+      : undefined
   const shown = (list ?? []).filter((a) => !course || a.courseListId === course)
 
   return (
@@ -81,6 +87,13 @@ export function AssignmentsPage({ api = defaultApi, now }: { api?: Api; now?: Da
             ))}
           </select>
         </label>
+      )}
+      {yearCourse && (
+        <p>
+          <Link to={`/host/hausaufgaben/kurs/${yearCourse[0]}`}>
+            Jahresübersicht {yearCourse[1]} →
+          </Link>
+        </p>
       )}
       <div className={styles.groups}>
         {GROUPS.map(({ phase, title }) => {

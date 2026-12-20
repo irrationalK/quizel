@@ -101,4 +101,21 @@ test('Hausaufgabe von der Karte bis zur Übersicht der Lehrkraft', async ({ page
   const csv = page.waitForEvent('download')
   await teacher.getByRole('button', { name: 'CSV je Kind' }).click()
   expect((await csv).suggestedFilename()).toBe('brueche-7b-mathe-kinder.csv')
+
+  // Jahresübersicht: stimmt mit der Einzelübersicht überein
+  await teacher.getByRole('link', { name: '7b Mathe' }).click()
+  await expect(teacher.getByRole('heading', { name: 'Jahresübersicht 7b Mathe' })).toBeVisible()
+  const year = (name: string) => teacher.getByRole('row', { name: new RegExp(name) })
+  await expect(year('Lena M.').getByLabel('erledigt, 100 %')).toBeVisible()
+  await expect(year('Tom K.').getByLabel('verspätet, 50 %')).toBeVisible()
+  await expect(year('Ali B.').getByLabel('fehlt')).toHaveCount(2)
+  // ✓ ⏰ fehlt ⌀
+  await expect(year('Lena M.').getByRole('cell').nth(0)).toHaveText('1')
+  await expect(year('Lena M.').getByRole('cell').nth(2)).toHaveText('1')
+  await expect(year('Lena M.').getByRole('cell').nth(3)).toHaveText(/50\s%/)
+  await expect(year('Tom K.').getByRole('cell').nth(1)).toHaveText('1')
+  await expect(year('Tom K.').getByRole('cell').nth(3)).toHaveText(/25\s%/)
+  const yearCsv = page.waitForEvent('download')
+  await teacher.getByRole('button', { name: 'CSV herunterladen' }).click()
+  expect((await yearCsv).suggestedFilename()).toBe('jahresuebersicht-7b-mathe.csv')
 })

@@ -129,8 +129,9 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
           <Card className={page.stack}>
             <h1>{detail.title}</h1>
             <p>
-              {detail.courseName} · Freigabe {dateTimeFormat.format(new Date(detail.releaseAt))} ·
-              Frist {dateTimeFormat.format(new Date(detail.dueAt))}
+              <Link to={`/host/hausaufgaben/kurs/${detail.courseListId}`}>{detail.courseName}</Link>{' '}
+              · Freigabe {dateTimeFormat.format(new Date(detail.releaseAt))} · Frist{' '}
+              {dateTimeFormat.format(new Date(detail.dueAt))}
             </p>
             {detail.note && <p className={page.muted}>Hinweis: {detail.note}</p>}
             <p>
