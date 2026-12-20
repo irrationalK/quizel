@@ -156,9 +156,12 @@ jobs:
             echo "::notice::Keine FTP-Zugangsdaten für Quizel – Upload übersprungen."
             exit 0
           fi
-          # Erst neue Dateien dazu, dann Veraltetes löschen (alte Chunks: ErrorBoundary lädt neu)
+          # Reihenfolge: erst alles außer HTML (neue Programmdateien), dann die HTML-Seiten,
+          # zuletzt Veraltetes löschen – sonst zeigt index.html während des Uploads auf
+          # Dateien, die noch fehlen (weiße Seite). Alte Chunks: ErrorBoundary lädt neu.
           lftp -c "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate yes; \
             open --env-password -u \"$FTP_USER\" \"$FTP_HOST\"; \
+            mirror -R --no-perms --verbose=1 --exclude-glob '*.html' dist/ /; \
             mirror -R --no-perms --verbose=1 dist/ /; \
             mirror -R --no-perms --delete --verbose=1 dist/ /"
       - name: Startseite hochladen (pausenbrot.net)
@@ -177,6 +180,7 @@ jobs:
           fi
           lftp -c "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate yes; \
             open --env-password -u \"$FTP_USER\" \"$FTP_HOST\"; \
+            mirror -R --no-perms --verbose=1 --exclude-glob '*.html' dist-site/ /; \
             mirror -R --no-perms --verbose=1 dist-site/ /; \
             mirror -R --no-perms --delete --verbose=1 dist-site/ /"
 
