@@ -1,11 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import page from '../../app/Page.module.css'
-import { overviewStats, scorePercent, type QuestionCell } from '../../core/kruemel'
+import { toCsv } from '../../core/csv'
+import {
+  assignmentStats,
+  assignmentStudentRows,
+  assignmentSummaryRows,
+  overviewStats,
+  scorePercent,
+  type QuestionCell,
+} from '../../core/kruemel'
 import { deleteAssignment, getAssignment, type AssignmentDetail } from '../../lib/kruemel'
 import { getLogicFor } from '../../questions/logicRegistry'
 import { Button, Card } from '../../ui'
+import { downloadFile, slugify } from '../library/download'
 import lib from '../library/Library.module.css'
+import { QuestionCard, TagCard } from './AssignmentStats'
 import { dateTimeFormat } from './format'
 import styles from './Kruemel.module.css'
 import { StatusBadge } from './StatusBadge'
@@ -51,6 +61,31 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
   }, [api, id])
 
   const stats = useMemo(() => (detail ? overviewStats(detail.rows) : null), [detail])
+  const questionStats = useMemo(
+    () =>
+      detail
+        ? assignmentStats({
+            questions: detail.questions,
+            students: detail.rows.map((r) => r.student),
+            attempts: detail.attempts,
+            logicFor: getLogicFor,
+          })
+        : null,
+    [detail],
+  )
+
+  function download(kind: 'uebersicht' | 'kinder') {
+    if (!detail || !questionStats) return
+    const rows =
+      kind === 'uebersicht'
+        ? assignmentSummaryRows(questionStats)
+        : assignmentStudentRows(
+            detail.questions.map((q) => q.type),
+            detail.rows,
+          )
+    const base = `${slugify(detail.title)}-${slugify(detail.courseName)}`
+    downloadFile(`${base}-${kind}.csv`, toCsv(rows), 'text/csv')
+  }
   const kinds = useMemo(
     () =>
       detail?.questions.map((q): Kind => {
@@ -107,6 +142,12 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
               {stats.averageScore !== null && ` · ⌀ ${scorePercent(stats.averageScore)} %`}
             </p>
             <div className={lib.actions}>
+              <Button size="sm" onClick={() => download('kinder')}>
+                CSV je Kind
+              </Button>
+              <Button tone="paper" size="sm" onClick={() => download('uebersicht')}>
+                CSV Übersicht
+              </Button>
               <Button
                 tone="paper"
                 size="sm"
@@ -177,6 +218,18 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
             bearbeitet · (2) im 2. Versuch · · Infofolie. Das Ergebnis ist der Durchschnitt der
             besten Versuche (ohne Umfragen und Infofolien); nicht bearbeitete Fragen zählen 0.
           </p>
+
+          {questionStats && detail.rows.length > 0 && (
+            <>
+              <TagCard stats={questionStats} />
+              <section className={page.stack} aria-label="Fragen">
+                <h2>Fragen</h2>
+                {questionStats.questions.map((s) => (
+                  <QuestionCard key={s.index} stats={s} />
+                ))}
+              </section>
+            </>
+          )}
         </>
       )}
     </div>

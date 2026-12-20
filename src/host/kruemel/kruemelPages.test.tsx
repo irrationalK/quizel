@@ -186,6 +186,28 @@ describe('Hausaufgaben-Seiten', () => {
       settings: { shuffleOptions: true },
       questions: quiz.questions,
       started: true,
+      attempts: [
+        {
+          studentId: 's1',
+          questionIndex: 0,
+          attempt: 1,
+          payload: { value: false },
+          correctness: 0,
+          feedback: 'Achte auf das Vorzeichen.',
+          closed: false,
+          createdAt: '2027-01-11T09:00:00Z',
+        },
+        {
+          studentId: 's1',
+          questionIndex: 0,
+          attempt: 2,
+          payload: { value: true },
+          correctness: 1,
+          feedback: null,
+          closed: true,
+          createdAt: '2027-01-12T09:00:00Z',
+        },
+      ],
       rows: [
         {
           student: { id: 's1', name: 'Lena M.', active: true },
@@ -224,6 +246,13 @@ describe('Hausaufgaben-Seiten', () => {
     const tom = screen.getByText('Tom K.').closest('tr')!
     expect(within(tom).getByText('fehlt')).toBeTruthy()
     expect(screen.getByText(/1 \/ 2 erledigt/)).toBeTruthy()
+    // Fragen-Statistik: 1 von 2 Kindern, im 2. Versuch richtig
+    expect(
+      screen.getByText(/1 von 2 haben sie bearbeitet · 1. Versuch 0 % · gesamt 50 %/),
+    ).toBeTruthy()
+    expect(screen.getByText(/1× zweiter Versuch, davon 1 dann richtig/)).toBeTruthy()
+    expect(screen.getByText(/Häufigster Fehler \(1×\)/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'CSV je Kind' })).toBeTruthy()
   })
 })
 
@@ -240,6 +269,7 @@ describe('Hausaufgabe bearbeiten', () => {
     settings: { shuffleOptions: true },
     questions: quiz.questions,
     rows: [],
+    attempts: [],
     started: false,
   }
   const newQuiz: StoredQuiz = { ...quiz, questions: [...quiz.questions, ...quiz.questions] }

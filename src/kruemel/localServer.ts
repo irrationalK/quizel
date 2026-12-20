@@ -245,6 +245,7 @@ export class LocalKruemelServer {
             this.attempts.filter((t) => t.assignmentId === id),
             this.now(),
           ),
+          attempts: this.attempts.filter((t) => t.assignmentId === id),
           started: this.attempts.some((t) => t.assignmentId === id),
         }
       },
