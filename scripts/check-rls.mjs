@@ -83,6 +83,13 @@ if (signInError) {
     'game_questions',
     'team_round_hints',
     'answer_drafts',
+    'kruemel_students',
+    'kruemel_devices',
+    'assignments',
+    'assignment_questions',
+    'assignment_progress',
+    'assignment_attempts',
+    'assignment_drafts',
   ]) {
     await expectNoRows(t)
   }
@@ -182,6 +189,49 @@ if (signInError) {
     !used.error && used.data === null,
     'Speicherverbrauch für SuS nicht sichtbar',
     used.error?.message,
+  )
+
+  // Krümel (Hausaufgaben): ohne Karte nichts lesbar, Prüf-RPCs nur für die Edge Function
+  const me = await client.rpc('kruemel_me')
+  report(!me.error && me.data === null, 'Krümel: ohne Karte nicht angemeldet', me.error?.message)
+  const redeem = await client.rpc('kruemel_redeem_card', { p_code: 'AAAA-AAAA' })
+  report(
+    !redeem.error && redeem.data?.ok === false,
+    'Krümel: falscher Karten-Code abgelehnt',
+    redeem.error?.message,
+  )
+  await expectRpcError(
+    'kruemel_save_draft',
+    { p_assignment_id: fakeId, p_question_index: 0, p_payload: {} },
+    /not_signed_in/,
+  )
+  await expectRpcError(
+    'kruemel_attempt_context',
+    { p_user_id: fakeId, p_assignment_id: fakeId, p_question_index: 0 },
+    /permission denied/,
+  )
+  await expectRpcError(
+    'kruemel_record_attempt',
+    {
+      p_user_id: fakeId,
+      p_assignment_id: fakeId,
+      p_question_index: 0,
+      p_payload: {},
+      p_correctness: 1,
+      p_feedback: null,
+      p_reveal: null,
+    },
+    /permission denied/,
+  )
+  await expectRpcError('kruemel_sync_students', { p_course_list_id: fakeId }, /forbidden/)
+  const check = await client.functions.invoke('kruemel-check', {
+    body: { assignmentId: fakeId, questionIndex: 0, payload: { value: true } },
+  })
+  const status = check.response?.status
+  report(
+    status === 401,
+    'Edge Function kruemel-check: ohne Karte abgelehnt',
+    status === 404 ? 'Funktion nicht gefunden – deployt?' : `Status ${status ?? '–'}`,
   )
 
   await client.auth.signOut()

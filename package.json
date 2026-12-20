@@ -11,6 +11,8 @@
     "dev:site": "vite --config vite.site.config.ts",
     "build": "tsc -b && vite build",
     "build:site": "vite build --config vite.site.config.ts",
+    "build:edge": "vite build --config vite.edge.config.ts --logLevel warn",
+    "deploy:edge": "npm run build:edge && npx -y supabase@2 functions deploy kruemel-check --no-verify-jwt --use-api",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "oxlint",

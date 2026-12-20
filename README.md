@@ -112,6 +112,17 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
    `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY`). GitHub schaltet geplante Workflows ab,
    wenn 60 Tage lang nichts im Repository passiert – dann unter Actions wieder aktivieren.
 
+8. **Krümel – Edge Function `kruemel-check`** (prüft Hausaufgaben auf dem Server, Lösungen bleiben
+   geheim): Die Logik steht in `src/kruemel/check/` und wird mit `npm run build:edge` nach
+   `supabase/functions/kruemel-check/bundle/` gebündelt (nicht im Repository). Deployt wird
+   automatisch im Workflow „CI & Deploy“, sobald das Secret `SUPABASE_ACCESS_TOKEN` gesetzt ist
+   (Supabase → Account → Access Tokens). Von Hand: `SUPABASE_ACCESS_TOKEN=… npm run deploy:edge
+-- --project-ref <ref>`. Die Schlüssel (`SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+   `SUPABASE_SERVICE_ROLE_KEY`) setzt Supabase selbst für die Funktion; sie gehören nie ins
+   Repository. Die JWT-Prüfung des Gateways ist aus (`--no-verify-jwt`), die Funktion prüft die
+   Sitzung selbst über `/auth/v1/user`. Kontrolle: `npm run test:rls` meldet „Edge Function
+   kruemel-check: ohne Karte abgelehnt“.
+
 ### Tests
 
 | Befehl                                          | Zweck                                                                                                                                                                       |
@@ -195,6 +206,7 @@ Repository → Settings → Secrets and variables → Actions:
 - **Secrets:** `FTP_HOST` (FTP-Server aus dem KAS), `FTP_QUIZEL_USER`, `FTP_QUIZEL_PASSWORD`,
   `FTP_SITE_USER`, `FTP_SITE_PASSWORD`. Ohne Secrets wird der Upload übersprungen.
   Hochgeladen wird per FTPS (verschlüsselt); veraltete Dateien werden danach gelöscht.
+- **Secret** `SUPABASE_ACCESS_TOKEN` (optional): deployt die Edge Function `kruemel-check`.
 
 ### Übergang von GitHub Pages
 
