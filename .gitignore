@@ -38,3 +38,4 @@ coverage
 # Lasttest (npm run simulate): Build und gemerkte anonyme Sitzungen
 .sim
 .simulate-sessions.json
+supabase/functions/*/bundle
