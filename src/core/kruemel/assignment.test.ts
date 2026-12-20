@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BaseQuestion } from '../types'
 import { getLogicFor } from '../../questions/logicRegistry'
 import {
+  assignmentEditRules,
   assignmentOverview,
   assignmentPhase,
   assignmentSnapshot,
@@ -114,5 +115,25 @@ describe('Übersicht', () => {
 
   it('Kennzahlen', () => {
     expect(overviewStats(rows)).toEqual({ total: 3, finished: 1, started: 2, averageScore: 0.5 })
+  })
+})
+
+describe('assignmentEditRules', () => {
+  const now = new Date('2027-01-10T12:00:00Z')
+  it('vor der Freigabe: alles änderbar', () => {
+    expect(assignmentEditRules('2027-01-11T08:00:00Z', false, now)).toEqual({
+      everything: true,
+      release: true,
+    })
+  })
+  it('nach der Freigabe: Freigabe nur, solange niemand angefangen hat', () => {
+    expect(assignmentEditRules('2027-01-09T08:00:00Z', false, now)).toEqual({
+      everything: false,
+      release: true,
+    })
+    expect(assignmentEditRules('2027-01-09T08:00:00Z', true, now)).toEqual({
+      everything: false,
+      release: false,
+    })
   })
 })

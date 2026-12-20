@@ -107,6 +107,13 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
               {stats.averageScore !== null && ` · ⌀ ${scorePercent(stats.averageScore)} %`}
             </p>
             <div className={lib.actions}>
+              <Button
+                tone="paper"
+                size="sm"
+                onClick={() => navigate(`/host/hausaufgaben/${detail.id}/bearbeiten`)}
+              >
+                Bearbeiten
+              </Button>
               <Button tone="red-soft" size="sm" disabled={busy} onClick={() => void onDelete()}>
                 Löschen
               </Button>

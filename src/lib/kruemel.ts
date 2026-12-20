@@ -22,6 +22,9 @@ const MESSAGES: Record<string, string> = {
   dates_invalid: 'Die Abgabefrist muss nach der Freigabe liegen.',
   questions_invalid: 'Das Quiz enthält keine gültigen Fragen.',
   assignment_started: 'Die Freigabe lässt sich nicht mehr ändern – es hat schon jemand angefangen.',
+  assignment_released:
+    'Nach der Freigabe lassen sich nur noch Titel, Hinweis und Frist ändern (die Freigabe nur, solange niemand angefangen hat).',
+  title_invalid: 'Bitte einen Titel angeben (höchstens 200 Zeichen).',
 }
 
 function fail(message: string, error?: DbError | null): never {
@@ -211,6 +214,8 @@ export type AssignmentDetail = {
   settings: AssignmentSettings
   questions: BaseQuestion[]
   rows: StudentRow[]
+  /** hat schon jemand etwas abgegeben? (dann ist die Freigabe fest) */
+  started: boolean
 }
 
 export async function getAssignment(id: string, now = new Date()): Promise<AssignmentDetail> {
@@ -223,7 +228,7 @@ export async function getAssignment(id: string, now = new Date()): Promise<Assig
   if (error || !data) fail('Die Hausaufgabe wurde nicht gefunden.', error)
   const a = data as unknown as AssignmentRow
 
-  const [questions, students, attempts] = await Promise.all([
+  const [questions, students, attempts, progress] = await Promise.all([
     client.from('assignment_questions').select('questions').eq('assignment_id', id).single(),
     client
       .from('kruemel_students')
@@ -233,10 +238,15 @@ export async function getAssignment(id: string, now = new Date()): Promise<Assig
       .from('assignment_attempts')
       .select('student_id, question_index, attempt, correctness, closed, created_at')
       .eq('assignment_id', id),
+    client
+      .from('assignment_progress')
+      .select('student_id', { count: 'exact', head: true })
+      .eq('assignment_id', id),
   ])
   if (questions.error) fail('Die Fragen konnten nicht geladen werden.', questions.error)
   if (students.error) fail('Die Kinder konnten nicht geladen werden.', students.error)
   if (attempts.error) fail('Die Ergebnisse konnten nicht geladen werden.', attempts.error)
+  if (progress.error) fail('Die Ergebnisse konnten nicht geladen werden.', progress.error)
 
   const qs = (questions.data?.questions ?? []) as BaseQuestion[]
   type AttemptRow = {
@@ -273,7 +283,40 @@ export async function getAssignment(id: string, now = new Date()): Promise<Assig
       studentAttempts,
       now,
     ),
+    started: (progress.count ?? 0) > 0,
   }
+}
+
+export type AssignmentUpdate = {
+  id: string
+  title: string
+  note: string
+  releaseAt: Date
+  dueAt: Date
+  /** nur vor der Freigabe; weglassen = bleibt */
+  courseListId?: string
+  settings?: AssignmentSettings
+  /** nur vor der Freigabe: Fragen neu aus dem Quiz übernehmen */
+  questions?: readonly BaseQuestion[]
+}
+
+/** Hausaufgabe bearbeiten (Regeln prüft die Datenbank, KRUEMEL.md 4). */
+export async function updateAssignment(input: AssignmentUpdate): Promise<void> {
+  const client = requireSupabase()
+  if (input.courseListId) await syncStudents(input.courseListId)
+  const snapshot = input.questions ? assignmentSnapshot(input.questions, getLogicFor) : null
+  const { error } = await client.rpc('update_assignment', {
+    p_id: input.id,
+    p_title: input.title.trim(),
+    p_note: input.note.trim() || null,
+    p_release_at: input.releaseAt.toISOString(),
+    p_due_at: input.dueAt.toISOString(),
+    p_course_list_id: input.courseListId ?? null,
+    p_settings: input.settings ?? null,
+    p_questions: snapshot?.questions ?? null,
+    p_public_questions: snapshot?.publicQuestions ?? null,
+  })
+  if (error) fail('Die Hausaufgabe konnte nicht gespeichert werden.', error)
 }
 
 export async function deleteAssignment(id: string): Promise<void> {

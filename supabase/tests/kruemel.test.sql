@@ -111,7 +111,7 @@ select tests.fails(format('update public.assignments set public_questions = %L w
   '[]', :'ha'), '%permission denied%', 'Fragen einer Hausaufgabe sind unveränderlich');
 select tests.admin();
 select tests.fails(format('update public.assignments set course_list_id = gen_random_uuid() where id = %L',
-  :'ha'), 'assignment_fixed', 'Kurs einer Hausaufgabe ist unveränderlich (auch für Admins)');
+  :'ha'), 'assignment_released', 'Kurs einer freigegebenen Hausaufgabe ist unveränderlich (auch für Admins)');
 select tests.login(:rt, false);
 
 select tests.login(:rx, false);

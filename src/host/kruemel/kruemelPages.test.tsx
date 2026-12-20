@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import type { AssignmentDetail, AssignmentSummary, KruemelStudent } from '../../lib/kruemel'
 import type { StoredQuiz } from '../../lib/quizzes'
+import { AssignmentEditPage } from './AssignmentEditPage'
 import { AssignmentPage } from './AssignmentPage'
 import { AssignmentsPage } from './AssignmentsPage'
 import { AssignPage } from './AssignPage'
@@ -184,6 +185,7 @@ describe('Hausaufgaben-Seiten', () => {
       dueAt: '2027-01-12T08:00:00Z',
       settings: { shuffleOptions: true },
       questions: quiz.questions,
+      started: true,
       rows: [
         {
           student: { id: 's1', name: 'Lena M.', active: true },
@@ -222,5 +224,102 @@ describe('Hausaufgaben-Seiten', () => {
     const tom = screen.getByText('Tom K.').closest('tr')!
     expect(within(tom).getByText('fehlt')).toBeTruthy()
     expect(screen.getByText(/1 \/ 2 erledigt/)).toBeTruthy()
+  })
+})
+
+describe('Hausaufgabe bearbeiten', () => {
+  const base: AssignmentDetail = {
+    id: 'a1',
+    title: 'Brüche',
+    note: null,
+    quizId: 'quiz1',
+    courseListId: 'c1',
+    courseName: '7a',
+    releaseAt: new Date(2027, 0, 6, 8, 0).toISOString(),
+    dueAt: new Date(2027, 0, 12, 8, 0).toISOString(),
+    settings: { shuffleOptions: true },
+    questions: quiz.questions,
+    rows: [],
+    started: false,
+  }
+  const newQuiz: StoredQuiz = { ...quiz, questions: [...quiz.questions, ...quiz.questions] }
+
+  function renderEdit(detail: AssignmentDetail, now: Date) {
+    const updateAssignment = vi.fn(async () => {})
+    render(
+      <MemoryRouter initialEntries={['/host/hausaufgaben/a1/bearbeiten']}>
+        <Routes>
+          <Route
+            path="/host/hausaufgaben/:id/bearbeiten"
+            element={
+              <AssignmentEditPage
+                now={now}
+                api={{
+                  getAssignment: async () => detail,
+                  listCourseLists: async () => courses,
+                  getQuiz: async () => newQuiz,
+                  updateAssignment,
+                }}
+              />
+            }
+          />
+          <Route path="/host/hausaufgaben/:id" element={<p>Übersicht</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    return updateAssignment
+  }
+
+  it('vor der Freigabe: Kurs, Mischen und Fragen änderbar', async () => {
+    const update = renderEdit(base, new Date(2027, 0, 5, 14, 0))
+    const course = (await screen.findByLabelText('Kursliste')) as HTMLSelectElement
+    expect(course.disabled).toBe(false)
+    fireEvent.change(course, { target: { value: 'c2' } })
+    fireEvent.change(screen.getByLabelText('Titel'), { target: { value: 'Brüche 2' } })
+    fireEvent.click(await screen.findByRole('switch', { name: /Fragen neu aus dem Quiz/ }))
+    fireEvent.click(screen.getByRole('switch', { name: /mischen/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+    expect(await screen.findByText('Übersicht')).toBeTruthy()
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'a1',
+        title: 'Brüche 2',
+        courseListId: 'c2',
+        settings: { shuffleOptions: false },
+        questions: newQuiz.questions,
+        dueAt: new Date(2027, 0, 12, 8, 0),
+      }),
+    )
+  })
+
+  it('nach der Freigabe: Kurs und Mischen gesperrt, Frist änderbar', async () => {
+    const update = renderEdit(base, new Date(2027, 0, 7, 14, 0))
+    const course = (await screen.findByLabelText('Kursliste')) as HTMLSelectElement
+    expect(course.disabled).toBe(true)
+    expect((screen.getByRole('switch', { name: /mischen/ }) as HTMLInputElement).disabled).toBe(
+      true,
+    )
+    expect(screen.queryByRole('switch', { name: /Fragen neu/ })).toBeNull()
+    expect((screen.getByLabelText('Freigabe') as HTMLInputElement).disabled).toBe(false)
+    fireEvent.change(screen.getByLabelText('Abgabefrist'), {
+      target: { value: '2027-01-14T08:00' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+    await screen.findByText('Übersicht')
+    const arg = (update.mock.calls[0] as unknown as [Record<string, unknown>])[0]
+    expect(arg.dueAt).toEqual(new Date(2027, 0, 14, 8, 0))
+    expect(arg).not.toHaveProperty('courseListId')
+    expect(arg).not.toHaveProperty('questions')
+  })
+
+  it('jemand hat angefangen: Freigabe bleibt', async () => {
+    const update = renderEdit({ ...base, started: true }, new Date(2027, 0, 7, 14, 0))
+    const release = (await screen.findByLabelText('Freigabe')) as HTMLInputElement
+    expect(release.disabled).toBe(true)
+    expect(screen.getByText(/schon jemand angefangen/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+    await screen.findByText('Übersicht')
+    const arg = (update.mock.calls[0] as unknown as [{ releaseAt: Date }])[0]
+    expect(arg.releaseAt.toISOString()).toBe(base.releaseAt)
   })
 })

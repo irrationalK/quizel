@@ -171,3 +171,14 @@
     box-shadow: none;
   }
 }
+
+.fieldHint {
+  margin-top: calc(-1 * var(--s2));
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.locked {
+  background: var(--sand);
+  color: var(--muted);
+}
