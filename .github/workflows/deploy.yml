@@ -50,15 +50,11 @@ jobs:
           # Öffentliche Werte (Repository-Variablen), KEIN service_role-Schlüssel
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-          # Eigene Adresse von Krümel (sobald gesetzt: QR-Codes der Karten zeigen dorthin,
-          # …/kruemel.html neben Quizel leitet weiter)
-          VITE_KRUEMEL_URL: ${{ vars.KRUEMEL_URL }}
       - name: Build Krümel (für kruemel.pausenbrot.net)
         run: npm run build:kruemel
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-          VITE_KRUEMEL_URL: ${{ vars.KRUEMEL_URL }}
       - name: Build Startseite (pausenbrot.net)
         run: npm run build:site
       - name: Build Edge Function kruemel-check

@@ -221,11 +221,7 @@ Die SuS-Seite von Krümel (Hausaufgaben) läuft unter **https://kruemel.pausenbr
 3. GitHub: Secrets `FTP_KRUEMEL_USER` und `FTP_KRUEMEL_PASSWORD` (gleicher `FTP_HOST`).
    Ohne sie wird Krümel nicht hochgeladen.
 4. Nach dem nächsten Deploy `https://kruemel.pausenbrot.net/` öffnen und eine Karte testen.
-5. Dann Variable `KRUEMEL_URL` = `https://kruemel.pausenbrot.net/` setzen und den Workflow erneut
-   laufen lassen: Neu gedruckte Karten zeigen auf die neue Adresse, und
-   `quizel.pausenbrot.net/kruemel.html` leitet dorthin weiter (alte Karten funktionieren weiter).
-   Geräte, die bisher unter der alten Adresse angemeldet waren, müssen ihre Karte einmal neu
-   scannen (die Anmeldung gilt im Browser je Adresse).
+   Die QR-Codes der Karten zeigen fest auf diese Adresse (`src/host/kruemel/kruemelUrl.ts`).
 
 ### Übergang von GitHub Pages
 

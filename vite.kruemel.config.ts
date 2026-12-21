@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 
 // Krümel (Hausaufgaben, SuS-Seite) für https://kruemel.pausenbrot.net/ (KRUEMEL.md 2).
-// Gleicher Einstieg wie …/kruemel.html in Quizel, hier aber als index.html.
+// Einstieg kruemel.html (im Entwicklungsserver unter …/kruemel.html), im Build als index.html.
 const asIndex: Plugin = {
   name: 'kruemel-as-index',
   apply: 'build',
