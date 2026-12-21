@@ -33,7 +33,7 @@ vi.mock('../../lib/quizzes', () => ({
 vi.mock('../../lib/teamPresets', () => ({ listTeamPresets: async () => presets }))
 vi.mock('../../lib/courseLists', () => ({
   listCourseLists: async () => [
-    { id: 'c1', name: 'EF Mathe', members: ['Tom K.', 'Lena M.', 'Ali B.'], updatedAt: '' },
+    { id: 'c1', name: 'EF Mathe', members: ['Carl G.', 'Albert E.', 'Alan T.'], updatedAt: '' },
   ],
 }))
 vi.mock('../../lib/gameBackend', () => ({ createHostBackend: () => ({ createGame }) }))
@@ -157,7 +157,7 @@ describe('Spiel einrichten', () => {
     expect(createGame).toHaveBeenCalledWith(
       'quiz1',
       expect.objectContaining({ nicknameMode: 'roster' }),
-      { mode: 'single', codes: ['Ali B.', 'Lena M.', 'Tom K.'] },
+      { mode: 'single', codes: ['Alan T.', 'Albert E.', 'Carl G.'] },
     )
   })
 

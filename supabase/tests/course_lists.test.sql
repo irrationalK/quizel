@@ -14,7 +14,7 @@ insert into private.teachers (user_id) values (:kt), (:kx);
 
 -- Kurslisten
 select tests.login(:kt, false);
-insert into public.course_lists (name, members) values ('EF Mathe', '{"Lena M.","Tom K.","Ali B."}')
+insert into public.course_lists (name, members) values ('EF Mathe', '{"Albert E.","Carl G.","Alan T."}')
 returning id as kl \gset
 select tests.ok((select cardinality(members) from public.course_lists where id = :'kl') = 3,
   'Kursliste wird gespeichert');
@@ -34,44 +34,44 @@ insert into public.quizzes (title, questions)
 values ('Kurs', '[{"id":"q1","type":"truefalse","correct":true}]') returning id as kq \gset
 select r ->> 'game_id' as kg, r ->> 'pin' as kpin
 from public.create_game(:'kq', 'single', '{"nicknameMode":"roster"}',
-  '{"codes":["Lena M.","Tom K.","Ali B."]}') r \gset
+  '{"codes":["Albert E.","Carl G.","Alan T."]}') r \gset
 select r ->> 'game_id' as kfree
 from public.create_game(:'kq', 'single', '{}') r \gset
 
 select tests.login(:ka, true);
-select public.join_game(:'kpin', null, 'Tom K.') ->> 'player_id' as pa \gset
+select public.join_game(:'kpin', null, 'Carl G.') ->> 'player_id' as pa \gset
 select tests.login(:kb, true);
-select public.join_game(:'kpin', null, 'Lena M.') ->> 'player_id' as pb \gset
+select public.join_game(:'kpin', null, 'Albert E.') ->> 'player_id' as pb \gset
 
 -- nur die Besitzerin
-select tests.fails(format('select public.assign_roster_name(%L, %L, %L)', :'kg', :'pa', 'Lena M.'),
+select tests.fails(format('select public.assign_roster_name(%L, %L, %L)', :'kg', :'pa', 'Albert E.'),
   'forbidden', 'SuS können keine Namen tauschen');
 select tests.login(:kx, false);
-select tests.fails(format('select public.assign_roster_name(%L, %L, %L)', :'kg', :'pa', 'Lena M.'),
+select tests.fails(format('select public.assign_roster_name(%L, %L, %L)', :'kg', :'pa', 'Albert E.'),
   'forbidden', 'Fremde Lehrkraft kann keine Namen tauschen');
 
 select tests.login(:kt, false);
 select tests.fails(format('select public.assign_roster_name(%L, %L, %L)', :'kg', :'pa', 'Max'),
   'code_invalid', 'Nur Namen aus der Liste');
-select tests.fails(format('select public.assign_roster_name(%L, %L, %L)', :'kfree', :'pa', 'Lena M.'),
+select tests.fails(format('select public.assign_roster_name(%L, %L, %L)', :'kfree', :'pa', 'Albert E.'),
   'not_roster', 'Nur im Spiel mit Kursliste');
 
 -- freier Name: einfach zuweisen
-select public.assign_roster_name(:'kg', :'pa', 'Ali B.') as r1 \gset
+select public.assign_roster_name(:'kg', :'pa', 'Alan T.') as r1 \gset
 select tests.ok((:'r1'::jsonb ->> 'swapped_with') is null
-  and (select nickname from public.players where id = :'pa') = 'Ali B.',
+  and (select nickname from public.players where id = :'pa') = 'Alan T.',
   'Freier Name wird zugewiesen');
 
 -- vergebener Name: tauschen
-select public.assign_roster_name(:'kg', :'pa', 'Lena M.') as r2 \gset
+select public.assign_roster_name(:'kg', :'pa', 'Albert E.') as r2 \gset
 select tests.ok((:'r2'::jsonb ->> 'swapped_with') = :'pb'
-  and (select nickname from public.players where id = :'pa') = 'Lena M.'
-  and (select nickname from public.players where id = :'pb') = 'Ali B.',
+  and (select nickname from public.players where id = :'pa') = 'Albert E.'
+  and (select nickname from public.players where id = :'pb') = 'Alan T.',
   'Vergebener Name: beide tauschen');
-select tests.ok((public.assign_roster_name(:'kg', :'pa', 'Lena M.') ->> 'nickname') = 'Lena M.',
+select tests.ok((public.assign_roster_name(:'kg', :'pa', 'Albert E.') ->> 'nickname') = 'Albert E.',
   'Eigener Name: nichts passiert');
 
 -- frei gewordener Name kann beim Beitritt gewählt werden
 select tests.login(:kc, true);
-select tests.ok((public.join_game(:'kpin', null, 'Tom K.') ->> 'nickname') = 'Tom K.',
+select tests.ok((public.join_game(:'kpin', null, 'Carl G.') ->> 'nickname') = 'Carl G.',
   'Frei gewordener Name ist wieder wählbar');

@@ -23,9 +23,9 @@ const questions = [
 ] as unknown as BaseQuestion[]
 
 const students = [
-  { id: 'lena', name: 'Lena', active: true },
-  { id: 'tom', name: 'Tom', active: true },
-  { id: 'ali', name: 'Ali', active: true },
+  { id: 'albert', name: 'Albert', active: true },
+  { id: 'carl', name: 'Carl', active: true },
+  { id: 'alan', name: 'Alan', active: true },
   { id: 'alt', name: 'Alt', active: false },
 ]
 
@@ -50,14 +50,14 @@ function attempt(
 }
 
 const attempts = [
-  attempt('lena', 0, 1, { value: true }, 1),
-  attempt('lena', 1, 1, { selected: ['a'] }, 0, 'Nenner nicht addieren!'),
-  attempt('lena', 1, 2, { selected: ['b'] }, 1),
-  attempt('lena', 3, 1, { selected: ['s'] }, null),
-  attempt('tom', 0, 1, { value: false }, 0),
-  attempt('tom', 0, 2, { value: false }, 0),
-  attempt('tom', 1, 1, { selected: ['a'] }, 0, 'Nenner nicht addieren!'),
-  attempt('tom', 1, 2, { selected: ['a'] }, 0, 'Nenner nicht addieren!'),
+  attempt('albert', 0, 1, { value: true }, 1),
+  attempt('albert', 1, 1, { selected: ['a'] }, 0, 'Nenner nicht addieren!'),
+  attempt('albert', 1, 2, { selected: ['b'] }, 1),
+  attempt('albert', 3, 1, { selected: ['s'] }, null),
+  attempt('carl', 0, 1, { value: false }, 0),
+  attempt('carl', 0, 2, { value: false }, 0),
+  attempt('carl', 1, 1, { selected: ['a'] }, 0, 'Nenner nicht addieren!'),
+  attempt('carl', 1, 2, { selected: ['a'] }, 0, 'Nenner nicht addieren!'),
   // nicht mehr in der Liste, ohne Abgaben: zählt nicht
   attempt('fremd', 0, 1, { value: true }, 1),
 ]
@@ -142,11 +142,11 @@ describe('assignmentStats', () => {
       'F2 richtig (%)',
       'F2 Versuche',
     ])
-    const lena = rows.find((r) => r[0] === 'Lena')!
-    expect(lena.slice(0, 3)).toEqual(['Lena', 'erledigt', 100])
-    expect(lena.slice(6)).toEqual([100, 1, 100, 2])
-    const ali = rows.find((r) => r[0] === 'Ali')!
-    expect(ali.slice(1, 3)).toEqual(['fehlt', null])
-    expect(ali.slice(6)).toEqual([null, 0, null, 0])
+    const albert = rows.find((r) => r[0] === 'Albert')!
+    expect(albert.slice(0, 3)).toEqual(['Albert', 'erledigt', 100])
+    expect(albert.slice(6)).toEqual([100, 1, 100, 2])
+    const alan = rows.find((r) => r[0] === 'Alan')!
+    expect(alan.slice(1, 3)).toEqual(['fehlt', null])
+    expect(alan.slice(6)).toEqual([null, 0, null, 0])
   })
 })

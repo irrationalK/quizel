@@ -22,7 +22,7 @@ const team = (name: string, members: string[] = [], i = 0): TeamSpec => ({
 describe('parseCodes', () => {
   it('trennt an Komma, Semikolon und Zeilenumbruch', () => {
     expect(parseCodes('AB, CD;EF\nGH\r\n  IJ  ,,')).toEqual(['AB', 'CD', 'EF', 'GH', 'IJ'])
-    expect(parseCodes('Anna  B.')).toEqual(['Anna B.'])
+    expect(parseCodes('Alan  T.')).toEqual(['Alan T.'])
     expect(parseCodes('  ')).toEqual([])
   })
 })
@@ -108,11 +108,11 @@ describe('buildGameSetup', () => {
   it('Einzelmodus mit Kursliste', () => {
     expect(
       buildGameSetup('single', resolveSettings({ nicknameMode: 'roster' }), teams, [
-        'Tom K.',
-        ' Ali  B. ',
-        'Tom K.',
+        'Carl G.',
+        ' Alan  T. ',
+        'Carl G.',
       ]),
-    ).toEqual({ mode: 'single', codes: ['Ali B.', 'Tom K.'] })
+    ).toEqual({ mode: 'single', codes: ['Alan T.', 'Carl G.'] })
     expect(buildGameSetup('single', DEFAULT_SETTINGS, teams)).toEqual({ mode: 'single' })
     expect(presetCodes([team('A', ['b', 'a', 'b'])])).toEqual(['a', 'b'])
   })

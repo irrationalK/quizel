@@ -79,10 +79,10 @@ describe('Host-Robustheit', () => {
     const { gameId, pin } = await server.host.createGame(
       quizId,
       { nicknameMode: 'roster' },
-      { mode: 'single', codes: ['Ali B.', 'Lena M.', 'Tom K.'] },
+      { mode: 'single', codes: ['Alan T.', 'Albert E.', 'Carl G.'] },
     )
-    const annaId = (await server.player('u-a').joinGame(pin, null, { code: 'Tom K.' })).playerId
-    const benId = (await server.player('u-b').joinGame(pin, null, { code: 'Lena M.' })).playerId
+    const annaId = (await server.player('u-a').joinGame(pin, null, { code: 'Carl G.' })).playerId
+    const benId = (await server.player('u-b').joinGame(pin, null, { code: 'Albert E.' })).playerId
     renderHost(server, gameId)
     expect(await screen.findByText('2 sind dabei')).toBeTruthy()
     await click(screen.getByRole('button', { name: 'Spieler' }))
@@ -90,27 +90,27 @@ describe('Host-Robustheit', () => {
     const nameOf = async (id: string) =>
       (await server.host.listPlayers(gameId)).find((p) => p.id === id)?.nickname
 
-    // „Tom K.“ bekommt den freien Namen „Ali B.“
-    const row = () => within(dialog).getByText('Tom K.').closest('li') as HTMLElement
+    // „Carl G.“ bekommt den freien Namen „Alan T.“
+    const row = () => within(dialog).getByText('Carl G.').closest('li') as HTMLElement
     await waitFor(() =>
       expect(within(row()).getByRole('button', { name: 'Namen ändern' })).toBeTruthy(),
     )
     await click(within(row()).getByRole('button', { name: 'Namen ändern' }))
-    const select = within(dialog).getByRole('combobox', { name: 'Name für „Tom K.“' })
-    fireEvent.change(select, { target: { value: 'Ali B.' } })
+    const select = within(dialog).getByRole('combobox', { name: 'Name für „Carl G.“' })
+    fireEvent.change(select, { target: { value: 'Alan T.' } })
     await click(within(dialog).getByRole('button', { name: 'Speichern' }))
-    await waitFor(async () => expect(await nameOf(annaId)).toBe('Ali B.'))
+    await waitFor(async () => expect(await nameOf(annaId)).toBe('Alan T.'))
 
     // vergebener Name: tauschen
-    const aliRow = () => within(dialog).getByText('Ali B.').closest('li') as HTMLElement
+    const aliRow = () => within(dialog).getByText('Alan T.').closest('li') as HTMLElement
     await click(within(aliRow()).getByRole('button', { name: 'Namen ändern' }))
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Name für „Ali B.“' }), {
-      target: { value: 'Lena M.' },
+    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Name für „Alan T.“' }), {
+      target: { value: 'Albert E.' },
     })
-    expect(within(dialog).getByText('„Ali B.“ und „Lena M.“ tauschen die Namen.')).toBeTruthy()
+    expect(within(dialog).getByText('„Alan T.“ und „Albert E.“ tauschen die Namen.')).toBeTruthy()
     await click(within(dialog).getByRole('button', { name: 'Tauschen' }))
-    await waitFor(async () => expect(await nameOf(annaId)).toBe('Lena M.'))
-    expect(await nameOf(benId)).toBe('Ali B.')
+    await waitFor(async () => expect(await nameOf(annaId)).toBe('Albert E.'))
+    expect(await nameOf(benId)).toBe('Alan T.')
   })
 
   it('entfernt und benennt Spieler um; entfernte zählen nicht mehr mit', async () => {

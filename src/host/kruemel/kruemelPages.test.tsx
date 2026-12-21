@@ -19,12 +19,12 @@ const quiz: StoredQuiz = {
   updatedAt: '',
 }
 const courses = [
-  { id: 'c1', name: '7a', members: ['Lena M.', 'Tom K.'], updatedAt: '' },
-  { id: 'c2', name: '7b', members: ['Ali B.'], updatedAt: '' },
+  { id: 'c1', name: '7a', members: ['Albert E.', 'Carl G.'], updatedAt: '' },
+  { id: 'c2', name: '7b', members: ['Alan T.'], updatedAt: '' },
 ]
 const students: KruemelStudent[] = [
-  { id: 's1', name: 'Lena M.', cardCode: 'K7M2X9PQ', cardIssuedAt: '', active: true, devices: 2 },
-  { id: 's2', name: 'Tom K.', cardCode: 'ABCDEFGH', cardIssuedAt: '', active: true, devices: 0 },
+  { id: 's1', name: 'Albert E.', cardCode: 'K7M2X9PQ', cardIssuedAt: '', active: true, devices: 2 },
+  { id: 's2', name: 'Carl G.', cardCode: 'ABCDEFGH', cardIssuedAt: '', active: true, devices: 0 },
   { id: 's3', name: 'Alt', cardCode: 'HGFEDCBA', cardIssuedAt: '', active: false, devices: 0 },
 ]
 
@@ -98,13 +98,13 @@ describe('Lernkrümel-Karten', () => {
       </MemoryRouter>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Karten anzeigen' }))
-    const lena = (await screen.findByText('Lena M.')).closest('tr')!
-    expect(within(lena).getByText('K7M2-X9PQ')).toBeTruthy()
-    expect(within(lena).getByText('auf 2 Geräten angemeldet')).toBeTruthy()
+    const albert = (await screen.findByText('Albert E.')).closest('tr')!
+    expect(within(albert).getByText('K7M2-X9PQ')).toBeTruthy()
+    expect(within(albert).getByText('auf 2 Geräten angemeldet')).toBeTruthy()
     expect(screen.getByText(/Alt \(nicht mehr in der Liste\)/)).toBeTruthy()
-    fireEvent.click(within(lena).getByRole('button', { name: 'Neue Karte' }))
-    expect(await within(lena).findByText('ZZZZ-2222')).toBeTruthy()
-    expect(within(lena).getByText('nicht angemeldet')).toBeTruthy()
+    fireEvent.click(within(albert).getByRole('button', { name: 'Neue Karte' }))
+    expect(await within(albert).findByText('ZZZZ-2222')).toBeTruthy()
+    expect(within(albert).getByText('nicht angemeldet')).toBeTruthy()
     expect(newCard).toHaveBeenCalledWith('s1')
   })
 
@@ -128,7 +128,7 @@ describe('Lernkrümel-Karten', () => {
       </MemoryRouter>,
     )
     await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1))
-    expect(screen.getByRole('article', { name: 'Karte von Tom K.' })).toBeTruthy()
+    expect(screen.getByRole('article', { name: 'Karte von Carl G.' })).toBeTruthy()
   })
 })
 
@@ -210,14 +210,14 @@ describe('Hausaufgaben-Seiten', () => {
       ],
       rows: [
         {
-          student: { id: 's1', name: 'Lena M.', active: true },
+          student: { id: 's1', name: 'Albert E.', active: true },
           status: 'late',
           score: 1,
           finishedAt: '2027-01-12T09:00:00Z',
           cells: [{ kind: 'closed', attempts: 2, best: 1 }],
         },
         {
-          student: { id: 's2', name: 'Tom K.', active: true },
+          student: { id: 's2', name: 'Carl G.', active: true },
           status: 'missing',
           score: null,
           finishedAt: null,
@@ -239,12 +239,12 @@ describe('Hausaufgaben-Seiten', () => {
         </Routes>
       </MemoryRouter>,
     )
-    const lena = (await screen.findByText('Lena M.')).closest('tr')!
-    expect(within(lena).getByText('verspätet')).toBeTruthy()
-    expect(within(lena).getByText('100 %')).toBeTruthy()
-    expect(within(lena).getByLabelText('richtig im 2. Versuch').textContent).toContain('✓ (2)')
-    const tom = screen.getByText('Tom K.').closest('tr')!
-    expect(within(tom).getByText('fehlt')).toBeTruthy()
+    const albert = (await screen.findByText('Albert E.')).closest('tr')!
+    expect(within(albert).getByText('verspätet')).toBeTruthy()
+    expect(within(albert).getByText('100 %')).toBeTruthy()
+    expect(within(albert).getByLabelText('richtig im 2. Versuch').textContent).toContain('✓ (2)')
+    const carl = screen.getByText('Carl G.').closest('tr')!
+    expect(within(carl).getByText('fehlt')).toBeTruthy()
     expect(screen.getByText(/1 \/ 2 erledigt/)).toBeTruthy()
     // Fragen-Statistik: 1 von 2 Kindern, im 2. Versuch richtig
     expect(

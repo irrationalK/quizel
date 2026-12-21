@@ -76,16 +76,16 @@ describe('Beitritt im Teammodus', () => {
   it('Einzelspiel mit Kursliste: Namen antippen und bestätigen', async () => {
     const { server, gameId } = await setup(
       { nicknameMode: 'roster' },
-      { mode: 'single', codes: ['Ali B.', 'Lena M.'] },
+      { mode: 'single', codes: ['Alan T.', 'Albert E.'] },
     )
     expect(await screen.findByText('Tippe deinen Namen an')).toBeTruthy()
     await click(screen.getByRole('button', { name: 'Beitreten' }))
     expect(screen.getByText('Bitte tippe deinen Namen an.')).toBeTruthy()
-    await click(screen.getByRole('button', { name: 'Lena M.' }))
+    await click(screen.getByRole('button', { name: 'Albert E.' }))
     await click(screen.getByRole('button', { name: 'Beitreten' }))
-    await click(screen.getByRole('button', { name: 'Ja, ich bin Lena M.' }))
+    await click(screen.getByRole('button', { name: 'Ja, ich bin Albert E.' }))
     expect(await screen.findByText('Du bist dabei!')).toBeTruthy()
-    expect((await server.host.listPlayers(gameId)).map((p) => p.nickname)).toEqual(['Lena M.'])
+    expect((await server.host.listPlayers(gameId)).map((p) => p.nickname)).toEqual(['Albert E.'])
   })
 
   it('von Hand: Warten auf Zuteilung', async () => {
