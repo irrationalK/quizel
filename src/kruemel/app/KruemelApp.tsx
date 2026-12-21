@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { HashRouter, Link, MemoryRouter, Route, Routes } from 'react-router-dom'
+import { LegalLinks } from '../../app/LegalLinks'
 import { errorMessage, type KruemelBackend, type KruemelMe } from '../backend'
 import { KruemelContext } from './context'
 import { HomePage } from './HomePage'
@@ -65,6 +66,9 @@ export function KruemelApp({ backend, initialPath, now }: Props) {
               <Route path="*" element={<HomePage now={now} />} />
             </Routes>
           </main>
+          <footer className={styles.footer}>
+            <LegalLinks />
+          </footer>
         </div>
       </Router>
     </KruemelContext.Provider>
