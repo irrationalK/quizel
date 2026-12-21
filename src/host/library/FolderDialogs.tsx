@@ -10,7 +10,7 @@ import { Button, Input } from '../../ui'
 import { FolderIcon } from './FolderIcon'
 import styles from './Folders.module.css'
 
-function Modal({
+export function Modal({
   title,
   onClose,
   children,

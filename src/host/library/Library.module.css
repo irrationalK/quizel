@@ -1,14 +1,59 @@
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--s4);
 }
 
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+
+.searchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s3);
+}
+
 .search {
   flex: 1 1 18em;
-  max-width: 28em;
+}
+
+/* Umschalter Kacheln / Liste */
+.viewToggle {
+  display: flex;
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.viewToggle button {
+  min-height: 44px;
+  padding: var(--s2) var(--s3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: none;
+  cursor: pointer;
+}
+
+.viewToggle button + button {
+  border-left: var(--line);
+}
+
+.viewToggle button[aria-pressed='true'] {
+  background: var(--blue-soft);
+}
+
+.viewToggle button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -5px;
 }
 
 .list {
@@ -27,9 +72,115 @@
   height: 100%;
 }
 
-.quiz h3 {
+.quiz h3,
+.row h3 {
   margin: 0;
   line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.quizHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.dots {
+  min-width: 44px;
+  padding-inline: var(--s3);
+  letter-spacing: 1px;
+}
+
+.description {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Karte: ganze Höhe der Rasterzeile */
+.list > li > div {
+  height: 100%;
+}
+
+/* Kachel: „Spiel starten“ über die ganze Breite, darunter zwei Nebenaktionen */
+.cardActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--s2);
+  margin-top: auto;
+}
+
+.cardActions > * {
+  padding-inline: var(--s2);
+  white-space: nowrap;
+}
+
+.cardActions > :first-child {
+  grid-column: 1 / -1;
+}
+
+/* Listenansicht: eine Zeile je Quiz */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(12em, 1fr) minmax(0, auto) auto;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  padding: var(--s3) var(--s4);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-pressed);
+}
+
+.row h3 {
+  font-size: var(--fs-md);
+}
+
+.rowText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row .tags {
+  justify-content: flex-end;
+  max-width: 18em;
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+
+/* schmal: Text und Tags oben, Aktionen darunter */
+@media (max-width: 900px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .row .tags {
+    justify-content: flex-start;
+    max-width: none;
+  }
+
+  .rowActions {
+    justify-content: flex-start;
+  }
 }
 
 .meta {
@@ -131,9 +282,8 @@
   margin-top: 0;
 }
 
-.toolbarLink {
-  align-self: center;
-  font-weight: 700;
+.importSubmit {
+  justify-self: end;
 }
 
 /* Speicher-Balken */

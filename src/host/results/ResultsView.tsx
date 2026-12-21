@@ -72,7 +72,7 @@ export function ResultsView({ data, onDelete, busy = false }: Props) {
     <div className={page.wide}>
       <div className={styles.head}>
         <p className={styles.kicker}>
-          <Link to="/host/games">← Vergangene Spiele</Link>
+          <Link to="/host/games">← Auswertungen</Link>
         </p>
         <h1>Auswertung: {game.quizTitle}</h1>
         <p className={page.muted}>

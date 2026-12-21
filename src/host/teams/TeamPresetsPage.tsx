@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import {
   presetCodes,
@@ -27,7 +27,6 @@ export function TeamPresetsPage() {
   const kind: Kind = params.get('art') === 'team' ? 'team' : 'kurs'
   return (
     <div className={page.wide}>
-      <Link to="/host">← Bibliothek</Link>
       <h1>Kurs- und Team-Listen</h1>
       <Segmented
         label="Art der Liste"

@@ -99,6 +99,12 @@ function renderLibrary(api: LibraryApi, at = '/host') {
 
 const where = () => screen.getByTestId('where').textContent
 
+/** Menü öffnen und Eintrag wählen */
+function choose(menu: string, item: string) {
+  fireEvent.click(screen.getByRole('button', { name: menu }))
+  fireEvent.click(screen.getByRole('menuitem', { name: item }))
+}
+
 describe('Bibliothek mit Ordnern', () => {
   it('zeigt oben Ordner und Quizze der obersten Ebene, Ordner öffnen per Klick', async () => {
     const { api } = fakeApi()
@@ -125,7 +131,7 @@ describe('Bibliothek mit Ordnern', () => {
     renderLibrary(api, '/host?ordner=ef')
     await screen.findByText('Symmetrie')
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Neuer Ordner' }))
+    choose('Mehr', '+ Neuer Ordner')
     const dialog = screen.getByRole('dialog', { name: 'Neuer Ordner in „EF“' })
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'funktionen' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anlegen' }))
@@ -146,9 +152,9 @@ describe('Bibliothek mit Ordnern', () => {
   it('Import landet im geöffneten Ordner', async () => {
     const { api } = fakeApi()
     renderLibrary(api, '/host?ordner=fn')
-    expect(
-      await screen.findByRole('heading', { name: 'Quiz in „Funktionen“ importieren' }),
-    ).toBeTruthy()
+    await screen.findByRole('heading', { level: 1, name: 'Funktionen' })
+    choose('Mehr', 'Quiz importieren …')
+    expect(screen.getByRole('heading', { name: 'Quiz in „Funktionen“ importieren' })).toBeTruthy()
     const json = JSON.stringify({
       format: 'quizel',
       version: 1,
@@ -168,8 +174,8 @@ describe('Bibliothek mit Ordnern', () => {
   it('verschiebt ein Quiz über die Ordnerauswahl', async () => {
     const { api, quizzes } = fakeApi()
     renderLibrary(api)
-    const card = (await screen.findByText('Bruchrechnung')).closest('li')!
-    fireEvent.click(within(card).getByRole('button', { name: 'Verschieben …' }))
+    await screen.findByText('Bruchrechnung')
+    choose('Weitere Aktionen für „Bruchrechnung“', 'Verschieben …')
     const dialog = screen.getByRole('dialog')
     expect(
       within(dialog).getByRole('button', { name: /Bibliothek \(oberste Ebene\)/ }),
@@ -184,7 +190,7 @@ describe('Bibliothek mit Ordnern', () => {
     const { api } = fakeApi()
     renderLibrary(api, '/host?ordner=ef')
     await screen.findByText('Symmetrie')
-    fireEvent.click(screen.getByRole('button', { name: 'Ordner verschieben …' }))
+    choose('Mehr', 'Ordner verschieben …')
     const dialog = screen.getByRole('dialog', { name: '„EF“ verschieben nach …' })
     expect(within(dialog).getByRole('button', { name: 'Funktionen' })).toHaveProperty(
       'disabled',
@@ -198,7 +204,7 @@ describe('Bibliothek mit Ordnern', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     renderLibrary(api, '/host?ordner=ef')
     await screen.findByText('Symmetrie')
-    fireEvent.click(screen.getByRole('button', { name: 'Ordner löschen' }))
+    choose('Mehr', 'Ordner löschen')
     expect(confirm.mock.calls[0][0]).toBe(
       'Ordner „EF“ löschen? 1 Quiz und 1 Unterordner darin wandern nach „Bibliothek“ – es geht nichts verloren.',
     )
@@ -207,6 +213,28 @@ describe('Bibliothek mit Ordnern', () => {
     expect(quizzes.find((q) => q.id === 'b')?.folderId).toBeNull()
     expect(await screen.findByText('Symmetrie')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Funktionen/ })).toBeTruthy()
+  })
+
+  it('Listenansicht: Umschalten wird gemerkt, Aktionen bleiben gleich', async () => {
+    localStorage.removeItem('quizel.library.view')
+    const { api } = fakeApi()
+    const view = renderLibrary(api)
+    await screen.findByText('Bruchrechnung')
+    const grid = screen.getByRole('button', { name: /Kacheln/ })
+    expect(grid.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: /Liste/ }))
+    expect(localStorage.getItem('quizel.library.view')).toBe('list')
+    const row = screen.getByText('Bruchrechnung').closest('li')!
+    expect(within(row).getByRole('button', { name: 'Spiel starten' })).toBeTruthy()
+    expect(within(row).getByRole('button', { name: 'Als Hausaufgabe' })).toBeTruthy()
+    expect(
+      within(row).getByRole('button', { name: 'Weitere Aktionen für „Bruchrechnung“' }),
+    ).toBeTruthy()
+    view.unmount()
+    renderLibrary(api)
+    await screen.findByText('Bruchrechnung')
+    expect(screen.getByRole('button', { name: /Liste/ }).getAttribute('aria-pressed')).toBe('true')
+    localStorage.removeItem('quizel.library.view')
   })
 
   it('Suche über alle Ordner zeigt, wo ein Quiz liegt', async () => {

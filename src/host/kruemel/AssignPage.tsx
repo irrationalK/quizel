@@ -116,7 +116,7 @@ export function AssignPage({ api = defaultApi, now }: { api?: Api; now?: Date })
           {courses.length === 0 ? (
             <p>
               Du hast noch keine Kursliste. Lege zuerst eine an:{' '}
-              <Link to="/host/teams">Kurs- und Team-Listen</Link>.
+              <Link to="/host/teams">Kurslisten</Link>.
             </p>
           ) : (
             <>
