@@ -16,6 +16,7 @@ export default defineConfig({
         impressum: page('impressum'),
         datenschutz: page('datenschutz'),
         anleitung: page('quizel-anleitung'),
+        kruemelAnleitung: page('lernkruemel-anleitung'),
       },
     },
   },

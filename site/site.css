@@ -261,3 +261,15 @@ code {
   border: 1.5px solid var(--ink);
   border-radius: 4px;
 }
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.card-title img {
+  width: 2em;
+  height: auto;
+  transform: rotate(-3deg);
+}
