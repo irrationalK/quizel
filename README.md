@@ -161,11 +161,11 @@ Lokal werden die Sitzungen in `.simulate-sessions.json` gemerkt und wiederverwen
 ## Bedienung (kurz)
 
 1. Als Lehrkraft unter `#/login` anmelden → Bibliothek (`#/host`).
-2. Quiz importieren (Bibliothek → „Mehr“ → „Quiz importieren …“): JSON-Datei im Quizel-Format auswählen oder einfügen
+2. Quiz importieren (Bibliothek → „+ Neues Quiz“ → „Datei importieren“, oder die Datei auf die Bibliothek ziehen): JSON-Datei im Quizel-Format auswählen oder einfügen
    (Beispiele: `quizzes/examples/grundversion-mc-truefalse.json`, `ganzrationale-funktionen.json`,
    `infofolie-umfrage-fehler.json`, `darstellungswechsel.json`).
    **Quiz mit einer KI erstellen:** `quizzes/KI-ANLEITUNG.md` (auch in der Bibliothek unter
-   „Mehr“ → „KI-Anleitung herunterladen“) an die KI geben und Thema, Klasse und Anzahl der Fragen nennen –
+   „+ Neues Quiz“ → „Mit KI erstellen“) an die KI geben und Thema, Klasse und Anzahl der Fragen nennen –
    die Antwort-JSON importieren und im Editor nacharbeiten.
 3. „Spiel starten“ → Einstellungen wählen (Punkte, Anonymität, Zeit …) → „Spiel erstellen“.
 4. Beamer-Ansicht: QR-Code und PIN zeigen, mit „Start“ bzw. **Leertaste** weiter, **F** = Vollbild.

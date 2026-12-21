@@ -142,6 +142,7 @@ describe('Bibliothek mit Ordnern', () => {
     expect(folders.find((f) => f.name === 'Ableitungen')?.parentId).toBe('ef')
 
     fireEvent.click(screen.getByRole('button', { name: '+ Neues Quiz' }))
+    fireEvent.click(screen.getByRole('button', { name: /Leer beginnen/ }))
     await waitFor(() => expect(where()).toMatch(/^\/host\/quiz\/q/))
     expect(api.createQuiz).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Neues Quiz' }),
@@ -149,26 +150,52 @@ describe('Bibliothek mit Ordnern', () => {
     )
   })
 
-  it('Import landet im geöffneten Ordner', async () => {
+  const importJson = JSON.stringify({
+    format: 'quizel',
+    version: 1,
+    title: 'Importiert',
+    questions: [{ id: 'q1', type: 'truefalse', prompt: 'Wahr?', correct: true }],
+  })
+
+  it('Import über „Neues Quiz“ landet im geöffneten Ordner und öffnet den Editor', async () => {
     const { api } = fakeApi()
     renderLibrary(api, '/host?ordner=fn')
     await screen.findByRole('heading', { level: 1, name: 'Funktionen' })
-    choose('Mehr', 'Quiz importieren …')
+    fireEvent.click(screen.getByRole('button', { name: '+ Neues Quiz' }))
+    expect(screen.getByRole('heading', { name: 'Neues Quiz in „Funktionen“' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Mit KI erstellen/ }))
+    expect(screen.getByRole('button', { name: 'KI-Anleitung herunterladen' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /andere Möglichkeit/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Datei importieren/ }))
     expect(screen.getByRole('heading', { name: 'Quiz in „Funktionen“ importieren' })).toBeTruthy()
-    const json = JSON.stringify({
-      format: 'quizel',
-      version: 1,
-      title: 'Importiert',
-      questions: [{ id: 'q1', type: 'truefalse', prompt: 'Wahr?', correct: true }],
-    })
-    fireEvent.change(screen.getByLabelText('JSON einfügen'), { target: { value: json } })
+    fireEvent.change(screen.getByLabelText('JSON einfügen'), { target: { value: '{"format":1}' } })
     fireEvent.click(screen.getByRole('button', { name: 'Importieren' }))
-    await screen.findByText('Das Quiz wurde in „Funktionen“ importiert.')
+    expect((await screen.findByRole('alert')).textContent).toMatch(/nicht importiert/)
+    fireEvent.change(screen.getByLabelText('JSON einfügen'), { target: { value: importJson } })
+    fireEvent.click(screen.getByRole('button', { name: 'Importieren' }))
+    await waitFor(() => expect(where()).toMatch(/^\/host\/quiz\/q/))
     expect(api.createQuiz).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Importiert' }),
       'fn',
     )
-    expect(screen.getByText('Importiert')).toBeTruthy()
+  })
+
+  it('Datei auf die Bibliothek ziehen importiert ins geöffnete Verzeichnis', async () => {
+    const { api } = fakeApi()
+    const { container } = renderLibrary(api, '/host?ordner=fn')
+    await screen.findByRole('heading', { level: 1, name: 'Funktionen' })
+    const root = container.querySelector('div')!
+    const file = new File([importJson], 'quiz.quizel.json', { type: 'application/json' })
+    const dataTransfer = { types: ['Files'], files: [file] }
+    fireEvent.dragOver(root, { dataTransfer })
+    expect(screen.getByText('Zum Importieren loslassen')).toBeTruthy()
+    fireEvent.drop(root, { dataTransfer })
+    await screen.findByText('Das Quiz wurde in „Funktionen“ importiert.')
+    expect(screen.queryByText('Zum Importieren loslassen')).toBeNull()
+    expect(api.createQuiz).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Importiert' }),
+      'fn',
+    )
   })
 
   it('verschiebt ein Quiz über die Ordnerauswahl', async () => {
