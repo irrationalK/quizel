@@ -12,6 +12,7 @@ dist
 dist-ssr
 dist-site
 dist-pages
+dist-kruemel
 *.local
 
 # Editor directories and files

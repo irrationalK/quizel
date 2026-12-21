@@ -4,6 +4,7 @@ import { errorMessage, type KruemelBackend, type KruemelMe } from '../backend'
 import { KruemelContext } from './context'
 import { HomePage } from './HomePage'
 import styles from './Kruemel.module.css'
+import logo from './lernkruemel-logo.webp'
 import { RedeemRoute } from './RedeemRoute'
 import { WorkPage } from './WorkPage'
 
@@ -23,7 +24,7 @@ function Router({ initialPath, children }: { initialPath?: string; children: Rea
   )
 }
 
-/** Krümel für SuS (KRUEMEL.md 5): Karte einlösen, Meine Hausaufgaben, Bearbeiten. */
+/** Lernkrümel für SuS (KRUEMEL.md 5): Karte einlösen, Meine Hausaufgaben, Bearbeiten. */
 export function KruemelApp({ backend, initialPath, now }: Props) {
   const [me, setMe] = useState<KruemelMe | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
@@ -45,8 +46,9 @@ export function KruemelApp({ backend, initialPath, now }: Props) {
       <Router initialPath={initialPath}>
         <div className={styles.shell}>
           <header className={styles.header}>
-            <Link to="/" className={styles.brand} aria-label="Krümel – Meine Hausaufgaben">
-              Krümel
+            <Link to="/" className={styles.brand} aria-label="Lernkrümel – Meine Hausaufgaben">
+              <img className={styles.brandLogo} src={logo} alt="" width={36} height={36} />
+              Lernkrümel
             </Link>
             {me && (
               <span className={styles.who}>

@@ -84,7 +84,7 @@ describe('Als Hausaufgabe aufgeben', () => {
   })
 })
 
-describe('Krümel-Karten', () => {
+describe('Lernkrümel-Karten', () => {
   it('zeigt Codes und Anmeldungen; neue Karte mit Rückfrage', async () => {
     const newCard = vi.fn(async () => 'ZZZZ2222')
     vi.spyOn(window, 'confirm').mockReturnValue(true)

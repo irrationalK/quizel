@@ -112,7 +112,7 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
    `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY`). GitHub schaltet geplante Workflows ab,
    wenn 60 Tage lang nichts im Repository passiert – dann unter Actions wieder aktivieren.
 
-8. **Krümel – Edge Function `kruemel-check`** (prüft Hausaufgaben auf dem Server, Lösungen bleiben
+8. **Lernkrümel – Edge Function `kruemel-check`** (prüft Hausaufgaben auf dem Server, Lösungen bleiben
    geheim): Die Logik steht in `src/kruemel/check/` und wird mit `npm run build:edge` nach
    `supabase/functions/kruemel-check/bundle/` gebündelt (nicht im Repository). Deployt wird
    automatisch im Workflow „CI & Deploy“, sobald das Secret `SUPABASE_ACCESS_TOKEN` gesetzt ist
@@ -177,11 +177,12 @@ und Datenschutzerklärung, Ordner `site/`) unter **https://pausenbrot.net/**. Be
 statische Dateien beim Webhoster All-Inkl. Jeder Push auf `main` prüft (Lint, Format, Tests,
 Datenbank, E2E), baut und lädt hoch; Pull Requests werden nur geprüft.
 
-| Befehl               | Ergebnis                                                                  |
-| -------------------- | ------------------------------------------------------------------------- |
-| `npm run build`      | Quizel → `dist/` (Basis `/`; mit `QUIZEL_BASE=/quizel/` für GitHub Pages) |
-| `npm run build:site` | Startseite → `dist-site/`                                                 |
-| `npm run dev:site`   | Startseite lokal ansehen                                                  |
+| Befehl                  | Ergebnis                                                                  |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `npm run build`         | Quizel → `dist/` (Basis `/`; mit `QUIZEL_BASE=/quizel/` für GitHub Pages) |
+| `npm run build:site`    | Startseite → `dist-site/`                                                 |
+| `npm run build:kruemel` | Lernkrümel (SuS-Seite) → `dist-kruemel/`                                  |
+| `npm run dev:site`      | Startseite lokal ansehen                                                  |
 
 ### All-Inkl (KAS) einrichten
 
@@ -207,6 +208,20 @@ Repository → Settings → Secrets and variables → Actions:
   `FTP_SITE_USER`, `FTP_SITE_PASSWORD`. Ohne Secrets wird der Upload übersprungen.
   Hochgeladen wird per FTPS (verschlüsselt); veraltete Dateien werden danach gelöscht.
 - **Secret** `SUPABASE_ACCESS_TOKEN` (optional): deployt die Edge Function `kruemel-check`.
+
+### Lernkrümel unter eigener Adresse
+
+Die SuS-Seite von Lernkrümel (Hausaufgaben) läuft unter **https://lernkruemel.pausenbrot.net/**
+(Lehrkräfte arbeiten weiter in Quizel). Einmalig:
+
+1. KAS: Subdomain `lernkruemel.pausenbrot.net` mit eigenem Ordner (z. B. `/lernkruemel/`), **SSL
+   (Let’s Encrypt)** und „SSL erzwingen“. Optional `lernkrümel.pausenbrot.net` (im KAS als
+   `xn--lernkrmel-v9a.pausenbrot.net`) als Weiterleitung auf `https://lernkruemel.pausenbrot.net/`.
+2. KAS: dritter FTP-Zugang, **nur auf den Lernkrümel-Ordner** beschränkt.
+3. GitHub: Secrets `FTP_KRUEMEL_USER` und `FTP_KRUEMEL_PASSWORD` (gleicher `FTP_HOST`).
+   Ohne sie wird Lernkrümel nicht hochgeladen.
+4. Nach dem nächsten Deploy `https://lernkruemel.pausenbrot.net/` öffnen und eine Karte testen.
+   Die QR-Codes der Karten zeigen fest auf diese Adresse (`src/host/kruemel/kruemelUrl.ts`).
 
 ### Übergang von GitHub Pages
 

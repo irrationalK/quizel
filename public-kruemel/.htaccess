@@ -1,0 +1,9 @@
+# lernkruemel.pausenbrot.net (All-Inkl, Apache)
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # HTML immer frisch laden, damit nach einem Update die neue Version kommt
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

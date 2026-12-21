@@ -4,6 +4,7 @@ import { isCardCode } from '../../core/kruemel'
 import { Button, Card, Input } from '../../ui'
 import { errorMessage } from '../backend'
 import { useKruemel } from './context'
+import logo from './lernkruemel-logo.webp'
 import styles from './Kruemel.module.css'
 
 /** Ohne Anmeldung: Karte scannen oder Code eintippen. */
@@ -38,7 +39,8 @@ export function RedeemForm({ initialError = null }: { initialError?: string | nu
 
   return (
     <Card pop className={styles.question}>
-      <h1>Scanne deine Krümel-Karte</h1>
+      <img className={styles.mascot} src={logo} alt="" width={512} height={512} />
+      <h1>Scanne deine Lernkrümel-Karte</h1>
       <p className={styles.muted}>
         Öffne die Kamera und scanne den QR-Code auf deiner Karte. Oder tippe den Code ein.
       </p>

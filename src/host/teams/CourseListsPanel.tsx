@@ -19,7 +19,7 @@ export function CourseListsPanel() {
   const [errors, setErrors] = useState<string[]>([])
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  // Anzahl Krümel-Karten der geöffneten Liste (null = unbekannt)
+  // Anzahl Lernkrümel-Karten der geöffneten Liste (null = unbekannt)
   const [cards, setCards] = useState<number | null>(null)
   const draftId = draft?.id
   // nach dem Speichern Karten neu abgleichen
@@ -88,7 +88,7 @@ export function CourseListsPanel() {
   async function remove() {
     if (!draft?.id) return
     const question = cards
-      ? `„${draft.name}“ wirklich löschen? Das löscht auch alle Krümel-Karten und Hausaufgaben-Ergebnisse dieses Kurses.`
+      ? `„${draft.name}“ wirklich löschen? Das löscht auch alle Lernkrümel-Karten und Hausaufgaben-Ergebnisse dieses Kurses.`
       : `„${draft.name}“ wirklich löschen?`
     if (!window.confirm(question)) return
     setBusy(true)
@@ -165,9 +165,9 @@ export function CourseListsPanel() {
               />
               {cards ? (
                 <p className={page.muted}>
-                  Für diesen Kurs gibt es Krümel-Karten: Ein geänderter Name gilt als neues Kind mit
-                  neuer Karte. Entfernte Namen behalten ihre Ergebnisse, können sich aber nicht mehr
-                  anmelden.
+                  Für diesen Kurs gibt es Lernkrümel-Karten: Ein geänderter Name gilt als neues Kind
+                  mit neuer Karte. Entfernte Namen behalten ihre Ergebnisse, können sich aber nicht
+                  mehr anmelden.
                 </p>
               ) : null}
               {errors.length > 0 && (

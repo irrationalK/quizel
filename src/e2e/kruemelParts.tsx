@@ -1,4 +1,4 @@
-/** Bausteine der Krümel-Testseite (kruemel-e2e.html). */
+/** Bausteine der Lernkrümel-Testseite (kruemel-e2e.html). */
 import { useState } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { BaseQuestion } from '../core/types'

@@ -1,5 +1,5 @@
 /**
- * Krümel im Speicher – für Unit-Tests und den Durchlauf-Test (kruemel-e2e.html), ohne Datenbank.
+ * Lernkrümel im Speicher – für Unit-Tests und den Durchlauf-Test (kruemel-e2e.html), ohne Datenbank.
  * Gleiche Regeln wie Datenbank und Edge Function: Kind nur aus der Sitzung, höchstens 2 Versuche,
  * Lösung erst nach Abschluss, „verspätet“ nach der Frist.
  */

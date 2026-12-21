@@ -6,6 +6,7 @@ import { listCourseLists } from '../../lib/courseLists'
 import { syncStudents, type KruemelStudent } from '../../lib/kruemel'
 import { Button } from '../../ui'
 import styles from './Kruemel.module.css'
+import logo from '../../kruemel/app/lernkruemel-logo.webp'
 import { kruemelUrl } from './kruemelUrl'
 
 type Api = {
@@ -37,7 +38,7 @@ function CardQr({ url }: { url: string }) {
   )
 }
 
-/** Druckansicht der Krümel-Karten (#/host/karten/:courseListId, ?kind=<id> für eine Karte). */
+/** Druckansicht der Lernkrümel-Karten (#/host/karten/:courseListId, ?kind=<id> für eine Karte). */
 export function CardPrintPage({ api = defaultApi }: { api?: Api }) {
   const { courseListId = '' } = useParams()
   const [params] = useSearchParams()
@@ -83,7 +84,10 @@ export function CardPrintPage({ api = defaultApi }: { api?: Api }) {
         {students?.map((s) => (
           <article key={s.id} className={styles.card} aria-label={`Karte von ${s.name}`}>
             <div className={styles.cardText}>
-              <span className={styles.brand}>Krümel · Hausaufgaben</span>
+              <span className={styles.brand}>
+                <img src={logo} alt="" />
+                Lernkrümel · Hausaufgaben
+              </span>
               <h2>{s.name}</h2>
               <span>{course}</span>
               <span className={styles.cardCode}>{formatCardCode(s.cardCode)}</span>

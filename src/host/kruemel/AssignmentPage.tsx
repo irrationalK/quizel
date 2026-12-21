@@ -164,7 +164,8 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
 
           {detail.rows.length === 0 ? (
             <p className={page.muted}>
-              In diesem Kurs sind noch keine Kinder für Krümel angelegt (Kursliste → Krümel-Karten).
+              In diesem Kurs sind noch keine Kinder für Lernkrümel angelegt (Kursliste →
+              Lernkrümel-Karten).
             </p>
           ) : (
             <div className={styles.scroll}>

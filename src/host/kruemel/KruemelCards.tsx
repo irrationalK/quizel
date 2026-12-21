@@ -17,7 +17,7 @@ const devicesText = (n: number) =>
   n === 0 ? 'nicht angemeldet' : n === 1 ? 'auf 1 Gerät angemeldet' : `auf ${n} Geräten angemeldet`
 
 /**
- * Krümel-Karten einer Kursliste (KRUEMEL.md 3): Kinder werden aus der gespeicherten Liste
+ * Lernkrümel-Karten einer Kursliste (KRUEMEL.md 3): Kinder werden aus der gespeicherten Liste
  * übernommen, fehlende Karten erzeugt. Anzeigen erst auf Wunsch bzw. wenn es schon Karten gibt.
  */
 export function KruemelCards({
@@ -78,7 +78,7 @@ export function KruemelCards({
 
   return (
     <Card className={page.stack}>
-      <h2>Krümel-Karten (Hausaufgaben)</h2>
+      <h2>Lernkrümel-Karten (Hausaufgaben)</h2>
       <p className={page.muted}>
         Jedes Kind bekommt eine Karte mit QR-Code. Einmal scannen – gilt das ganze Schuljahr. Die
         Karten gehören zur <strong>gespeicherten</strong> Liste: Erst speichern, dann drucken.

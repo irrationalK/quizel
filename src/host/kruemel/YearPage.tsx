@@ -90,7 +90,8 @@ export function YearPage({ api = defaultApi, now }: { api?: Api; now?: Date }) {
             <p className={page.muted}>In diesem Kurs ist noch keine Hausaufgabe freigegeben.</p>
           ) : rows.length === 0 ? (
             <p className={page.muted}>
-              In diesem Kurs sind noch keine Kinder für Krümel angelegt (Kursliste → Krümel-Karten).
+              In diesem Kurs sind noch keine Kinder für Lernkrümel angelegt (Kursliste →
+              Lernkrümel-Karten).
             </p>
           ) : (
             <div className={styles.scroll}>

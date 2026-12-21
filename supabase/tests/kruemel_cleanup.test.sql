@@ -1,4 +1,4 @@
--- Krümel K2: Aufräumen (KRUEMEL.md 10) – Grenzen, mitgelöschte Daten, Fristverlängerung.
+-- Lernkrümel K2: Aufräumen (KRUEMEL.md 10) – Grenzen, mitgelöschte Daten, Fristverlängerung.
 
 \set ct '''8d8d8d8d-0000-0000-0000-000000000001'''
 \set ca '''8d8d8d8d-0000-0000-0000-000000000002'''

@@ -1,9 +1,15 @@
+/** Adresse der SuS-Seite von Lernkrümel */
+export const KRUEMEL_URL = 'https://lernkruemel.pausenbrot.net/'
+
 /**
- * Adresse der SuS-Seite von Krümel (QR-Code der Karten). Bis Krümel eine eigene Adresse hat
- * (Etappe K3), liegt die Seite neben Quizel unter …/kruemel.html. Abweichend: VITE_KRUEMEL_URL.
+ * Adresse im QR-Code der Karten: VITE_KRUEMEL_URL, falls gesetzt; im Entwicklungsserver die lokale
+ * Seite …/kruemel.html (zum Testen), sonst https://lernkruemel.pausenbrot.net/.
  */
 export function kruemelUrl(): string {
   const configured = import.meta.env.VITE_KRUEMEL_URL?.trim()
   if (configured) return configured
-  return new URL('kruemel.html', new URL(import.meta.env.BASE_URL, location.origin)).href
+  if (import.meta.env.DEV) {
+    return new URL('kruemel.html', new URL(import.meta.env.BASE_URL, location.origin)).href
+  }
+  return KRUEMEL_URL
 }

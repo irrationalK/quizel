@@ -1,4 +1,4 @@
-// Prüfung eines Krümel-Versuchs (rein, ohne Datenbank): wird in der Edge Function
+// Prüfung eines Lernkrümel-Versuchs (rein, ohne Datenbank): wird in der Edge Function
 // kruemel-check und im lokalen Backend genutzt. Ob die Frage damit abgeschlossen ist,
 // entscheidet verbindlich die Datenbank (kruemel_record_attempt); hier nur zur Vorschau.
 import type { BaseQuestion } from '../types'

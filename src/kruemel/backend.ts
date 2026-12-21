@@ -1,5 +1,5 @@
 /**
- * Krümel für SuS: Schnittstelle zur Transportschicht (wie core/backend.ts in Quizel).
+ * Lernkrümel für SuS: Schnittstelle zur Transportschicht (wie core/backend.ts in Quizel).
  * Umsetzungen: supabaseBackend.ts (echt) und localServer.ts (im Speicher, Tests/E2E).
  */
 import type { AssignmentSettings, AttemptReveal } from '../core/kruemel'
@@ -83,7 +83,7 @@ export function errorMessage(e: unknown): string {
     case 'too_many_attempts':
       return 'Zu viele falsche Codes. Warte eine Stunde und versuche es dann noch einmal.'
     case 'not_signed_in':
-      return 'Du bist nicht mehr angemeldet. Scanne deine Krümel-Karte noch einmal.'
+      return 'Du bist nicht mehr angemeldet. Scanne deine Lernkrümel-Karte noch einmal.'
     case 'question_closed':
       return 'Diese Frage ist schon abgeschlossen.'
     case 'answer_invalid':
