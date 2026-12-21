@@ -14,7 +14,7 @@
 }
 
 .narrowInput {
-  max-width: 16em;
+  max-width: 20em;
 }
 
 .header {
@@ -86,4 +86,242 @@
   display: flex;
   align-items: center;
   gap: var(--s2);
+}
+
+/* Zwei Felder nebeneinander (schmal untereinander) */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr));
+  gap: var(--s4) var(--s5);
+  align-items: start;
+}
+
+/* Liste direkt unter der Auswahl, die sie braucht (Kursliste, Team-Liste) */
+.nested {
+  padding: var(--s4);
+  background: var(--blue-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.nested .select {
+  max-width: 26em;
+}
+
+.pair > * {
+  min-width: 0;
+}
+
+.pair .select {
+  width: 100%;
+}
+
+.pair .narrowInput {
+  max-width: none;
+}
+
+.nestedPlain {
+  padding-left: var(--s4);
+  border-left: 4px solid var(--sand);
+}
+
+/* „Spiel einrichten“: Abschnitte links, Zusammenfassung rechts */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--s5) var(--s6);
+  align-items: start;
+}
+
+.sections {
+  display: grid;
+  gap: var(--s5);
+  min-width: 0;
+}
+
+.section {
+  display: grid;
+  gap: var(--s4);
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.sectionNumber {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  font-size: var(--fs-md);
+  background: var(--yellow);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.more {
+  background: var(--sand);
+  border: var(--line);
+  border-radius: var(--radius);
+}
+
+.more summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: var(--touch);
+  padding: var(--s3) var(--s4);
+  cursor: pointer;
+  list-style: none;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+.more summary::before {
+  content: '▸';
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.more[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.moreText {
+  flex: 1;
+}
+
+.moreHint {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.moreBody {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s4);
+  background: var(--paper);
+  border-top: var(--line);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.side {
+  position: sticky;
+  top: var(--s4);
+}
+
+.summary {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s5);
+  background: var(--yellow-soft);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.summaryTitle {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.summaryList {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+}
+
+.summaryList > div {
+  display: grid;
+  grid-template-columns: 6.2em minmax(0, 1fr);
+  gap: var(--s2);
+}
+
+.summaryList dt {
+  color: var(--muted);
+}
+
+.summaryList dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.summaryShort {
+  display: none;
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.submit {
+  width: 100%;
+}
+
+.summaryNote {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* schmal: Zusammenfassung als Leiste, die unten am Bildschirm klebt */
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    top: auto;
+    bottom: 0;
+    margin: 0 calc(-1 * var(--s2));
+    z-index: 5;
+  }
+
+  .summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s2) var(--s3);
+    padding: var(--s3);
+    border-radius: var(--radius) var(--radius) 0 0;
+    box-shadow: 0 -3px 0 var(--ink);
+  }
+
+  .summaryTitle,
+  .summaryList,
+  .summaryNote {
+    display: none;
+  }
+
+  .summaryShort {
+    display: block;
+  }
+
+  .summary > .error {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .submit {
+    width: auto;
+  }
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.page > a {
+  align-self: flex-start;
 }

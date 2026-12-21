@@ -5,7 +5,6 @@ import type { GameSettings } from '../../core/settings'
 import type { GameSetup } from '../../core/teams'
 import { createHostBackend } from '../../lib/gameBackend'
 import { getQuiz, type StoredQuiz } from '../../lib/quizzes'
-import { Card } from '../../ui'
 import { GameSetupForm } from './GameSetupForm'
 import styles from './Setup.module.css'
 import { libraryPath } from '../library/libraryPath'
@@ -44,7 +43,7 @@ export function GameSetupPage() {
   }
 
   return (
-    <div className={page.narrow} style={{ maxWidth: 760 }}>
+    <div className={styles.page}>
       <Link to={libraryPath(quiz?.folderId)}>← Bibliothek</Link>
       {error && (
         <div role="alert" className={styles.error}>
@@ -53,7 +52,7 @@ export function GameSetupPage() {
       )}
       {!quiz && !error && <p className={page.muted}>Lade Quiz …</p>}
       {quiz && (
-        <Card pop className={page.stack}>
+        <>
           <div className={styles.header}>
             <h1>Spiel einrichten</h1>
             <p className={page.muted}>
@@ -67,11 +66,9 @@ export function GameSetupPage() {
             busy={busy}
             submitLabel={busy ? 'Spiel wird erstellt …' : 'Spiel erstellen'}
             onSubmit={(s, setup) => void start(s, setup)}
+            note="Danach erscheinen QR-Code und PIN. Das Spiel beginnt erst mit „Start“."
           />
-          <p className={page.muted}>
-            Danach erscheinen QR-Code und PIN. Das Spiel beginnt erst, wenn du „Start“ drückst.
-          </p>
-        </Card>
+        </>
       )}
     </div>
   )
