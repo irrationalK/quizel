@@ -1,3 +1,4 @@
+import { useNotice } from '../ui/useNotice'
 import {
   DndContext,
   DragOverlay,
@@ -6,7 +7,7 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core'
 import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import page from '../app/Page.module.css'
 import {
   canCreateIn,
@@ -77,7 +78,7 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
   const [quizzes, setQuizzes] = useState<QuizSummary[] | null>(null)
   const [folders, setFolders] = useState<Folder[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useNotice()
   const [query, setQuery] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<Dialog>(null)
@@ -646,9 +647,7 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
       {extras && <ImageStorage />}
       <p className={page.muted}>
         Tipp: Quizze und Ordner lassen sich auf einen Ordner oder ein Stück des Pfads oben ziehen
-        (am Handy: kurz halten und ziehen). Eine Quizel-Datei kannst du einfach hierher ziehen. Ein
-        Beispiel-Quiz liegt im Repository unter <code>quizzes/examples/</code>. Zur{' '}
-        <Link to="/styleguide">Style-Guide-Seite</Link>.
+        (am Handy: kurz halten und ziehen). Eine Quizel-Datei kannst du einfach hierher ziehen.
       </p>
 
       {dialog?.kind === 'newQuiz' && (

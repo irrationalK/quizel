@@ -73,13 +73,14 @@
   border: var(--line);
   border-radius: var(--radius-pill);
   pointer-events: none;
+  will-change: transform, width;
 }
 
 .sliding {
   transition:
-    transform var(--dur-pop) var(--ease-spring),
-    width var(--dur-pop) var(--ease-spring),
-    height var(--dur-pop) var(--ease-spring);
+    transform var(--dur-slide) var(--ease-smooth),
+    width var(--dur-slide) var(--ease-smooth),
+    height var(--dur-slide) var(--ease-smooth);
 }
 
 @media (prefers-reduced-motion: reduce) {

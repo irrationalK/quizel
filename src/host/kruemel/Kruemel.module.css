@@ -108,10 +108,10 @@
 
 .card {
   display: grid;
-  grid-template-columns: 1fr 32mm;
+  grid-template-columns: minmax(0, 1fr) 30mm;
   gap: 3mm;
   align-items: center;
-  height: 62mm;
+  min-height: 58mm;
   padding: 4mm 5mm;
   background: var(--paper);
   border: var(--line);
@@ -129,7 +129,18 @@
 .cardText {
   display: grid;
   gap: 1.5mm;
+  min-width: 0;
   font-size: 9pt;
+  line-height: 1.3;
+}
+
+.cardText strong {
+  overflow-wrap: anywhere;
+}
+
+.cardHint {
+  font-size: 8pt;
+  color: var(--muted);
 }
 
 .brand {
@@ -153,8 +164,8 @@
 }
 
 .qr {
-  width: 32mm;
-  height: 32mm;
+  width: 30mm;
+  height: 30mm;
 }
 
 @media print {

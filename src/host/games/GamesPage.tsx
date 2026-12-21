@@ -1,3 +1,4 @@
+import { useNotice } from '../../ui/useNotice'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import page from '../../app/Page.module.css'
@@ -21,7 +22,7 @@ export function GamesPage({ api = defaultApi }: { api?: Api }) {
   const navigate = useNavigate()
   const [games, setGames] = useState<PastGame[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useNotice()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
 
