@@ -1,3 +1,4 @@
+import { useNotice } from '../../ui/useNotice'
 import { useCallback, useEffect, useState } from 'react'
 import page from '../../app/Page.module.css'
 import { courseCodes, parseMembers, validateCourseList, type CourseList } from '../../core/courses'
@@ -17,7 +18,7 @@ export function CourseListsPanel() {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [draftKey, setDraftKey] = useState(0)
   const [errors, setErrors] = useState<string[]>([])
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useNotice()
   const [busy, setBusy] = useState(false)
   // Anzahl Lernkrümel-Karten der geöffneten Liste (null = unbekannt)
   const [cards, setCards] = useState<number | null>(null)

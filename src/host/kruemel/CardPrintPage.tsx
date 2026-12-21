@@ -86,16 +86,14 @@ export function CardPrintPage({ api = defaultApi }: { api?: Api }) {
             <div className={styles.cardText}>
               <span className={styles.brand}>
                 <img src={logo} alt="" />
-                Lernkrümel · Hausaufgaben
+                Lernkrümel
               </span>
               <h2>{s.name}</h2>
               <span>{course}</span>
               <span className={styles.cardCode}>{formatCardCode(s.cardCode)}</span>
               <strong>{host}</strong>
-              <span>
-                QR-Code scannen oder Code eingeben.
-                <br />
-                Einmal scannen – gilt das ganze Schuljahr.
+              <span className={styles.cardHint}>
+                QR-Code scannen oder Code eingeben. Gilt das ganze Schuljahr.
               </span>
             </div>
             <CardQr url={cardUrl(base, s.cardCode)} />

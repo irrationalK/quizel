@@ -46,7 +46,7 @@ je Hausaufgabe und über das ganze Schuljahr (Hausaufgabenkontrolle).
 
 1. Einmal zu Schuljahresbeginn: Lehrkraft öffnet ihre Kursliste → „Lernkrümel-Karten drucken“. Für jeden
    Namen ohne Karte wird ein Code erzeugt. Druckansicht A4: je Karte Name, Kursname, QR-Code, Code zum
-   Abtippen, Adresse `lernkruemel.pausenbrot.net` und ein Satz „Einmal scannen – gilt das ganze Schuljahr“.
+   Abtippen, Adresse `lernkruemel.pausenbrot.net` und der Hinweis „QR-Code scannen oder Code eingeben. Gilt das ganze Schuljahr.“
 2. Kind scannt die Karte → ist auf diesem Gerät angemeldet (anonyme Supabase-Sitzung im Browser,
    verknüpft mit dem Kind). Danach öffnet es einfach `lernkruemel.pausenbrot.net`.
 3. Neues Gerät, Browserdaten gelöscht, privater Modus: Karte erneut scannen. **Mehrere Geräte** pro Kind erlaubt.

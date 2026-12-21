@@ -1,3 +1,4 @@
+import { useNotice } from '../../ui/useNotice'
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import page from '../../app/Page.module.css'
@@ -49,7 +50,7 @@ export function TeamPresetsPanel() {
   // erzwingt neue Eingabefelder beim Wechsel der Liste
   const [draftKey, setDraftKey] = useState(0)
   const [errors, setErrors] = useState<string[]>([])
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useNotice()
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
