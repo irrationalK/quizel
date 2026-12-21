@@ -9,6 +9,8 @@ type SegmentedProps<T extends string> = {
   value: T
   options: readonly SegmentedOption<NoInfer<T>>[]
   disabled?: boolean
+  /** kleine, zusammenhängende Leiste; Überschrift nur für Screenreader */
+  compact?: boolean
   onChange(value: NoInfer<T>): void
 }
 
@@ -19,11 +21,15 @@ export function Segmented<T extends string>({
   value,
   options,
   disabled = false,
+  compact = false,
   onChange,
 }: SegmentedProps<T>) {
   const name = useId()
   return (
-    <fieldset className={styles.group} disabled={disabled}>
+    <fieldset
+      className={compact ? `${styles.group} ${styles.compact}` : styles.group}
+      disabled={disabled}
+    >
       <legend className={styles.legend}>{label}</legend>
       <div className={styles.options}>
         {options.map((o) => (

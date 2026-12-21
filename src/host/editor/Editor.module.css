@@ -37,10 +37,7 @@
 
 .ok {
   font-weight: 700;
-  padding: var(--s1) var(--s3);
-  background: var(--green-soft);
-  border: var(--line);
-  border-radius: var(--radius-pill);
+  color: var(--ink);
 }
 
 .saveError {
@@ -408,7 +405,16 @@
 .previewControls {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s3);
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+
+.previewNote {
+  margin: calc(-1 * var(--s2)) 0 0;
+  text-align: right;
+  font-size: var(--fs-sm);
+  color: var(--muted);
 }
 
 .previewBox {

@@ -32,7 +32,7 @@ describe('Quiz-Editor', () => {
   it('bearbeitet eine Frage und speichert automatisch', async () => {
     const { save } = setup()
     const answerA = await screen.findByLabelText('Antwort A')
-    expect(screen.getByText('Gespeichert ✓')).toBeTruthy()
+    expect(screen.getByText(/^Gespeichert/)).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Aufgabentext'), {
       target: { value: 'Was ist $2+2$?' },
     })
@@ -42,18 +42,23 @@ describe('Quiz-Editor', () => {
     const saved = save.mock.calls[0][0]
     expect(saved.questions[0].prompt).toBe('Was ist $2+2$?')
     expect((saved.questions[0].options as { text: string }[])[0].text).toBe('4')
-    await waitFor(() => expect(screen.getByText('Gespeichert ✓')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/^Gespeichert/)).toBeTruthy())
   })
 
   it('exportiert das Quiz als JSON-Datei', async () => {
     setup()
     const answerA = await screen.findByLabelText('Antwort A')
     fireEvent.change(answerA, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen' }))
     expect(
-      (screen.getByRole('button', { name: 'Exportieren' }) as HTMLButtonElement).disabled,
+      (screen.getByRole('menuitem', { name: 'Als Datei exportieren' }) as HTMLButtonElement)
+        .disabled,
     ).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen' }))
     fireEvent.change(answerA, { target: { value: '4' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Exportieren' }))
+    expect(screen.getByText(/bereit ✓/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Als Datei exportieren' }))
     expect(download).toHaveBeenCalledTimes(1)
     const [name, content] = download.mock.calls[0] as [string, string]
     expect(name).toBe('mein-quiz.quizel.json')

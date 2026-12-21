@@ -6,7 +6,7 @@ import type { QuestionType } from '../../core/types'
 import { canUploadImages, uploadImage } from '../../lib/images'
 import { getQuizDraft, updateQuiz } from '../../lib/quizzes'
 import { ImageUploadContext, type UploadImage } from '../../questions/shared/editor/imageUpload'
-import { Button } from '../../ui'
+import { Button, Menu } from '../../ui'
 import styles from './Editor.module.css'
 import {
   addQuestion,
@@ -28,7 +28,7 @@ import { toQuizFile } from '../../core/quizSchema'
 import { useAutosave, type SaveStatus } from './useAutosave'
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
-  saved: 'Gespeichert ✓',
+  saved: 'Gespeichert',
   pending: 'Ungespeichert …',
   saving: 'Speichert …',
   error: 'Nicht gespeichert',
@@ -167,6 +167,7 @@ export function QuizEditor({ id, load, save }: EditorProps) {
           role="status"
         >
           {STATUS_TEXT[autosave.status]}
+          {issues.count === 0 && <span className={styles.ok}> · bereit ✓</span>}
         </span>
         {autosave.status === 'error' && (
           <Button tone="paper" size="sm" onClick={() => void autosave.flush()}>
@@ -181,17 +182,18 @@ export function QuizEditor({ id, load, save }: EditorProps) {
           >
             {issues.count === 1 ? '1 Problem' : `${issues.count} Probleme`} – zeigen
           </Button>
-        ) : (
-          <span className={styles.ok}>✓ bereit</span>
-        )}
-        <Button
-          tone="paper"
-          disabled={issues.count > 0}
-          title={issues.count > 0 ? 'Erst alle Probleme beheben' : 'Als JSON-Datei zum Teilen'}
-          onClick={exportJson}
-        >
-          Exportieren
-        </Button>
+        ) : null}
+        <Menu
+          label="⋯"
+          ariaLabel="Weitere Aktionen"
+          items={[
+            {
+              label: 'Als Datei exportieren',
+              disabled: issues.count > 0,
+              onSelect: exportJson,
+            },
+          ]}
+        />
         <Button tone="paper" disabled={issues.count > 0} onClick={() => void test()}>
           Testen
         </Button>
