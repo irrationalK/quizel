@@ -11,6 +11,7 @@ import {
 } from '../preview/protocol'
 import styles from './Editor.module.css'
 import { parsedQuestion } from './editorState'
+import { SAMPLE_PLAYERS } from '../preview/sampleReveal'
 
 const SIZE: Record<PreviewView, { width: number; height: number }> = {
   beamer: { width: 1280, height: 720 },
@@ -87,6 +88,7 @@ export function PreviewPanel({ title, settings, question, index, count, errors }
       <div className={styles.previewControls}>
         <Segmented
           label="Vorschau"
+          compact
           value={view}
           options={[
             { value: 'beamer', label: 'Beamer' },
@@ -97,6 +99,7 @@ export function PreviewPanel({ title, settings, question, index, count, errors }
         {hasAnswer && (
           <Segmented
             label="Moment"
+            compact
             value={view === 'phone' && phase === 'closed' ? 'question' : phase}
             options={[
               { value: 'question', label: 'Frage' },
@@ -107,6 +110,9 @@ export function PreviewPanel({ title, settings, question, index, count, errors }
           />
         )}
       </div>
+      {view === 'beamer' && hasAnswer && phase !== 'question' && (
+        <p className={styles.previewNote}>mit {SAMPLE_PLAYERS} Beispiel-Antworten</p>
+      )}
       <div ref={box} className={styles.previewBox}>
         <div
           className={styles.previewFrame}
@@ -123,11 +129,9 @@ export function PreviewPanel({ title, settings, question, index, count, errors }
           />
         </div>
       </div>
-      <p className={styles.muted}>
-        {view === 'phone'
-          ? 'Du kannst die Frage hier selbst beantworten und siehst dann die Auflösung.'
-          : 'Verteilung und Auflösung mit 24 Beispiel-Antworten.'}
-      </p>
+      {view === 'phone' && (
+        <p className={styles.muted}>Du kannst die Frage hier selbst beantworten.</p>
+      )}
     </section>
   )
 }

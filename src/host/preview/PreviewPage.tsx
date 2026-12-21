@@ -99,12 +99,6 @@ function BeamerPreview({ state, question }: { state: PreviewState; question: Que
           />
         )}
       </main>
-      <footer className={hg.controls} aria-hidden="true" inert>
-        <span className={hg.hint}>Vorschau mit {SAMPLE_PLAYERS} Beispiel-Antworten</span>
-        <Button size="lg" tabIndex={-1}>
-          {status === 'question' ? (hasAnswer ? 'Zeit beenden' : 'Weiter') : 'Weiter'}
-        </Button>
-      </footer>
     </div>
   )
 }
