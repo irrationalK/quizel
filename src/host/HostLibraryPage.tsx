@@ -5,7 +5,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import page from '../app/Page.module.css'
 import {
@@ -29,8 +29,8 @@ import { MoveDialog, NameDialog, type MoveItem } from './library/FolderDialogs'
 import { FolderIcon } from './library/FolderIcon'
 import { filterQuizzes } from './library/filterQuizzes'
 import { ImageStorage } from './library/ImageStorage'
-import { downloadAiGuide } from './library/aiGuide'
-import { ImportDialog } from './library/ImportDialog'
+import { NewQuizDialog, type NewQuizStep } from './library/NewQuizDialog'
+import { useQuizImport } from './library/useQuizImport'
 import { defaultLibraryApi, type LibraryApi } from './library/libraryApi'
 import { Crumb, DraggableQuiz, FolderTile, type DropData } from './library/LibraryDnd'
 import { FOLDER_PARAM } from './library/libraryPath'
@@ -43,7 +43,7 @@ const ROOT_LABEL = 'Bibliothek'
 
 type Dialog =
   | { kind: 'newFolder' }
-  | { kind: 'import' }
+  | { kind: 'newQuiz'; step?: NewQuizStep }
   | { kind: 'rename'; folder: Folder }
   | { kind: 'move'; item: MoveItem }
   | null
@@ -84,6 +84,7 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
   const [dragging, setDragging] = useState<MoveItem | null>(null)
   const [view, setViewState] = useState<View>(savedView)
   const sensors = useTapOrDragSensors()
+  const [fileOver, setFileOver] = useState(false)
 
   const index = useMemo(() => indexFolders(folders), [folders])
   const requested = params.get(FOLDER_PARAM)
@@ -102,6 +103,22 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
       setError(e instanceof Error ? e.message : 'Die Bibliothek konnte nicht geladen werden.')
     }
   }, [api])
+
+  // Import über das Auswahlfenster (→ Editor) oder durch Ablegen auf der Bibliothek (→ bleibt hier)
+  const quizImport = useQuizImport(
+    (quiz) => api.createQuiz(quiz, folderId),
+    (id) => {
+      if (dialog?.kind === 'newQuiz') {
+        navigate(`/host/quiz/${id}`)
+        return
+      }
+      setNotice(
+        current ? `Das Quiz wurde in „${current.name}“ importiert.` : 'Das Quiz wurde importiert.',
+      )
+      setQuery('')
+      void load()
+    },
+  )
 
   useEffect(() => {
     let active = true
@@ -315,8 +332,6 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
       disabled: !canCreate,
       onSelect: () => setDialog({ kind: 'newFolder' }),
     },
-    { label: 'Quiz importieren …', onSelect: () => setDialog({ kind: 'import' }) },
-    { label: 'KI-Anleitung herunterladen', onSelect: downloadAiGuide },
     ...(current
       ? [
           {
@@ -394,8 +409,39 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
     />
   )
 
+  // Quizel-Datei von außen auf die Bibliothek ziehen (nicht beim Verschieben innerhalb)
+  const hasFile = (e: DragEvent) => Array.from(e.dataTransfer.types).includes('Files')
+  async function onDropFile(e: DragEvent) {
+    if (!hasFile(e)) return
+    e.preventDefault()
+    setFileOver(false)
+    const file = e.dataTransfer.files[0]
+    if (!file || dialog) return
+    const id = await quizImport.importText(await file.text())
+    if (!id) setDialog({ kind: 'newQuiz', step: 'file' })
+  }
+
   return (
-    <div className={page.wide}>
+    <div
+      className={page.wide}
+      onDragOver={(e) => {
+        if (!hasFile(e) || dialog) return
+        e.preventDefault()
+        setFileOver(true)
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target || !e.currentTarget.contains(e.relatedTarget as Node)) {
+          setFileOver(false)
+        }
+      }}
+      onDrop={(e) => void onDropFile(e)}
+    >
+      {fileOver && (
+        <div className={styles.fileDrop} aria-hidden="true">
+          <span>Zum Importieren loslassen</span>
+          <small>{current ? `Das Quiz kommt in „${current.name}“.` : 'Quizel-Datei (.json)'}</small>
+        </div>
+      )}
       <DndContext
         sensors={sensors}
         collisionDetection={pointerWithin}
@@ -452,7 +498,13 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
               {current ? current.name : 'Quiz-Bibliothek'}
             </h1>
             <div className={styles.toolbarActions}>
-              <Button disabled={busyId === 'new'} onClick={() => void onCreate()}>
+              <Button
+                disabled={busyId === 'new'}
+                onClick={() => {
+                  quizImport.reset()
+                  setDialog({ kind: 'newQuiz' })
+                }}
+              >
                 + Neues Quiz
               </Button>
               <Menu
@@ -523,7 +575,7 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
             {current
               ? 'In diesem Ordner liegt noch kein Quiz. Lege eines an, importiere eines oder ziehe Quizze auf den Ordner.'
               : quizzes.length === 0
-                ? 'Noch keine Quizze. Lege ein neues Quiz an oder importiere eines über „Mehr“.'
+                ? 'Noch keine Quizze. Lege mit „+ Neues Quiz“ eines an, importiere eine Datei oder lass eine KI eines erstellen.'
                 : 'Hier liegen keine Quizze – sie sind in den Ordnern oben.'}
           </p>
         )}
@@ -594,25 +646,19 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
       {extras && <ImageStorage />}
       <p className={page.muted}>
         Tipp: Quizze und Ordner lassen sich auf einen Ordner oder ein Stück des Pfads oben ziehen
-        (am Handy: kurz halten und ziehen). Ein Beispiel-Quiz liegt im Repository unter{' '}
-        <code>quizzes/examples/</code>. Zur <Link to="/styleguide">Style-Guide-Seite</Link>.
+        (am Handy: kurz halten und ziehen). Eine Quizel-Datei kannst du einfach hierher ziehen. Ein
+        Beispiel-Quiz liegt im Repository unter <code>quizzes/examples/</code>. Zur{' '}
+        <Link to="/styleguide">Style-Guide-Seite</Link>.
       </p>
 
-      {dialog?.kind === 'import' && (
-        <ImportDialog
+      {dialog?.kind === 'newQuiz' && (
+        <NewQuizDialog
+          quizImport={quizImport}
           folderName={current?.name}
-          create={(quiz) => api.createQuiz(quiz, folderId)}
+          initialStep={dialog.step}
+          busyBlank={busyId === 'new'}
+          onBlank={() => void onCreate()}
           onClose={() => setDialog(null)}
-          onImported={() => {
-            setDialog(null)
-            setNotice(
-              current
-                ? `Das Quiz wurde in „${current.name}“ importiert.`
-                : 'Das Quiz wurde importiert.',
-            )
-            setQuery('')
-            void load()
-          }}
         />
       )}
       {dialog?.kind === 'newFolder' && (

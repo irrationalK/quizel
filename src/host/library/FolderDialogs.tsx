@@ -14,10 +14,13 @@ export function Modal({
   title,
   onClose,
   children,
+  wide = false,
 }: {
   title: string
   onClose(): void
   children: ReactNode
+  /** breiteres Fenster (z. B. drei Karten nebeneinander) */
+  wide?: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -27,7 +30,7 @@ export function Modal({
   return (
     <dialog
       ref={dialog}
-      className={styles.dialog}
+      className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog}
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === dialog.current && onClose()}
