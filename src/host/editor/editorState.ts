@@ -59,6 +59,13 @@ export function removeQuestion(quiz: EditorQuiz, index: number): EditorQuiz {
   return { ...quiz, questions: quiz.questions.filter((_, i) => i !== index) }
 }
 
+/** Gelöschte Frage wieder an ihre alte Stelle setzen („Rückgängig“) */
+export function insertQuestion(quiz: EditorQuiz, question: Question, index: number): EditorQuiz {
+  const questions = [...quiz.questions]
+  questions.splice(Math.min(Math.max(index, 0), questions.length), 0, question)
+  return { ...quiz, questions }
+}
+
 export function moveQuestion(quiz: EditorQuiz, from: number, to: number): EditorQuiz {
   if (to < 0 || to >= quiz.questions.length || from === to) return quiz
   const questions = [...quiz.questions]

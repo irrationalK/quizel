@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import { formatCardCode } from '../../core/kruemel'
 import { newCard, syncStudents, type KruemelStudent } from '../../lib/kruemel'
-import { Button, Card } from '../../ui'
+import { Button, Card, useConfirm } from '../../ui'
 import styles from './Kruemel.module.css'
 
 type Api = {
@@ -35,6 +35,7 @@ export function KruemelCards({
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const { confirm, dialog } = useConfirm()
 
   useEffect(() => {
     if (!open) return
@@ -49,9 +50,11 @@ export function KruemelCards({
   }, [api, courseListId, open])
 
   async function onNewCard(s: KruemelStudent) {
-    const ok = window.confirm(
-      `Neue Karte für „${s.name}“? Die alte Karte gilt dann nicht mehr und ${s.name} wird auf allen Geräten abgemeldet.`,
-    )
+    const ok = await confirm({
+      title: `Neue Karte für „${s.name}“?`,
+      message: `Die alte Karte gilt dann nicht mehr und ${s.name} wird auf allen Geräten abgemeldet.`,
+      confirmLabel: 'Neue Karte',
+    })
     if (!ok) return
     setBusyId(s.id)
     setError(null)
@@ -147,6 +150,7 @@ export function KruemelCards({
           </div>
         </>
       )}
+      {dialog}
     </Card>
   )
 }

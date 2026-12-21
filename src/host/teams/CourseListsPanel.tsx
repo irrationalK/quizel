@@ -5,7 +5,7 @@ import { courseCodes, parseMembers, validateCourseList, type CourseList } from '
 import { deleteCourseList, listCourseLists, saveCourseList } from '../../lib/courseLists'
 import { countStudents } from '../../lib/kruemel'
 import { KruemelCards } from '../kruemel/KruemelCards'
-import { Button, Card, Input, TextArea } from '../../ui'
+import { Button, Card, Input, TextArea, useConfirm } from '../../ui'
 import styles from './Teams.module.css'
 
 type Draft = { id?: string; name: string; text: string }
@@ -14,6 +14,7 @@ const toDraft = (c: CourseList): Draft => ({ id: c.id, name: c.name, text: c.mem
 
 /** Kurslisten verwalten: Namen bzw. Kürzel eines Kurses für das Einzelspiel. */
 export function CourseListsPanel() {
+  const { confirm, dialog } = useConfirm()
   const [courses, setCourses] = useState<CourseList[] | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [draftKey, setDraftKey] = useState(0)
@@ -88,10 +89,15 @@ export function CourseListsPanel() {
 
   async function remove() {
     if (!draft?.id) return
-    const question = cards
-      ? `„${draft.name}“ wirklich löschen? Das löscht auch alle Lernkrümel-Karten und Hausaufgaben-Ergebnisse dieses Kurses.`
-      : `„${draft.name}“ wirklich löschen?`
-    if (!window.confirm(question)) return
+    const ok = await confirm({
+      title: `„${draft.name}“ löschen?`,
+      message: cards
+        ? 'Das löscht auch alle Lernkrümel-Karten und Hausaufgaben-Ergebnisse dieses Kurses. Das lässt sich nicht rückgängig machen.'
+        : 'Das lässt sich nicht rückgängig machen.',
+      confirmLabel: 'Löschen',
+      danger: true,
+    })
+    if (!ok) return
     setBusy(true)
     try {
       await deleteCourseList(draft.id)
@@ -210,6 +216,7 @@ export function CourseListsPanel() {
           )
         )}
       </div>
+      {dialog}
     </>
   )
 }

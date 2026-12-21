@@ -6,6 +6,7 @@ import { defaultTeam } from '../../core/teams'
 import type { BaseQuestion } from '../../core/types'
 import { LocalGameServer } from '../../lib/localBackend'
 import { HostGame } from './HostGamePage'
+import { answerConfirm } from '../../test/confirm'
 
 const questions = [
   { id: 'q1', type: 'truefalse', prompt: 'Eins ist prim.', correct: false },
@@ -51,10 +52,10 @@ describe('Lobby im Teammodus', () => {
     expect(within(screen.getByRole('region', { name: 'Team Füchse' })).getByText('noch niemand'))
 
     // Start fragt nach, solange jemand ohne Team ist
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     await click(screen.getByRole('button', { name: 'Start' }))
-    expect(confirm).toHaveBeenCalledWith(
-      '2 Personen haben noch kein Team und bekommen keine Teampunkte. Trotzdem starten?',
+    const ask = await answerConfirm('Trotzdem starten?', 'Abbrechen')
+    expect(ask.textContent).toContain(
+      '2 Personen haben noch kein Team und bekommen keine Teampunkte.',
     )
     expect(screen.getByRole('region', { name: 'ohne Team' })).toBeTruthy()
 
@@ -80,7 +81,7 @@ describe('Lobby im Teammodus', () => {
     expect(within(screen.getByRole('region', { name: 'ohne Team' })).getByText('noch niemand'))
 
     await click(screen.getByRole('button', { name: 'Start' }))
-    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Trotzdem starten?')).toBeNull()
     expect(await screen.findByText('Eins ist prim.')).toBeTruthy()
   })
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { NICKNAME_MAX, type PlayerRow, type TeamRow } from '../../core/backend'
-import { Button, Input } from '../../ui'
+import { Button, Input, useConfirm } from '../../ui'
 import styles from './PlayerManager.module.css'
 
 type Props = {
@@ -37,11 +37,13 @@ export function PlayerManager({
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
+  const { confirm, dialog } = useConfirm()
 
   useEffect(() => {
     dialogRef.current?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      // Escape in der Rückfrage schließt nur die Rückfrage
+      if (e.key === 'Escape' && !(e.target as Element | null)?.closest?.('dialog')) onClose()
       // Leertaste/F sollen hier nicht das Spiel steuern
       e.stopPropagation()
     }
@@ -66,13 +68,13 @@ export function PlayerManager({
   }
 
   async function kick(p: PlayerRow) {
-    if (
-      !window.confirm(
-        `„${p.nickname}“ aus dem Spiel entfernen? Das Gerät kann nicht wieder beitreten.`,
-      )
-    ) {
-      return
-    }
+    const ok = await confirm({
+      title: `„${p.nickname}“ entfernen?`,
+      message: 'Das Gerät kann danach nicht wieder beitreten.',
+      confirmLabel: 'Entfernen',
+      danger: true,
+    })
+    if (!ok) return
     setBusy(true)
     try {
       await onKick(p.id)
@@ -193,6 +195,7 @@ export function PlayerManager({
             ))}
           </ul>
         )}
+        {dialog}
       </div>
     </div>
   )

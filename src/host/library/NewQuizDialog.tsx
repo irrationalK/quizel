@@ -2,7 +2,7 @@ import { useRef, useState, type DragEvent } from 'react'
 import page from '../../app/Page.module.css'
 import { Button } from '../../ui'
 import { downloadAiGuide } from './aiGuide'
-import { Modal } from './FolderDialogs'
+import { Modal } from '../../ui'
 import styles from './Library.module.css'
 import type { QuizImport } from './useQuizImport'
 

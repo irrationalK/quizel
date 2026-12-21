@@ -9,6 +9,7 @@ import { AssignmentsPage } from './AssignmentsPage'
 import { AssignPage } from './AssignPage'
 import { CardPrintPage } from './CardPrintPage'
 import { KruemelCards } from './KruemelCards'
+import { answerConfirm } from '../../test/confirm'
 
 const quiz: StoredQuiz = {
   id: 'quiz1',
@@ -87,7 +88,6 @@ describe('Als Hausaufgabe aufgeben', () => {
 describe('Lernkrümel-Karten', () => {
   it('zeigt Codes und Anmeldungen; neue Karte mit Rückfrage', async () => {
     const newCard = vi.fn(async () => 'ZZZZ2222')
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(
       <MemoryRouter>
         <KruemelCards
@@ -103,6 +103,7 @@ describe('Lernkrümel-Karten', () => {
     expect(within(albert).getByText('auf 2 Geräten angemeldet')).toBeTruthy()
     expect(screen.getByText(/Alt \(nicht mehr in der Liste\)/)).toBeTruthy()
     fireEvent.click(within(albert).getByRole('button', { name: 'Neue Karte' }))
+    await answerConfirm('Neue Karte für „Albert E.“?', 'Neue Karte')
     expect(await within(albert).findByText('ZZZZ-2222')).toBeTruthy()
     expect(within(albert).getByText('nicht angemeldet')).toBeTruthy()
     expect(newCard).toHaveBeenCalledWith('s1')

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import page from '../../app/Page.module.css'
 import { formatBytes, STORAGE_LIMIT_BYTES } from '../../core/images'
 import * as images from '../../lib/images'
-import { Button, Card } from '../../ui'
+import { Button, Card, useConfirm } from '../../ui'
 import styles from './Library.module.css'
 
 export type ImageStorageApi = {
@@ -16,6 +16,7 @@ type Usage = { used: number; mine: number; count: number }
 
 /** Speicher-Übersicht (Free-Plan: 1 GB) – nur für Lehrkräfte mit Bild-Upload. */
 export function ImageStorage({ api = images }: { api?: ImageStorageApi }) {
+  const { confirm, dialog } = useConfirm()
   const [allowed, setAllowed] = useState(false)
   const [usage, setUsage] = useState<Usage | null>(null)
   const [reload, setReload] = useState(0)
@@ -41,13 +42,14 @@ export function ImageStorage({ api = images }: { api?: ImageStorageApi }) {
   }, [api, reload])
 
   async function onCleanup() {
-    if (
-      !window.confirm(
-        'Bilder löschen, die in keinem deiner Quizze mehr vorkommen? Das lässt sich nicht rückgängig machen.',
-      )
-    ) {
-      return
-    }
+    const ok = await confirm({
+      title: 'Ungenutzte Bilder löschen?',
+      message:
+        'Gelöscht werden Bilder, die in keinem deiner Quizze mehr vorkommen. Das lässt sich nicht rückgängig machen.',
+      confirmLabel: 'Löschen',
+      danger: true,
+    })
+    if (!ok) return
     setBusy(true)
     try {
       const { count, bytes } = await api.deleteUnusedImages()
@@ -92,6 +94,7 @@ export function ImageStorage({ api = images }: { api?: ImageStorageApi }) {
           {message}
         </p>
       )}
+      {dialog}
     </Card>
   )
 }

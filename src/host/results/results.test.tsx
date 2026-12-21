@@ -6,6 +6,7 @@ import type { BaseQuestion } from '../../core/types'
 import type { GameResultData, PastGame } from '../../lib/gameResults'
 import { GamesPage } from '../games/GamesPage'
 import { ResultsView } from './ResultsView'
+import { answerConfirm } from '../../test/confirm'
 
 const questions = [
   {
@@ -207,7 +208,6 @@ describe('GamesPage', () => {
       listGames: vi.fn(async () => [past]),
       deleteGame: vi.fn(async () => undefined),
     }
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(
       <MemoryRouter>
         <GamesPage api={api} />
@@ -219,6 +219,7 @@ describe('GamesPage', () => {
     expect(screen.getByRole('button', { name: 'Auswertung' })).toBeTruthy()
     api.listGames.mockResolvedValueOnce([])
     fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    await answerConfirm('Spiel „Funktionen“ löschen?', 'Löschen')
     await waitFor(() => expect(api.deleteGame).toHaveBeenCalledWith('g1'))
     expect(await screen.findByText('Noch keine Spiele.')).toBeTruthy()
   })

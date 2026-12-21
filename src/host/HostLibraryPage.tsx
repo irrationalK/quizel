@@ -22,7 +22,7 @@ import {
 import { toQuizFile } from '../core/quizSchema'
 import type { QuizSummary } from '../lib/quizzes'
 import { useTapOrDragSensors } from '../questions/shared/dragSensors'
-import { Button, Card, Input, Menu, type MenuItem } from '../ui'
+import { Button, Card, Input, Menu, type MenuItem, useConfirm } from '../ui'
 import { createQuestion } from './editor/editorState'
 import { besideCursor } from './library/besideCursor'
 import { downloadFile, slugify } from './library/download'
@@ -79,6 +79,7 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
   const [folders, setFolders] = useState<Folder[]>([])
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useNotice()
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const [query, setQuery] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<Dialog>(null)
@@ -259,10 +260,14 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
     )
   }
 
-  function onDelete(q: QuizSummary) {
-    if (!window.confirm(`„${q.title}“ wirklich löschen? Das lässt sich nicht rückgängig machen.`)) {
-      return
-    }
+  async function onDelete(q: QuizSummary) {
+    const ok = await confirm({
+      title: `„${q.title}“ löschen?`,
+      message: 'Das lässt sich nicht rückgängig machen.',
+      confirmLabel: 'Löschen',
+      danger: true,
+    })
+    if (!ok) return
     void run(q.id, () => api.deleteQuiz(q.id), `„${q.title}“ wurde gelöscht.`)
   }
 
@@ -276,7 +281,7 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
     return parts.join(' · ')
   }
 
-  function onDeleteFolder(f: Folder) {
+  async function onDeleteFolder(f: Folder) {
     const subs = childFolders(index, f.id).length
     const direct = counts.get(f.id)?.direct ?? 0
     const parent = placeName(f.parentId)
@@ -286,10 +291,15 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
     ]
       .filter(Boolean)
       .join(' und ')
-    const text = content
-      ? `Ordner „${f.name}“ löschen? ${content} darin ${direct + subs === 1 ? 'wandert' : 'wandern'} nach „${parent}“ – es geht nichts verloren.`
-      : `Leeren Ordner „${f.name}“ löschen?`
-    if (!window.confirm(text)) return
+    const ok = await confirm({
+      title: content ? `Ordner „${f.name}“ löschen?` : `Leeren Ordner „${f.name}“ löschen?`,
+      message: content
+        ? `${content} darin ${direct + subs === 1 ? 'wandert' : 'wandern'} nach „${parent}“ – es geht nichts verloren.`
+        : undefined,
+      confirmLabel: 'Löschen',
+      danger: true,
+    })
+    if (!ok) return
     void run(
       f.id,
       async () => {
@@ -702,6 +712,7 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
           }}
         />
       )}
+      {confirmDialog}
     </div>
   )
 }

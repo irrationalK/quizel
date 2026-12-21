@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import {
   canMoveFolder,
   checkFolderName,
@@ -6,45 +6,9 @@ import {
   MAX_FOLDER_NAME,
   type FolderIndex,
 } from '../../core/folders'
-import { Button, Input } from '../../ui'
+import { Button, Input, Modal } from '../../ui'
 import { FolderIcon } from './FolderIcon'
 import styles from './Folders.module.css'
-
-export function Modal({
-  title,
-  onClose,
-  children,
-  wide = false,
-}: {
-  title: string
-  onClose(): void
-  children: ReactNode
-  /** breiteres Fenster (z. B. drei Karten nebeneinander) */
-  wide?: boolean
-}) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = dialog.current
-    if (d && !d.open) d.showModal?.()
-  }, [])
-  return (
-    <dialog
-      ref={dialog}
-      className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog}
-      aria-label={title}
-      onClose={onClose}
-      onClick={(e) => e.target === dialog.current && onClose()}
-    >
-      <div className={styles.dialogHead}>
-        <h2>{title}</h2>
-        <button type="button" className={styles.close} aria-label="Schließen" onClick={onClose}>
-          ✕
-        </button>
-      </div>
-      {children}
-    </dialog>
-  )
-}
 
 /** Neuer Ordner bzw. Umbenennen */
 export function NameDialog({

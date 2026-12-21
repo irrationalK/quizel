@@ -10,7 +10,7 @@ import { getGameQuestions } from '../../lib/gameResults'
 import { getQuiz } from '../../lib/quizzes'
 import { useClockOffset } from '../../lib/useClockOffset'
 import { getLogicFor } from '../../questions/logicRegistry'
-import { Button, Logo, Sticker } from '../../ui'
+import { Button, Logo, Sticker, useConfirm } from '../../ui'
 import styles from './HostGame.module.css'
 import { formatPin } from './joinUrl'
 import { FinishedStage, LeaderboardStage, LobbyView, QuestionView, RevealStage } from './PhaseViews'
@@ -57,6 +57,7 @@ export function HostGame({
   const measured = useClockOffset()
   const offsetMs = fixedOffset ?? measured
   const host = useHostGame({ backend, gameId, loadQuestions, offsetMs })
+  const { confirm, dialog } = useConfirm()
   const { game, questions, players, answerCount } = host
 
   const rawSettings = game?.settings
@@ -111,21 +112,26 @@ export function HostGame({
   const onPrimary = useCallback(() => {
     if (!primary || primary.disabled || host.busy) return
     if (game?.status === 'lobby' && unassigned > 0) {
-      const ok = window.confirm(
-        unassigned === 1
-          ? '1 Person hat noch kein Team und bekommt keine Teampunkte. Trotzdem starten?'
-          : `${unassigned} Personen haben noch kein Team und bekommen keine Teampunkte. Trotzdem starten?`,
-      )
-      if (!ok) return
+      void confirm({
+        title: 'Trotzdem starten?',
+        message:
+          unassigned === 1
+            ? '1 Person hat noch kein Team und bekommt keine Teampunkte.'
+            : `${unassigned} Personen haben noch kein Team und bekommen keine Teampunkte.`,
+        confirmLabel: 'Starten',
+      }).then((ok) => ok && host.advance())
+      return
     }
     host.advance()
-  }, [primary, host, game?.status, unassigned])
+  }, [primary, host, game?.status, unassigned, confirm])
 
   // Tastatur: Leertaste = weiter, F = Vollbild
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
       if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
+      // Tasten in einem offenen Fenster (Rückfrage) gehören dem Fenster
+      if (t?.closest('dialog')) return
       if (e.key === ' ') {
         e.preventDefault()
         onPrimary()
@@ -303,6 +309,7 @@ export function HostGame({
           onClose={() => setManaging(false)}
         />
       )}
+      {dialog}
     </div>
   )
 }

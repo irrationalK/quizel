@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import { resolveSettings } from '../../core/settings'
 import { deleteGame, listGames, type PastGame } from '../../lib/gameResults'
-import { Button, Card, Sticker } from '../../ui'
+import { Button, Card, Sticker, useConfirm } from '../../ui'
 import styles from '../library/Library.module.css'
 
 const dateTimeFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
@@ -19,6 +19,7 @@ const defaultApi: Api = { listGames, deleteGame }
 
 /** Auswertungen der Spiele (#/host/games): Auswertung, Export, Löschen */
 export function GamesPage({ api = defaultApi }: { api?: Api }) {
+  const { confirm, dialog } = useConfirm()
   const navigate = useNavigate()
   const [games, setGames] = useState<PastGame[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -40,9 +41,12 @@ export function GamesPage({ api = defaultApi }: { api?: Api }) {
   }, [api, reload])
 
   async function onDelete(g: PastGame) {
-    const ok = window.confirm(
-      `Spiel „${g.quizTitle}“ vom ${dateTimeFormat.format(new Date(g.createdAt))} mit allen Antworten löschen? Das lässt sich nicht rückgängig machen.`,
-    )
+    const ok = await confirm({
+      title: `Spiel „${g.quizTitle}“ löschen?`,
+      message: `Das Spiel vom ${dateTimeFormat.format(new Date(g.createdAt))} wird mit allen Antworten gelöscht. Das lässt sich nicht rückgängig machen.`,
+      confirmLabel: 'Löschen',
+      danger: true,
+    })
     if (!ok) return
     setBusyId(g.id)
     try {
@@ -130,6 +134,7 @@ export function GamesPage({ api = defaultApi }: { api?: Api }) {
           )
         })}
       </ul>
+      {dialog}
     </div>
   )
 }

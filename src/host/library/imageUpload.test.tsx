@@ -5,6 +5,7 @@ import type { ImageSpec } from '../../core/types'
 import { ImageFields } from '../../questions/shared/editor/ImageFields'
 import { ImageUploadContext } from '../../questions/shared/editor/imageUpload'
 import { ImageStorage, type ImageStorageApi } from './ImageStorage'
+import { answerConfirm } from '../../test/confirm'
 
 function Fields({ onSrc }: { onSrc?(src: string): void }) {
   const [value, setValue] = useState<ImageSpec>({ kind: 'image', src: '', alt: '' })
@@ -79,12 +80,12 @@ describe('ImageStorage', () => {
   it('zeigt Verbrauch und räumt auf', async () => {
     const a = api()
     const del = vi.spyOn(a, 'deleteUnusedImages')
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(<ImageStorage api={a} />)
     expect(
       await screen.findByText(/300 MB von 1 GB belegt · deine Bilder: 2 \(300 KB\)/),
     ).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Nicht verwendete Bilder löschen' }))
+    await answerConfirm('Ungenutzte Bilder löschen?', 'Löschen')
     expect(await screen.findByText('1 Bild gelöscht (100 KB frei).')).toBeTruthy()
     expect(del).toHaveBeenCalledOnce()
   })

@@ -11,6 +11,7 @@ import styles from './Editor.module.css'
 import {
   addQuestion,
   duplicateQuestion,
+  insertQuestion,
   moveQuestion,
   removeQuestion,
   updateQuestion,
@@ -24,7 +25,7 @@ import { QuizSettingsForm } from './QuizSettingsForm'
 import { TypePicker } from './TypePicker'
 import { downloadFile, slugify } from '../library/download'
 import { libraryPath } from '../library/libraryPath'
-import { toQuizFile } from '../../core/quizSchema'
+import { toQuizFile, type Question } from '../../core/quizSchema'
 import { useAutosave, type SaveStatus } from './useAutosave'
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
@@ -68,6 +69,8 @@ export function QuizEditor({ id, load, save }: EditorProps) {
   const [selected, setSelected] = useState<Selection>(0)
   const [picking, setPicking] = useState(false)
   const [folderId, setFolderId] = useState<string | null>(null)
+  // zuletzt gelöschte Frage – kurz „Rückgängig“ anbieten statt vorher nachzufragen
+  const [removed, setRemoved] = useState<{ question: Question; index: number } | null>(null)
   const autosave = useAutosave(quiz, save)
   const { reset } = autosave
 
@@ -97,6 +100,12 @@ export function QuizEditor({ id, load, save }: EditorProps) {
 
   const issues = useMemo(() => (quiz ? validateQuiz(quiz) : null), [quiz])
 
+  useEffect(() => {
+    if (!removed) return
+    const t = setTimeout(() => setRemoved(null), 8000)
+    return () => clearTimeout(t)
+  }, [removed])
+
   if (loadError) {
     return (
       <div className={page.narrow}>
@@ -120,10 +129,17 @@ export function QuizEditor({ id, load, save }: EditorProps) {
   }
 
   function remove(i: number) {
-    if (!window.confirm(`Frage ${i + 1} wirklich löschen?`)) return
     const next = removeQuestion(quiz!, i)
+    setRemoved({ question: quiz!.questions[i], index: i })
     setQuiz(next)
     setSelected(next.questions.length ? Math.min(i, next.questions.length - 1) : 'quiz')
+  }
+
+  function undoRemove() {
+    if (!removed) return
+    setQuiz(insertQuestion(quiz!, removed.question, removed.index))
+    setSelected(Math.min(removed.index, quiz!.questions.length))
+    setRemoved(null)
   }
 
   function move(from: number, to: number) {
@@ -246,6 +262,14 @@ export function QuizEditor({ id, load, save }: EditorProps) {
         />
       </div>
       {picking && <TypePicker onPick={add} onClose={() => setPicking(false)} />}
+      {removed && (
+        <div role="status" className={styles.undo}>
+          <span>Frage {removed.index + 1} gelöscht.</span>
+          <Button tone="paper" size="sm" onClick={undoRemove}>
+            Rückgängig
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
