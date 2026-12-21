@@ -90,18 +90,18 @@ describe('Team-Listen', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Neue Kursliste' }))
     fireEvent.change(screen.getByLabelText('Name der Liste'), { target: { value: 'EF Mathe' } })
     const names = screen.getByLabelText('Namen (0)')
-    fireEvent.change(names, { target: { value: 'Lena M.\nTom K.\nlena m.' } })
+    fireEvent.change(names, { target: { value: 'Albert E.\nCarl G.\nalbert e.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
-    expect(await screen.findByText('„lena m.“ steht doppelt in der Liste.')).toBeTruthy()
+    expect(await screen.findByText('„albert e.“ steht doppelt in der Liste.')).toBeTruthy()
     expect(saveCourseList).not.toHaveBeenCalled()
 
-    fireEvent.change(names, { target: { value: 'Lena M.\nTom K.\n\nAli B.' } })
+    fireEvent.change(names, { target: { value: 'Albert E.\nCarl G.\n\nAlan T.' } })
     expect(screen.getByLabelText('Namen (3)')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
     expect(await screen.findByText('„EF Mathe“ wurde gespeichert.')).toBeTruthy()
     expect(saveCourseList).toHaveBeenCalledWith({
       name: 'EF Mathe',
-      members: ['Lena M.', 'Tom K.', 'Ali B.'],
+      members: ['Albert E.', 'Carl G.', 'Alan T.'],
     })
     expect(await screen.findByText('3 Namen')).toBeTruthy()
   })

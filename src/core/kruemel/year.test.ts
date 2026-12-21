@@ -15,28 +15,28 @@ const assignments: YearAssignment[] = [
   },
 ]
 const students = [
-  { id: 'tom', name: 'Tom', active: true },
-  { id: 'ali', name: 'Ali', active: true },
+  { id: 'carl', name: 'Carl', active: true },
+  { id: 'alan', name: 'Alan', active: true },
   { id: 'alt', name: 'Alt', active: false },
   { id: 'weg', name: 'Weg', active: false },
 ]
 const progress: YearProgress[] = [
   {
     assignmentId: 'h1',
-    studentId: 'tom',
+    studentId: 'carl',
     finishedAt: '2027-01-07T10:00:00Z',
     late: false,
     score: 1,
   },
   {
     assignmentId: 'h2',
-    studentId: 'tom',
+    studentId: 'carl',
     finishedAt: '2027-01-18T10:00:00Z',
     late: true,
     score: 0.5,
   },
-  { assignmentId: 'h3', studentId: 'tom', finishedAt: null, late: false, score: 0.25 },
-  { assignmentId: 'h1', studentId: 'ali', finishedAt: null, late: false, score: 0.5 },
+  { assignmentId: 'h3', studentId: 'carl', finishedAt: null, late: false, score: 0.25 },
+  { assignmentId: 'h1', studentId: 'alan', finishedAt: null, late: false, score: 0.5 },
   {
     assignmentId: 'h1',
     studentId: 'alt',
@@ -50,26 +50,26 @@ describe('yearOverview', () => {
   const rows = yearOverview(assignments, students, progress, now)
 
   it('Kinder: aktive und ehemalige mit Abgaben, nach Namen sortiert', () => {
-    expect(rows.map((r) => r.student.name)).toEqual(['Ali', 'Alt', 'Tom'])
+    expect(rows.map((r) => r.student.name)).toEqual(['Alan', 'Alt', 'Carl'])
   })
 
   it('Status, Zählungen und Durchschnitt', () => {
-    const tom = rows.find((r) => r.student.id === 'tom')!
-    expect(tom.cells.map((c) => c.status)).toEqual(['done', 'late', 'started'])
-    expect([tom.done, tom.late, tom.missing, tom.open]).toEqual([1, 1, 0, 1])
+    const carl = rows.find((r) => r.student.id === 'carl')!
+    expect(carl.cells.map((c) => c.status)).toEqual(['done', 'late', 'started'])
+    expect([carl.done, carl.late, carl.missing, carl.open]).toEqual([1, 1, 0, 1])
     // laufende, unfertige Hausaufgabe zählt noch nicht
-    expect(tom.average).toBe(0.75)
-    const ali = rows.find((r) => r.student.id === 'ali')!
-    expect(ali.cells.map((c) => c.status)).toEqual(['incomplete', 'missing', 'missing'])
-    expect([ali.done, ali.late, ali.missing, ali.open]).toEqual([0, 0, 2, 1])
-    expect(ali.average).toBe(0.25)
+    expect(carl.average).toBe(0.75)
+    const alan = rows.find((r) => r.student.id === 'alan')!
+    expect(alan.cells.map((c) => c.status)).toEqual(['incomplete', 'missing', 'missing'])
+    expect([alan.done, alan.late, alan.missing, alan.open]).toEqual([0, 0, 2, 1])
+    expect(alan.average).toBe(0.25)
   })
 
   it('stimmt mit der Einzelübersicht überein', () => {
     const types = ['truefalse', 'slide']
     const attempts: StudentAttempt[] = [
       {
-        studentId: 'tom',
+        studentId: 'carl',
         questionIndex: 0,
         attempt: 1,
         correctness: 0,
@@ -77,7 +77,7 @@ describe('yearOverview', () => {
         createdAt: '2027-01-12T10:00:00Z',
       },
       {
-        studentId: 'tom',
+        studentId: 'carl',
         questionIndex: 0,
         attempt: 2,
         correctness: 1,
@@ -85,7 +85,7 @@ describe('yearOverview', () => {
         createdAt: '2027-01-18T10:00:00Z',
       },
       {
-        studentId: 'ali',
+        studentId: 'alan',
         questionIndex: 0,
         attempt: 1,
         correctness: 0,
@@ -125,7 +125,7 @@ describe('yearOverview', () => {
       'Brüche (Frist 08.01.27) Ergebnis (%)',
     ])
     expect(csv[3]).toEqual([
-      'Tom',
+      'Carl',
       'ja',
       1,
       1,

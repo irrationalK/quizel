@@ -15,7 +15,7 @@ insert into private.teachers (user_id) values (:rt), (:rx);
 
 -- Kursliste und Kinder
 select tests.login(:rt, false);
-insert into public.course_lists (name, members) values ('7b Mathe', '{"Lena M.","Tom K.","Ali B."}')
+insert into public.course_lists (name, members) values ('7b Mathe', '{"Albert E.","Carl G.","Alan T."}')
 returning id as cl \gset
 select tests.ok(tests.count(format('select * from public.kruemel_sync_students(%L)', :'cl')) = 3,
   'Kinder werden aus der Kursliste angelegt');
@@ -23,22 +23,22 @@ select tests.ok((select bool_and(card_code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$'
   from public.kruemel_students), 'Codes: 8 Zeichen ohne 0/O/1/I/L');
 select tests.ok((select count(distinct card_code) from public.kruemel_students) = 3,
   'Codes sind verschieden');
-select id as s_lena, card_code as c_lena from public.kruemel_students where name = 'Lena M.' \gset
-select id as s_tom, card_code as c_tom from public.kruemel_students where name = 'Tom K.' \gset
+select id as s_albert, card_code as c_albert from public.kruemel_students where name = 'Albert E.' \gset
+select id as s_carl, card_code as c_carl from public.kruemel_students where name = 'Carl G.' \gset
 
 -- erneut übernehmen: nichts doppelt, Codes bleiben
 select tests.ok(tests.count(format('select * from public.kruemel_sync_students(%L)', :'cl')) = 3
-  and (select card_code from public.kruemel_students where id = :'s_lena') = :'c_lena',
+  and (select card_code from public.kruemel_students where id = :'s_albert') = :'c_albert',
   'Erneutes Übernehmen ändert nichts');
 
 -- Name entfernt → inaktiv, wieder da → aktiv (gleiche Karte)
-update public.course_lists set members = '{"Lena M.","Tom K."}' where id = :'cl';
+update public.course_lists set members = '{"Albert E.","Carl G."}' where id = :'cl';
 select public.kruemel_sync_students(:'cl') is not null;
-select tests.ok((select not active from public.kruemel_students where name = 'Ali B.'),
+select tests.ok((select not active from public.kruemel_students where name = 'Alan T.'),
   'Entfernter Name wird inaktiv');
-update public.course_lists set members = '{"Lena M.","Tom K.","Ali B."}' where id = :'cl';
+update public.course_lists set members = '{"Albert E.","Carl G.","Alan T."}' where id = :'cl';
 select public.kruemel_sync_students(:'cl') is not null;
-select tests.ok((select active from public.kruemel_students where name = 'Ali B.'),
+select tests.ok((select active from public.kruemel_students where name = 'Alan T.'),
   'Zurückgekehrter Name ist wieder aktiv');
 
 select tests.login(:rx, false);
@@ -46,7 +46,7 @@ select tests.fails(format('select public.kruemel_sync_students(%L)', :'cl'), 'fo
   'Fremde Lehrkraft kann keine Kinder anlegen');
 select tests.ok(tests.count('select * from public.kruemel_students') = 0,
   'Fremde Lehrkraft sieht keine Karten');
-select tests.fails(format('select public.kruemel_new_card(%L)', :'s_lena'), 'forbidden',
+select tests.fails(format('select public.kruemel_new_card(%L)', :'s_albert'), 'forbidden',
   'Fremde Lehrkraft kann keine neue Karte ausgeben');
 
 -- Karte einlösen
@@ -58,30 +58,30 @@ select tests.ok(public.kruemel_me() is null, 'Vor dem Einlösen: nicht angemelde
 select tests.ok((public.kruemel_redeem_card('falsch') ->> 'ok')::boolean = false,
   'Falscher Code wird abgelehnt');
 select tests.ok((public.kruemel_redeem_card(
-  lower(substr(:'c_lena', 1, 4)) || ' - ' || substr(:'c_lena', 5)) ->> 'name') = 'Lena M.',
+  lower(substr(:'c_albert', 1, 4)) || ' - ' || substr(:'c_albert', 5)) ->> 'name') = 'Albert E.',
   'Code mit Kleinbuchstaben, Bindestrich und Leerzeichen wird angenommen');
 select tests.ok((public.kruemel_me() ->> 'course') = '7b Mathe', 'Kind kennt Namen und Kurs');
 select tests.login(:rb, true);
-select public.kruemel_redeem_card(:'c_lena') is not null;
+select public.kruemel_redeem_card(:'c_albert') is not null;
 select tests.ok((select count(*) from public.kruemel_devices) = 0,
   'SuS sehen keine Geräte');
 
 select tests.login(:rt, false);
-select tests.fails(format('select public.kruemel_redeem_card(%L)', :'c_tom'), 'anonymous_only',
+select tests.fails(format('select public.kruemel_redeem_card(%L)', :'c_carl'), 'anonymous_only',
   'Lehrkraft kann keine Karte einlösen');
-select tests.ok((select count(*) from public.kruemel_devices where student_id = :'s_lena') = 2,
+select tests.ok((select count(*) from public.kruemel_devices where student_id = :'s_albert') = 2,
   'Ein Kind kann mehrere Geräte haben');
 
 -- Sperre nach 10 Fehlversuchen
 select tests.login(:rc, true);
 select count(*) from generate_series(1, 10) g
 where (public.kruemel_redeem_card('XXXXXXXX') ->> 'ok')::boolean = false;
-select tests.fails(format('select public.kruemel_redeem_card(%L)', :'c_tom'), 'too_many_attempts',
+select tests.fails(format('select public.kruemel_redeem_card(%L)', :'c_carl'), 'too_many_attempts',
   'Nach 10 Fehlversuchen in einer Stunde gesperrt');
 select tests.admin();
 delete from private.kruemel_redeem_failures;
 select tests.login(:rc, true);
-select tests.ok((public.kruemel_redeem_card(:'c_tom') ->> 'name') = 'Tom K.',
+select tests.ok((public.kruemel_redeem_card(:'c_carl') ->> 'name') = 'Carl G.',
   'Gerät gehört nach dem Einlösen zu Tom');
 
 -- Hausaufgabe
@@ -135,7 +135,7 @@ select tests.fails(format($f$select public.kruemel_record_attempt(%L, %L, 0, '{}
   :ra, :'ha'), '%permission denied%', 'Kind kann keine Versuche eintragen');
 select tests.fails(format($f$insert into public.assignment_attempts
   (assignment_id, student_id, question_index, attempt, payload) values (%L, %L, 0, 1, '{}')$f$,
-  :'ha', :'s_lena'), '%permission denied%', 'Versuche nicht direkt schreibbar');
+  :'ha', :'s_albert'), '%permission denied%', 'Versuche nicht direkt schreibbar');
 select tests.ok(public.kruemel_save_draft(:'ha', 1, '{"selected":["b"]}'), 'Entwurf gespeichert');
 select tests.fails(format($f$select public.kruemel_save_draft(%L, 0, '{}')$f$, :'later'),
   'assignment_not_found', 'Kein Entwurf vor der Freigabe');
@@ -173,20 +173,20 @@ select tests.ok((select count(*) from public.assignment_drafts) = 0,
 select tests.ok((public.kruemel_record_attempt(:ra, :'ha', 1, '{"selected":["a"]}', 0.5, null,
   '{"x":1}') ->> 'closed')::boolean, '2. Versuch schließt die Frage');
 select tests.ok((select score from public.assignment_progress where assignment_id = :'ha'
-  and student_id = :'s_lena') = 0.75, 'Punktzahl = Durchschnitt der besten Versuche (ohne Umfrage)');
+  and student_id = :'s_albert') = 0.75, 'Punktzahl = Durchschnitt der besten Versuche (ohne Umfrage)');
 select tests.ok((select finished_at is null from public.assignment_progress
-  where assignment_id = :'ha' and student_id = :'s_lena'), 'Umfrage fehlt noch: nicht erledigt');
+  where assignment_id = :'ha' and student_id = :'s_albert'), 'Umfrage fehlt noch: nicht erledigt');
 select tests.fails(format($f$select public.kruemel_record_attempt(%L, %L, 3, '{}', 1, null, null)$f$,
   :ra, :'ha'), 'question_invalid', 'Infofolie hat keine Antwort');
 select tests.ok((public.kruemel_record_attempt(:ra, :'ha', 2, '{"selected":["a"]}', 1, null,
   null) ->> 'correctness') is null, 'Umfrage: keine Wertung');
 select tests.ok((select finished_at is not null and not late from public.assignment_progress
-  where assignment_id = :'ha' and student_id = :'s_lena'), 'Alles abgeschlossen: erledigt');
+  where assignment_id = :'ha' and student_id = :'s_albert'), 'Alles abgeschlossen: erledigt');
 
 -- Tom: nur eine Frage, gibt nach der Frist ab
 select public.kruemel_record_attempt(:rc, :'ha', 0, '{"value":false}', 0, null, null) is not null;
 select tests.ok((select score from public.assignment_progress where assignment_id = :'ha'
-  and student_id = :'s_tom') = 0, 'Falsch: 0 Punkte');
+  and student_id = :'s_carl') = 0, 'Falsch: 0 Punkte');
 reset role;
 update public.assignments set
   due_at = now() - interval '1 hour' where id = :'ha';
@@ -198,7 +198,7 @@ select tests.ok((public.kruemel_record_attempt(:rc, :'ha', 0, '{"value":true}', 
 select tests.login(:rc, true);
 select tests.ok(tests.count('select * from public.assignment_attempts') = 2
   and tests.count(format('select * from public.assignment_attempts where student_id = %L',
-    :'s_lena')) = 0, 'Kind sieht nur eigene Versuche');
+    :'s_albert')) = 0, 'Kind sieht nur eigene Versuche');
 select tests.ok(tests.count('select * from public.assignment_progress') = 1,
   'Kind sieht nur den eigenen Stand');
 
@@ -210,23 +210,23 @@ select tests.fails(format('update public.assignments set release_at = now() wher
   'assignment_started', 'Freigabe nach Beginn nicht verschiebbar');
 update public.assignments set due_at = now() + interval '1 day' where id = :'ha';
 select tests.ok((select not late from public.assignment_progress where assignment_id = :'ha'
-  and student_id = :'s_lena'), 'Frist verlängert: „verspätet“ neu berechnet');
+  and student_id = :'s_albert'), 'Frist verlängert: „verspätet“ neu berechnet');
 
 -- Neue Karte meldet alle Geräte ab
-select public.kruemel_new_card(:'s_lena') as c_lena2 \gset
-select tests.ok(:'c_lena2' <> :'c_lena'
-  and (select count(*) from public.kruemel_devices where student_id = :'s_lena') = 0,
+select public.kruemel_new_card(:'s_albert') as c_lena2 \gset
+select tests.ok(:'c_lena2' <> :'c_albert'
+  and (select count(*) from public.kruemel_devices where student_id = :'s_albert') = 0,
   'Neue Karte: neuer Code, Geräte abgemeldet');
 select tests.login(:ra, true);
 select tests.ok(public.kruemel_me() is null, 'Altes Gerät ist abgemeldet');
-select tests.ok((public.kruemel_redeem_card(:'c_lena') ->> 'ok')::boolean = false,
+select tests.ok((public.kruemel_redeem_card(:'c_albert') ->> 'ok')::boolean = false,
   'Alte Karte gilt nicht mehr');
 
 -- Aufräumen
 select tests.admin();
 update public.kruemel_devices set last_seen = now() - interval '14 months' where user_id = :rc;
 update auth.users set created_at = now() - interval '30 days' where id in (:rb, :rc);
-insert into public.kruemel_devices (user_id, student_id) values (:rb, :'s_tom')
+insert into public.kruemel_devices (user_id, student_id) values (:rb, :'s_carl')
   on conflict (user_id) do update set student_id = excluded.student_id;
 update public.assignments set release_at = now() - interval '3 years',
   due_at = now() - interval '13 months' where id = :'later';

@@ -110,7 +110,7 @@ export function CourseListsPanel() {
     <>
       <p className={page.muted}>
         Namen eines Kurses für Einzelspiele: Beim Beitreten wählen die SuS ihren Namen aus der
-        Liste. Am besten Kürzel oder Vorname mit Initiale (z. B. „Lena M.“) statt vollständiger
+        Liste. Am besten Kürzel oder Vorname mit Initiale (z. B. „Albert E.“) statt vollständiger
         Namen.
       </p>
 
@@ -160,7 +160,7 @@ export function CourseListsPanel() {
                 hint="Ein Name pro Zeile, höchstens 20 Zeichen. Jeder Name darf nur einmal vorkommen."
                 rows={12}
                 value={draft.text}
-                placeholder={'Lena M.\nTom K.\nAli B.'}
+                placeholder={'Albert E.\nCarl G.\nAlan T.'}
                 onChange={(e) => setDraft({ ...draft, text: e.target.value })}
               />
               {cards ? (

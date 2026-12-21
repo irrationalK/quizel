@@ -80,9 +80,9 @@ describe('Übersicht', () => {
     createdAt = '2027-01-08T10:00:00Z',
   ): StudentAttempt => ({ studentId, questionIndex, attempt, correctness, closed, createdAt })
   const students = [
-    { id: 'l', name: 'Lena M.', active: true },
-    { id: 'a', name: 'Ali B.', active: true },
-    { id: 't', name: 'Tom K.', active: true },
+    { id: 'l', name: 'Albert E.', active: true },
+    { id: 'a', name: 'Alan T.', active: true },
+    { id: 't', name: 'Carl G.', active: true },
     { id: 'x', name: 'Weg', active: false },
   ]
   const attempts = [
@@ -101,9 +101,9 @@ describe('Übersicht', () => {
 
   it('Status, Ergebnis und Zellen je Kind; Ehemalige ohne Bearbeitung ausgeblendet', () => {
     expect(rows.map((r) => [r.student.name, r.status, r.score])).toEqual([
-      ['Ali B.', 'started', 0],
-      ['Lena M.', 'done', 1],
-      ['Tom K.', 'missing', null],
+      ['Alan T.', 'started', 0],
+      ['Albert E.', 'done', 1],
+      ['Carl G.', 'missing', null],
     ])
     expect(rows[1].cells).toEqual([
       { kind: 'closed', attempts: 1, best: 1 },

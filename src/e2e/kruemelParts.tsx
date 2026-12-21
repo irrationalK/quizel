@@ -45,9 +45,9 @@ let offset = 0
 const server = new LocalKruemelServer()
 server.now = () => new Date(Date.now() + offset)
 server.course = '7b Mathe'
-const lena = server.addStudent('Lena M.', 'MENA2222')
-const tom = server.addStudent('Tom K.', 'TQMM3333')
-server.addStudent('Ali B.', 'AXYB4444')
+const albert = server.addStudent('Albert E.', 'MENA2222')
+const carl = server.addStudent('Carl G.', 'TQMM3333')
+server.addStudent('Alan T.', 'AXYB4444')
 // ältere Hausaufgabe, Frist vorbei, von niemandem bearbeitet (für die Jahresübersicht)
 server.addAssignment({
   title: 'Terme',
@@ -73,7 +73,7 @@ window.__kruemelE2E = {
   advanceDays: (days) => {
     offset += days * DAY
   },
-  codes: { lena: lena.code, tom: tom.code },
+  codes: { albert: albert.code, carl: carl.code },
 }
 
 export function Child({ name, userId }: { name: string; userId: string }) {

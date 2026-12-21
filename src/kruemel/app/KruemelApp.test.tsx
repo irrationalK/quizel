@@ -29,14 +29,14 @@ const questions = [
 
 function setup() {
   const server = new LocalKruemelServer()
-  const lena = server.addStudent('Lena M.', 'K7M2X9PQ')
+  const albert = server.addStudent('Albert E.', 'K7M2X9PQ')
   const a = server.addAssignment({
     title: 'Brüche',
     releaseAt: new Date(Date.now() - 3600_000),
     dueAt: new Date(Date.now() + 86400_000),
     questions,
   })
-  return { server, lena, a }
+  return { server, albert, a }
 }
 
 describe('Lernkrümel für SuS', () => {
@@ -53,7 +53,7 @@ describe('Lernkrümel für SuS', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Anmelden' }))
     expect(await screen.findByRole('heading', { name: 'Meine Hausaufgaben' })).toBeTruthy()
-    expect(screen.getByText('Lena M.')).toBeTruthy()
+    expect(screen.getByText('Albert E.')).toBeTruthy()
     expect(await screen.findByText(/offen · bis/)).toBeTruthy()
   })
 
