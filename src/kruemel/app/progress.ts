@@ -29,3 +29,22 @@ export function revealInfo(q: PublicQuestion, attempt: MyAttempt): RevealInfo | 
     ...(attempt.reveal.explanation ? { explanation: attempt.reveal.explanation } : {}),
   }
 }
+
+export type QuestionMark = { symbol: string; text: string; className: MarkClass }
+export type MarkClass = 'correct' | 'partial' | 'wrong' | 'open' | 'info'
+
+/** Stand je Frage für die Übersicht „Alle Fragen“ (bester Versuch zählt) */
+export function questionMarks(questions: PublicQuestion[], attempts: MyAttempt[]): QuestionMark[] {
+  return questions.map((q, i) => {
+    if (!needsAnswer(q.type)) return { symbol: 'i', text: 'Info', className: 'info' }
+    const own = attempts.filter((a) => a.questionIndex === i)
+    if (own.length === 0) return { symbol: '–', text: 'nicht bearbeitet', className: 'open' }
+    if (q.type === 'poll') return { symbol: '✓', text: 'abgegeben', className: 'info' }
+    const best = Math.max(...own.map((a) => a.correctness ?? 0))
+    const closed = own.some((a) => a.closed)
+    if (best >= 1) return { symbol: '✓', text: 'richtig', className: 'correct' }
+    if (!closed) return { symbol: '…', text: 'noch ein Versuch', className: 'open' }
+    if (best > 0) return { symbol: '½', text: 'teilweise richtig', className: 'partial' }
+    return { symbol: '✗', text: 'falsch', className: 'wrong' }
+  })
+}

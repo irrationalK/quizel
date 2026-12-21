@@ -10,7 +10,7 @@ import { errorMessage, type MyAttempt, type StudentAssignment } from '../backend
 import { useKruemel } from './context'
 import { formatDue, percent } from './format'
 import styles from './Kruemel.module.css'
-import { isClosed, revealInfo, startIndex } from './progress'
+import { isClosed, questionMarks, revealInfo, startIndex } from './progress'
 import { useDraft } from './useDraft'
 
 type Loaded = {
@@ -203,6 +203,25 @@ export function WorkPage({ now }: { now?: () => Date }) {
             </ul>
           </Card>
         )}
+        <Card className={styles.question}>
+          <h2>Alle Fragen</h2>
+          <ul className={styles.marks}>
+            {questionMarks(questions, attempts).map((m, i) => (
+              <li key={i}>
+                <button
+                  type="button"
+                  className={`${styles.mark} ${styles[m.className]}`}
+                  aria-label={`Frage ${i + 1}: ${m.text}`}
+                  title={m.text}
+                  onClick={() => go(i)}
+                >
+                  <small>{i + 1}</small>
+                  <strong aria-hidden>{m.symbol}</strong>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
         <div className={styles.actions}>
           <Button tone="paper" onClick={() => go(0)}>
             Antworten ansehen
@@ -249,6 +268,17 @@ export function WorkPage({ now }: { now?: () => Date }) {
         )}
         {answering && !mod && <p>Dieser Aufgabentyp wird noch nicht unterstützt.</p>}
 
+        {!answering && own.length > 1 && own[0].correctness !== null && (
+          <p className={styles.firstTry}>
+            1. Versuch:{' '}
+            {resultKind(own[0].correctness) === 'partial'
+              ? `teilweise richtig – ${percent(own[0].correctness)}`
+              : resultKind(own[0].correctness) === 'correct'
+                ? 'richtig'
+                : 'falsch'}
+            {' · '}2. Versuch:
+          </p>
+        )}
         {!answering && last && (
           <div className={styles.result} role="status">
             <AttemptResult attempt={last} />
@@ -298,6 +328,11 @@ export function WorkPage({ now }: { now?: () => Date }) {
           </Button>
         ) : (
           <Link to="/">← Übersicht</Link>
+        )}
+        {finished && index + 1 < total && (
+          <Button tone="paper" size="sm" onClick={() => go('result')}>
+            Alle Fragen
+          </Button>
         )}
         {!answering && last && !closed && (
           <Button onClick={() => setRetry(true)}>Zweiter Versuch</Button>

@@ -46,6 +46,27 @@ export function HomePage({ now }: { now?: () => Date }) {
     }
   }, [backend, me])
 
+  // dringendste zuerst; erledigte mit der neuesten Frist oben
+  const open = (list ?? [])
+    .filter((a) => !a.finishedAt)
+    .sort((x, y) => x.dueAt.localeCompare(y.dueAt))
+  const done = (list ?? [])
+    .filter((a) => a.finishedAt)
+    .sort((x, y) => y.dueAt.localeCompare(x.dueAt))
+
+  const item = (a: MyAssignment) => {
+    const state = stateOf(a, at)
+    return (
+      <li key={a.id}>
+        <button type="button" className={styles.item} onClick={() => navigate(`/aufgabe/${a.id}`)}>
+          <h3>{a.title}</h3>
+          <span className={`${styles.state} ${state.className}`}>{state.text}</span>
+          {a.note && <span className={styles.muted}>{a.note}</span>}
+        </button>
+      </li>
+    )
+  }
+
   if (me === undefined) {
     return startError ? (
       <p role="alert" className={styles.error}>
@@ -69,24 +90,22 @@ export function HomePage({ now }: { now?: () => Date }) {
       {list?.length === 0 && (
         <p className={styles.muted}>Gerade gibt es keine Hausaufgaben. Schön! 🍪</p>
       )}
-      <ul className={styles.list}>
-        {list?.map((a) => {
-          const state = stateOf(a, at)
-          return (
-            <li key={a.id}>
-              <button
-                type="button"
-                className={styles.item}
-                onClick={() => navigate(`/aufgabe/${a.id}`)}
-              >
-                <h2>{a.title}</h2>
-                <span className={`${styles.state} ${state.className}`}>{state.text}</span>
-                {a.note && <span className={styles.muted}>{a.note}</span>}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      {open.length > 0 && (
+        <section className={styles.section} aria-labelledby="todo">
+          <h2 id="todo">Zu erledigen</h2>
+          <ul className={styles.list}>{open.map(item)}</ul>
+        </section>
+      )}
+      {done.length > 0 && (
+        <section className={styles.section} aria-labelledby="done">
+          <h2 id="done">Erledigt</h2>
+          <p className={styles.muted}>
+            Tippe eine Hausaufgabe an, um deine Antworten, die Lösungen und Erklärungen noch einmal
+            anzusehen – gut zum Wiederholen.
+          </p>
+          <ul className={styles.list}>{done.map(item)}</ul>
+        </section>
+      )}
     </>
   )
 }
