@@ -177,11 +177,12 @@ und Datenschutzerklärung, Ordner `site/`) unter **https://pausenbrot.net/**. Be
 statische Dateien beim Webhoster All-Inkl. Jeder Push auf `main` prüft (Lint, Format, Tests,
 Datenbank, E2E), baut und lädt hoch; Pull Requests werden nur geprüft.
 
-| Befehl               | Ergebnis                                                                  |
-| -------------------- | ------------------------------------------------------------------------- |
-| `npm run build`      | Quizel → `dist/` (Basis `/`; mit `QUIZEL_BASE=/quizel/` für GitHub Pages) |
-| `npm run build:site` | Startseite → `dist-site/`                                                 |
-| `npm run dev:site`   | Startseite lokal ansehen                                                  |
+| Befehl                  | Ergebnis                                                                  |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `npm run build`         | Quizel → `dist/` (Basis `/`; mit `QUIZEL_BASE=/quizel/` für GitHub Pages) |
+| `npm run build:site`    | Startseite → `dist-site/`                                                 |
+| `npm run build:kruemel` | Krümel (SuS-Seite) → `dist-kruemel/`                                      |
+| `npm run dev:site`      | Startseite lokal ansehen                                                  |
 
 ### All-Inkl (KAS) einrichten
 
@@ -207,6 +208,24 @@ Repository → Settings → Secrets and variables → Actions:
   `FTP_SITE_USER`, `FTP_SITE_PASSWORD`. Ohne Secrets wird der Upload übersprungen.
   Hochgeladen wird per FTPS (verschlüsselt); veraltete Dateien werden danach gelöscht.
 - **Secret** `SUPABASE_ACCESS_TOKEN` (optional): deployt die Edge Function `kruemel-check`.
+
+### Krümel unter eigener Adresse
+
+Die SuS-Seite von Krümel (Hausaufgaben) läuft unter **https://kruemel.pausenbrot.net/**
+(Lehrkräfte arbeiten weiter in Quizel). Einmalig:
+
+1. KAS: Subdomain `kruemel.pausenbrot.net` mit eigenem Ordner (z. B. `/kruemel/`), **SSL
+   (Let’s Encrypt)** und „SSL erzwingen“. Optional `krümel.pausenbrot.net` (im KAS als
+   `xn--krmel-lva.pausenbrot.net`) als Weiterleitung auf `https://kruemel.pausenbrot.net/`.
+2. KAS: dritter FTP-Zugang, **nur auf den Krümel-Ordner** beschränkt.
+3. GitHub: Secrets `FTP_KRUEMEL_USER` und `FTP_KRUEMEL_PASSWORD` (gleicher `FTP_HOST`).
+   Ohne sie wird Krümel nicht hochgeladen.
+4. Nach dem nächsten Deploy `https://kruemel.pausenbrot.net/` öffnen und eine Karte testen.
+5. Dann Variable `KRUEMEL_URL` = `https://kruemel.pausenbrot.net/` setzen und den Workflow erneut
+   laufen lassen: Neu gedruckte Karten zeigen auf die neue Adresse, und
+   `quizel.pausenbrot.net/kruemel.html` leitet dorthin weiter (alte Karten funktionieren weiter).
+   Geräte, die bisher unter der alten Adresse angemeldet waren, müssen ihre Karte einmal neu
+   scannen (die Anmeldung gilt im Browser je Adresse).
 
 ### Übergang von GitHub Pages
 

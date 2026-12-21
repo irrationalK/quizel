@@ -50,6 +50,15 @@ jobs:
           # Öffentliche Werte (Repository-Variablen), KEIN service_role-Schlüssel
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          # Eigene Adresse von Krümel (sobald gesetzt: QR-Codes der Karten zeigen dorthin,
+          # …/kruemel.html neben Quizel leitet weiter)
+          VITE_KRUEMEL_URL: ${{ vars.KRUEMEL_URL }}
+      - name: Build Krümel (für kruemel.pausenbrot.net)
+        run: npm run build:kruemel
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_KRUEMEL_URL: ${{ vars.KRUEMEL_URL }}
       - name: Build Startseite (pausenbrot.net)
         run: npm run build:site
       - name: Build Edge Function kruemel-check
@@ -94,6 +103,7 @@ jobs:
           path: |
             dist
             dist-site
+            dist-kruemel
 
   e2e:
     runs-on: ubuntu-latest
@@ -164,6 +174,22 @@ jobs:
             mirror -R --no-perms --verbose=1 --exclude-glob '*.html' dist/ /; \
             mirror -R --no-perms --verbose=1 dist/ /; \
             mirror -R --no-perms --delete --verbose=1 dist/ /"
+      - name: Krümel hochladen (kruemel.pausenbrot.net)
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_KRUEMEL_USER }}
+          LFTP_PASSWORD: ${{ secrets.FTP_KRUEMEL_PASSWORD }}
+        run: |
+          if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$LFTP_PASSWORD" ]; then
+            echo "::notice::Keine FTP-Zugangsdaten für Krümel – Upload übersprungen."
+            exit 0
+          fi
+          # gleiche Reihenfolge wie bei Quizel (erst Programmdateien, dann HTML, dann aufräumen)
+          lftp -c "set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate yes; \
+            open --env-password -u \"$FTP_USER\" \"$FTP_HOST\"; \
+            mirror -R --no-perms --verbose=1 --exclude-glob '*.html' dist-kruemel/ /; \
+            mirror -R --no-perms --verbose=1 dist-kruemel/ /; \
+            mirror -R --no-perms --delete --verbose=1 dist-kruemel/ /"
       - name: Startseite hochladen (pausenbrot.net)
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
