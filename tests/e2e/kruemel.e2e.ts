@@ -58,6 +58,20 @@ test('Hausaufgabe von der Karte bis zur Übersicht der Lehrkraft', async ({ page
   await expect(lena.getByText('2 von 2 Fragen richtig')).toBeVisible()
   await expect(lena.getByText(/In Versuch 2 verbessert/)).toBeVisible()
 
+  // erledigte Hausaufgabe ansehen: alle Fragen, beide Versuche, Lösung
+  await lena.getByRole('button', { name: 'Frage 2: richtig' }).click()
+  await expect(lena.getByText('Frage 2 von 4')).toBeVisible()
+  await expect(lena.getByText(/1\. Versuch: falsch/)).toBeVisible()
+  await expect(lena.getByText('Richtige Lösung')).toBeVisible()
+  await expect(lena.getByRole('button', { name: 'Prüfen' })).toHaveCount(0)
+  await lena.getByRole('button', { name: 'Alle Fragen' }).click()
+  await lena.getByRole('link', { name: 'Zu meinen Hausaufgaben' }).click()
+  const done = lena.getByRole('region', { name: 'Erledigt' })
+  await expect(done.getByRole('button', { name: /Brüche/ })).toContainText('✓ erledigt · 100 %')
+  await expect(
+    lena.getByRole('region', { name: 'Zu erledigen' }).getByRole('button', { name: /Brüche/ }),
+  ).toHaveCount(0)
+
   // Tom: fängt an, macht nach der Frist weiter
   await redeem(tom, codes.tom)
   await tom.getByRole('button', { name: /Brüche/ }).click()

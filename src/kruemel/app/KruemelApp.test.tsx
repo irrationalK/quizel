@@ -143,4 +143,37 @@ describe('Krümel für SuS', () => {
     const detail = await server.teacherApi().getAssignment(a.id)
     expect(detail.rows[0].status).toBe('late')
   })
+
+  it('erledigt: eigener Abschnitt, Ergebnis mit allen Fragen, beide Versuche ansehen', async () => {
+    const { server, a } = setup()
+    server.addAssignment({
+      title: 'Terme',
+      releaseAt: new Date(Date.now() - 3600_000),
+      dueAt: new Date(Date.now() + 3 * 86400_000),
+      questions,
+    })
+    const backend = server.session('u5')
+    await backend.redeem('K7M2X9PQ')
+    await backend.check(a.id, 0, { value: true })
+    await backend.check(a.id, 1, { selected: ['a'] })
+    await backend.check(a.id, 1, { selected: ['b'] })
+    render(<KruemelApp backend={backend} initialPath="/" />)
+
+    const todo = (await screen.findByRole('heading', { name: 'Zu erledigen' })).parentElement!
+    expect(within(todo).getByRole('button', { name: /Terme/ })).toBeTruthy()
+    const done = screen.getByRole('heading', { name: 'Erledigt' }).parentElement!
+    fireEvent.click(within(done).getByRole('button', { name: /Brüche/ }))
+
+    expect(await screen.findByText('Geschafft!')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Frage 1: richtig' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Frage 3: Info' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Frage 2: richtig' }))
+    expect(await screen.findByText('Frage 2 von 3')).toBeTruthy()
+    expect(screen.getByText(/1\. Versuch: falsch/)).toBeTruthy()
+    expect(screen.getByText('Richtig!')).toBeTruthy()
+    expect(screen.getByText('Richtige Lösung')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Prüfen' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Alle Fragen' }))
+    expect(await screen.findByText('Geschafft!')).toBeTruthy()
+  })
 })
