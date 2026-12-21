@@ -113,3 +113,8 @@ kbd {
   white-space: nowrap;
   border: 0;
 }
+
+/* hidden-Attribut gilt immer, auch wenn eine Klasse display setzt */
+[hidden] {
+  display: none !important;
+}
