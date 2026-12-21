@@ -39,7 +39,7 @@ function setup() {
   return { server, lena, a }
 }
 
-describe('Krümel für SuS', () => {
+describe('Lernkrümel für SuS', () => {
   it('ohne Karte: Code eingeben, dann Meine Hausaufgaben', async () => {
     const { server } = setup()
     render(<KruemelApp backend={server.session('u1')} initialPath="/" />)

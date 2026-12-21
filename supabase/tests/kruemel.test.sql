@@ -1,4 +1,4 @@
--- Krümel: Karten, Geräte, Hausaufgaben, Versuche und Rechte (KRUEMEL.md).
+-- Lernkrümel: Karten, Geräte, Hausaufgaben, Versuche und Rechte (KRUEMEL.md).
 
 \set rt '''8a8a8a8a-0000-0000-0000-000000000001'''
 \set rx '''8a8a8a8a-0000-0000-0000-000000000002'''
@@ -238,4 +238,4 @@ select tests.ok(exists (select 1 from public.assignments where id = :'ha'),
 select tests.ok(not exists (select 1 from auth.users where id = :rc),
   'Gerät nach 13 Monaten ohne Nutzung abgemeldet, anonymes Konto gelöscht');
 select tests.ok(exists (select 1 from auth.users where id = :rb),
-  'Anonymes Konto mit Krümel-Gerät bleibt');
+  'Anonymes Konto mit Lernkrümel-Gerät bleibt');

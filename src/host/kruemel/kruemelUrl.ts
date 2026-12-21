@@ -1,9 +1,9 @@
-/** Adresse der SuS-Seite von Krümel */
-export const KRUEMEL_URL = 'https://kruemel.pausenbrot.net/'
+/** Adresse der SuS-Seite von Lernkrümel */
+export const KRUEMEL_URL = 'https://lernkruemel.pausenbrot.net/'
 
 /**
  * Adresse im QR-Code der Karten: VITE_KRUEMEL_URL, falls gesetzt; im Entwicklungsserver die lokale
- * Seite …/kruemel.html (zum Testen), sonst https://kruemel.pausenbrot.net/.
+ * Seite …/kruemel.html (zum Testen), sonst https://lernkruemel.pausenbrot.net/.
  */
 export function kruemelUrl(): string {
   const configured = import.meta.env.VITE_KRUEMEL_URL?.trim()

@@ -1,4 +1,4 @@
-// Wertung in Krümel (KRUEMEL.md): höchstens 2 Versuche, bester zählt, anteilig;
+// Wertung in Lernkrümel (KRUEMEL.md): höchstens 2 Versuche, bester zählt, anteilig;
 // Umfrage und Infofolie werden nicht gewertet. Gleiche Regeln wie in der Datenbank
 // (kruemel_record_attempt, private.kruemel_refresh_progress).
 

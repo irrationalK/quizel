@@ -62,7 +62,8 @@ export function AssignmentsPage({ api = defaultApi, now }: { api?: Api; now?: Da
       </div>
       <p className={page.muted}>
         Hausaufgaben gibst du in der Bibliothek bei einem Quiz auf („Als Hausaufgabe“). Die Kinder
-        melden sich mit ihrer Krümel-Karte an (Kurs- und Team-Listen → Kursliste → Krümel-Karten).
+        melden sich mit ihrer Lernkrümel-Karte an (Kurs- und Team-Listen → Kursliste →
+        Lernkrümel-Karten).
       </p>
       {error && (
         <div role="alert" className={lib.errors}>

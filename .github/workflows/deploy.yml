@@ -50,7 +50,7 @@ jobs:
           # Öffentliche Werte (Repository-Variablen), KEIN service_role-Schlüssel
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-      - name: Build Krümel (für kruemel.pausenbrot.net)
+      - name: Build Lernkrümel (für lernkruemel.pausenbrot.net)
         run: npm run build:kruemel
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
@@ -170,14 +170,14 @@ jobs:
             mirror -R --no-perms --verbose=1 --exclude-glob '*.html' dist/ /; \
             mirror -R --no-perms --verbose=1 dist/ /; \
             mirror -R --no-perms --delete --verbose=1 dist/ /"
-      - name: Krümel hochladen (kruemel.pausenbrot.net)
+      - name: Lernkrümel hochladen (lernkruemel.pausenbrot.net)
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
           FTP_USER: ${{ secrets.FTP_KRUEMEL_USER }}
           LFTP_PASSWORD: ${{ secrets.FTP_KRUEMEL_PASSWORD }}
         run: |
           if [ -z "$FTP_HOST" ] || [ -z "$FTP_USER" ] || [ -z "$LFTP_PASSWORD" ]; then
-            echo "::notice::Keine FTP-Zugangsdaten für Krümel – Upload übersprungen."
+            echo "::notice::Keine FTP-Zugangsdaten für Lernkrümel – Upload übersprungen."
             exit 0
           fi
           # gleiche Reihenfolge wie bei Quizel (erst Programmdateien, dann HTML, dann aufräumen)

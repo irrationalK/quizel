@@ -1,4 +1,4 @@
--- Krümel K2: Hausaufgaben bearbeiten (KRUEMEL.md 4).
+-- Lernkrümel K2: Hausaufgaben bearbeiten (KRUEMEL.md 4).
 
 \set et '''8c8c8c8c-0000-0000-0000-000000000001'''
 \set ex '''8c8c8c8c-0000-0000-0000-000000000002'''

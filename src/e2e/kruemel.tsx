@@ -1,5 +1,5 @@
 /**
- * Testseite für den Krümel-Durchlauf (tests/e2e/kruemel.e2e.ts), nur im Entwicklungsserver:
+ * Testseite für den Lernkrümel-Durchlauf (tests/e2e/kruemel.e2e.ts), nur im Entwicklungsserver:
  * Lehrkraft-Übersicht und zwei Kinder nebeneinander, alles über den LocalKruemelServer.
  */
 import '@fontsource/lexend/400.css'

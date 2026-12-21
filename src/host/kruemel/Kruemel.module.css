@@ -133,8 +133,16 @@
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 1.5mm;
   font-weight: 800;
   font-size: 11pt;
+}
+
+.brand img {
+  width: 8mm;
+  height: 8mm;
 }
 
 .cardCode {

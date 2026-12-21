@@ -1,4 +1,4 @@
-// Zugangskarten für Krümel: 8 Zeichen ohne Verwechslungsgefahr (kein 0/O, 1/I/L).
+// Zugangskarten für Lernkrümel: 8 Zeichen ohne Verwechslungsgefahr (kein 0/O, 1/I/L).
 // Gleiches Alphabet wie private.kruemel_new_code in der Datenbank.
 
 export const CARD_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'

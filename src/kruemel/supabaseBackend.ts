@@ -1,6 +1,6 @@
 /**
- * Krümel über Supabase. Eigener Client mit eigenem Speicherplatz für die Sitzung, damit eine
- * Lehrkraft im selben Browser angemeldet bleiben kann (Krümel-Sitzungen sind anonym).
+ * Lernkrümel über Supabase. Eigener Client mit eigenem Speicherplatz für die Sitzung, damit eine
+ * Lehrkraft im selben Browser angemeldet bleiben kann (Lernkrümel-Sitzungen sind anonym).
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { AssignmentSettings, AttemptReveal } from '../core/kruemel'

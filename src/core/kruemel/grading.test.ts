@@ -19,7 +19,7 @@ const at = (
 const TYPES = ['truefalse', 'mc', 'poll', 'slide']
 const DUE = '2027-01-12T08:00:00Z'
 
-describe('Krümel-Wertung', () => {
+describe('Lernkrümel-Wertung', () => {
   it('schließt eine Frage bei richtig, im 2. Versuch oder bei Umfrage', () => {
     expect(closesQuestion('mc', 1, 1)).toBe(true)
     expect(closesQuestion('mc', 1, 0.5)).toBe(false)

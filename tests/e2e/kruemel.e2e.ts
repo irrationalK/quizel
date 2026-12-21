@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test'
 
 /**
- * Krümel-Durchlauf (KRUEMEL.md 12): 2 Kinder lösen ihre Karte ein und bearbeiten eine Hausaufgabe
+ * Lernkrümel-Durchlauf (KRUEMEL.md 12): 2 Kinder lösen ihre Karte ein und bearbeiten eine Hausaufgabe
  * mit erstem und zweitem Versuch, eines verspätet → Übersicht der Lehrkraft stimmt.
  */
 type E2E = { __kruemelE2E: { advanceDays(d: number): void; codes: Record<string, string> } }

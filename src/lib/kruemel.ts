@@ -1,5 +1,5 @@
 /**
- * Krümel im Lehrkraft-Bereich: Karten der Kinder und Hausaufgaben (KRUEMEL.md 3, 4, 8).
+ * Lernkrümel im Lehrkraft-Bereich: Karten der Kinder und Hausaufgaben (KRUEMEL.md 3, 4, 8).
  * Alle Tabellen sind per RLS nur für die Besitzerin lesbar.
  */
 import { BackendError } from '../core/backend'
@@ -63,7 +63,7 @@ export async function syncStudents(courseListId: string): Promise<KruemelStudent
   const { data, error } = await requireSupabase().rpc('kruemel_sync_students', {
     p_course_list_id: courseListId,
   })
-  if (error) fail('Die Krümel-Karten konnten nicht geladen werden.', error)
+  if (error) fail('Die Lernkrümel-Karten konnten nicht geladen werden.', error)
   return ((data ?? []) as StudentRpcRow[]).map((r) => ({
     id: r.id,
     name: r.name,
@@ -74,13 +74,13 @@ export async function syncStudents(courseListId: string): Promise<KruemelStudent
   }))
 }
 
-/** Gibt es zu dieser Kursliste schon Krümel-Karten? */
+/** Gibt es zu dieser Kursliste schon Lernkrümel-Karten? */
 export async function countStudents(courseListId: string): Promise<number> {
   const { count, error } = await requireSupabase()
     .from('kruemel_students')
     .select('id', { count: 'exact', head: true })
     .eq('course_list_id', courseListId)
-  if (error) fail('Die Krümel-Karten konnten nicht gezählt werden.', error)
+  if (error) fail('Die Lernkrümel-Karten konnten nicht gezählt werden.', error)
   return count ?? 0
 }
 

@@ -160,7 +160,7 @@ export function AppRoutes() {
           </Teacher>
         }
       />
-      {/* Druckansicht der Krümel-Karten, ohne Kopfzeile */}
+      {/* Druckansicht der Lernkrümel-Karten, ohne Kopfzeile */}
       <Route
         path="host/karten/:courseListId"
         element={
