@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { signOut } from '../lib/auth'
 import { Logo, Menu, type MenuItem } from '../ui'
@@ -25,11 +25,52 @@ const SECTIONS: { to: string; label: string; match(path: string): boolean }[] = 
   { to: '/host/teams', label: 'Kurslisten', match: (p) => p.startsWith('/host/teams') },
 ]
 
+type Box = { left: number; top: number; width: number; height: number }
+
+/** Gelbe Markierung des aktiven Bereichs; gleitet beim Wechsel zum neuen Link */
+function useIndicator(active: number) {
+  const nav = useRef<HTMLElement>(null)
+  const [box, setBox] = useState<Box | null>(null)
+  // erst nach der ersten Messung animieren (sonst gleitet sie beim Laden von links herein)
+  const [animate, setAnimate] = useState(false)
+
+  useLayoutEffect(() => {
+    const el = nav.current
+    if (!el) return
+    const measure = () => {
+      const link = active >= 0 ? (el.children[active + 1] as HTMLElement | undefined) : undefined
+      setBox(
+        link
+          ? {
+              left: link.offsetLeft,
+              top: link.offsetTop,
+              width: link.offsetWidth,
+              height: link.offsetHeight,
+            }
+          : null,
+      )
+    }
+    measure()
+    const id = requestAnimationFrame(() => setAnimate(true))
+    if (typeof ResizeObserver === 'undefined') return () => cancelAnimationFrame(id)
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => {
+      cancelAnimationFrame(id)
+      ro.disconnect()
+    }
+  }, [active])
+
+  return { nav, box, animate }
+}
+
 export function Layout() {
   const { isTeacher, signedIn, session } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [busy, setBusy] = useState(false)
+  const activeIndex = SECTIONS.findIndex((s) => s.match(pathname))
+  const indicator = useIndicator(isTeacher ? activeIndex : -1)
 
   async function onSignOut() {
     setBusy(true)
@@ -78,9 +119,24 @@ export function Layout() {
           <Logo />
         </Link>
         {isTeacher && (
-          <nav className={styles.nav} aria-label="Hauptbereiche">
-            {SECTIONS.map((s) => {
-              const active = s.match(pathname)
+          <nav ref={indicator.nav} className={styles.nav} aria-label="Hauptbereiche">
+            <span
+              aria-hidden="true"
+              className={
+                indicator.animate ? `${styles.indicator} ${styles.sliding}` : styles.indicator
+              }
+              style={
+                indicator.box
+                  ? {
+                      width: indicator.box.width,
+                      height: indicator.box.height,
+                      transform: `translate(${indicator.box.left}px, ${indicator.box.top}px)`,
+                    }
+                  : { opacity: 0 }
+              }
+            />
+            {SECTIONS.map((s, i) => {
+              const active = i === activeIndex
               return (
                 <Link
                   key={s.to}

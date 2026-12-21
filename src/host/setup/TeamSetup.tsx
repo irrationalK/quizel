@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
-import type { GameSettings } from '../../core/settings'
+import { resolveSettings, type GameSettings } from '../../core/settings'
 import { courseCodes, type CourseList } from '../../core/courses'
-import { presetCodes, type TeamPreset, type TeamSpec } from '../../core/teams'
+import { presetCodes, settingsForMode, type TeamPreset, type TeamSpec } from '../../core/teams'
 import { Animal, Input, Segmented, Toggle } from '../../ui'
 import { TeamListEditor } from '../teams/TeamListEditor'
+import { AnonymityField, NamesField, type FieldProps } from './SettingsForm'
 import styles from './Setup.module.css'
 
 export type GameMode = 'single' | 'team'
@@ -11,9 +12,9 @@ export type GameMode = 'single' | 'team'
 type Props = {
   mode: GameMode
   onMode(mode: GameMode): void
-  /** aufgelöste Einstellungen (für Anzeige) */
-  settings: GameSettings
-  onSettings(patch: Partial<GameSettings>): void
+  /** Wahl der Lehrkraft (unaufgelöst) */
+  value: GameSettings
+  onChange(next: GameSettings): void
   teams: TeamSpec[]
   onTeams(teams: TeamSpec[]): void
   presets: TeamPreset[] | null
@@ -32,12 +33,12 @@ const ASSIGNMENT_HINT: Record<GameSettings['teamAssignment'], string> = {
   manual: 'Die SuS treten ohne Team bei, du verteilst sie in der Lobby.',
 }
 
-/** Spielmodus, Teams und Team-Listen beim Einrichten eines Spiels (CLAUDE.md 6.4). */
-export function TeamSetup({
+/** Abschnitt „Wer spielt?“: Spielmodus, Zuteilung bzw. Namen samt Liste, Anonymität (CLAUDE.md 6.4) */
+export function WhoFields({
   mode,
   onMode,
-  settings: s,
-  onSettings,
+  value,
+  onChange,
   teams,
   onTeams,
   presets,
@@ -48,12 +49,14 @@ export function TeamSetup({
   onCourse = () => {},
   disabled = false,
 }: Props) {
+  const s = resolveSettings(settingsForMode(value, mode))
   const fullyAnonymous = s.anonymity === 'full'
   const needsPreset = mode === 'team' && s.teamAssignment === 'roster'
   const needsCourse = mode === 'single' && s.nicknameMode === 'roster'
+  const field = { value, onChange, disabled, mode }
 
   return (
-    <div className={styles.group}>
+    <>
       <Segmented
         label="Spielmodus"
         value={mode}
@@ -81,87 +84,105 @@ export function TeamSetup({
             { value: 'roster', label: 'nach Team-Liste', disabled: fullyAnonymous },
             { value: 'manual', label: 'von Hand' },
           ]}
-          onChange={(teamAssignment) => onSettings({ teamAssignment })}
+          onChange={(teamAssignment) => onChange({ ...value, teamAssignment })}
         />
       )}
 
       {needsPreset && (
-        <PresetPicker
-          presets={presets}
-          presetId={presetId}
-          onPreset={onPreset}
-          disabled={disabled}
-        />
-      )}
-
-      {needsCourse && (
-        <CoursePicker
-          courses={courses}
-          courseId={courseId}
-          onCourse={onCourse}
-          disabled={disabled}
-        />
+        <div className={styles.nested}>
+          <PresetPicker
+            presets={presets}
+            presetId={presetId}
+            onPreset={onPreset}
+            disabled={disabled}
+          />
+        </div>
       )}
 
       {mode === 'team' && !needsPreset && (
-        <TeamListEditor teams={teams} onChange={onTeams} disabled={disabled} />
+        <div className={styles.nestedPlain}>
+          <TeamListEditor teams={teams} onChange={onTeams} disabled={disabled} />
+        </div>
       )}
 
-      {mode === 'team' && (
-        <Segmented
-          label="Teampunkte"
-          hint={
-            s.teamScoring === 'avg'
-              ? 'Durchschnitt der Mitglieder – fair bei ungleich großen Teams.'
-              : 'Summe der Mitglieder – größere Teams sammeln mehr.'
-          }
-          value={s.teamScoring}
-          disabled={disabled || !s.scoring}
-          options={[
-            { value: 'avg', label: 'Durchschnitt' },
-            { value: 'sum', label: 'Summe' },
-          ]}
-          onChange={(teamScoring) => onSettings({ teamScoring })}
-        />
-      )}
+      {!needsPreset && <NamesField {...field} />}
 
-      {mode === 'team' && (
-        <>
-          <Toggle
-            label="Teamrunde"
-            hint={
-              s.teamRound
-                ? 'Jede Frage erst allein (für die eigene Übersicht), dann im Team neu (für die Teampunkte).'
-                : 'Aus: Jede Frage wird nur einmal beantwortet.'
-            }
-            checked={s.teamRound}
+      {needsCourse && (
+        <div className={styles.nested}>
+          <CoursePicker
+            courses={courses}
+            courseId={courseId}
+            onCourse={onCourse}
             disabled={disabled}
-            onChange={(teamRound) => onSettings({ teamRound })}
           />
-          {s.teamRound && (
-            <div className={styles.narrowInput}>
-              <Input
-                label="Zeit für die Teamrunde (Sekunden)"
-                hint="Runde 2: Besprechen und gemeinsam neu antworten."
-                type="number"
-                inputMode="numeric"
-                min={10}
-                max={600}
-                step={5}
-                value={s.teamRoundTime}
-                disabled={disabled}
-                onChange={(e) => {
-                  const n = Math.round(Number(e.target.value))
-                  if (Number.isFinite(n)) {
-                    onSettings({ teamRoundTime: Math.min(600, Math.max(10, n)) })
-                  }
-                }}
-              />
-            </div>
-          )}
-        </>
+        </div>
       )}
-    </div>
+
+      <AnonymityField {...field} />
+    </>
+  )
+}
+
+/** Teampunkte (nur bei Punkten im Teamspiel) */
+export function TeamScoringField({ value, onChange, disabled = false }: FieldProps) {
+  const s = resolveSettings(value)
+  return (
+    <Segmented
+      label="Teampunkte"
+      hint={
+        s.teamScoring === 'avg'
+          ? 'Durchschnitt der Mitglieder – fair bei ungleich großen Teams.'
+          : 'Summe der Mitglieder – größere Teams sammeln mehr.'
+      }
+      value={s.teamScoring}
+      disabled={disabled}
+      options={[
+        { value: 'avg', label: 'Durchschnitt' },
+        { value: 'sum', label: 'Summe' },
+      ]}
+      onChange={(teamScoring) => onChange({ ...value, teamScoring })}
+    />
+  )
+}
+
+/** Teamrunde (6.6) mit eigener Zeit */
+export function TeamRoundFields({ value, onChange, disabled = false }: FieldProps) {
+  const s = resolveSettings(value)
+  return (
+    <>
+      <Toggle
+        label="Teamrunde"
+        hint={
+          s.teamRound
+            ? 'Jede Frage erst allein (für die eigene Übersicht), dann im Team neu (für die Teampunkte).'
+            : 'Aus: Jede Frage wird nur einmal beantwortet.'
+        }
+        checked={s.teamRound}
+        disabled={disabled}
+        onChange={(teamRound) => onChange({ ...value, teamRound })}
+      />
+      {s.teamRound && (
+        <div className={styles.narrowInput}>
+          <Input
+            label="Zeit für die Teamrunde (Sekunden)"
+            hint="Runde 2: Besprechen und gemeinsam neu antworten."
+            type="number"
+            inputMode="numeric"
+            min={10}
+            max={600}
+            step={5}
+            value={s.teamRoundTime}
+            disabled={disabled}
+            onChange={(e) => {
+              const n = Math.round(Number(e.target.value))
+              if (Number.isFinite(n)) {
+                onChange({ ...value, teamRoundTime: Math.min(600, Math.max(10, n)) })
+              }
+            }}
+          />
+        </div>
+      )}
+    </>
   )
 }
 
@@ -214,6 +235,7 @@ function PresetPicker({
           ))}
         </ul>
       )}
+      <p className={styles.muted}>Bei Team-Listen ist der Spitzname das Kürzel.</p>
       <p className={styles.muted}>
         <Link to="/host/teams?art=team">Team-Listen bearbeiten</Link>
       </p>
@@ -261,9 +283,8 @@ function CoursePicker({
       </label>
       {course && (
         <p className={styles.muted}>
-          Die SuS wählen beim Beitreten ihren Namen aus {courseCodes(course.members).length} Namen.
-          Falsch gewählt? In der Lobby kannst du jemandem einen anderen Namen der Liste geben – ist
-          er schon vergeben, tauschen die beiden.
+          Die SuS tippen beim Beitreten ihren Namen an. Falsch gewählt? In der Lobby kannst du
+          tauschen.
         </p>
       )}
       <p className={styles.muted}>

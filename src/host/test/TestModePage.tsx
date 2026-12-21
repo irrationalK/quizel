@@ -6,7 +6,7 @@ import type { GameSettings } from '../../core/settings'
 import type { GameSetup } from '../../core/teams'
 import { getQuiz, type StoredQuiz } from '../../lib/quizzes'
 import { getLogicFor } from '../../questions/logicRegistry'
-import { Button, Card, Input, Sticker } from '../../ui'
+import { Button, Input, Sticker } from '../../ui'
 import { GameSetupForm } from '../setup/GameSetupForm'
 import { frameUrl, TEST_CONTEXT_KEY, type TestFrameWindow } from './frameContext'
 import { ScaledFrame } from './ScaledFrame'
@@ -112,21 +112,19 @@ export function TestMode({ id, load }: { id: string; load(id: string): Promise<Q
       {quiz && (
         // Formular bleibt erhalten (Modus, Teams …), während der Test läuft
         <div className={styles.setup} hidden={active !== null}>
-          <Card pop className={page.stack}>
-            <p className={page.muted}>
-              Spiele das Quiz hier komplett durch: links der Beamer, rechts dein Handy. Alles läuft
-              nur in diesem Browser – ohne PIN für echte SuS, nichts wird gespeichert.
-            </p>
-            <GameSetupForm
-              initialSettings={quiz.settings}
-              questions={quiz.questions}
-              busy={busy}
-              submitLabel={busy ? 'Startet …' : 'Test starten'}
-              onSubmit={(s, setup) => void start(s, setup)}
-            >
-              <SimulationFields value={sim} onChange={setSim} disabled={busy} />
-            </GameSetupForm>
-          </Card>
+          <p className={page.muted}>
+            Spiele das Quiz hier komplett durch: links der Beamer, rechts dein Handy. Alles läuft
+            nur in diesem Browser – ohne PIN für echte SuS, nichts wird gespeichert.
+          </p>
+          <GameSetupForm
+            initialSettings={quiz.settings}
+            questions={quiz.questions}
+            busy={busy}
+            submitLabel={busy ? 'Startet …' : 'Test starten'}
+            onSubmit={(s, setup) => void start(s, setup)}
+          >
+            <SimulationFields value={sim} onChange={setSim} disabled={busy} />
+          </GameSetupForm>
         </div>
       )}
 

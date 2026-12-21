@@ -14,10 +14,11 @@ import {
 } from '../../core/teams'
 import { listCourseLists } from '../../lib/courseLists'
 import { listTeamPresets } from '../../lib/teamPresets'
-import { Button } from '../../ui'
-import { SettingsForm } from './SettingsForm'
+import { Button, Card, Sticker } from '../../ui'
+import { MoreFields, ScoringFields, TimeField } from './SettingsForm'
+import { changedMoreSettings, setupSummary } from './setupSummary'
 import styles from './Setup.module.css'
-import { TeamSetup, type GameMode } from './TeamSetup'
+import { TeamRoundFields, TeamScoringField, WhoFields, type GameMode } from './TeamSetup'
 
 type Props = {
   /** Standard-Einstellungen des Quiz */
@@ -27,8 +28,10 @@ type Props = {
   onSubmit(settings: GameSettings, setup: GameSetup): void
   /** Fragen des Quiz – für „Beginnen bei Frage …“ */
   questions?: readonly BaseQuestion[]
-  /** zusätzliche Felder vor dem Knopf (z. B. simulierte Mitspieler) */
+  /** zusätzliche Felder im Abschnitt „Ablauf“ (z. B. simulierte Mitspieler) */
   children?: ReactNode
+  /** Hinweis unter dem Knopf */
+  note?: ReactNode
 }
 
 /** Kurzer Text einer Frage für die Auswahl (ohne Formel-Zeichen) */
@@ -46,6 +49,7 @@ export function GameSetupForm({
   onSubmit,
   questions = [],
   children,
+  note,
 }: Props) {
   const [settings, setSettings] = useState<GameSettings>(() => resolveSettings(initialSettings))
   const [error, setError] = useState<string | null>(null)
@@ -132,63 +136,132 @@ export function GameSetupForm({
     if (setup) onSubmit(effective, setup)
   }
 
+  const field = { value: settings, onChange: setSettings, disabled: busy, mode }
+  const summary = setupSummary({
+    mode,
+    settings: resolved,
+    teamCount: teams.length,
+    presetName: presets?.find((p) => p.id === presetId)?.name ?? null,
+    courseName: courses?.find((c) => c.id === courseId)?.name ?? null,
+    questionCount: questions.length,
+  })
+  const changed = changedMoreSettings(settings)
+
   return (
-    <>
-      {error && (
-        <div role="alert" className={styles.error}>
-          {error}
-        </div>
-      )}
-      <TeamSetup
-        mode={mode}
-        onMode={setMode}
-        settings={resolved}
-        onSettings={(patch) => setSettings({ ...settings, ...patch })}
-        teams={teams}
-        onTeams={setTeams}
-        presets={presets}
-        presetId={presetId}
-        onPreset={setPresetId}
-        courses={courses}
-        courseId={courseId}
-        onCourse={setCourseId}
-        disabled={busy}
-      />
-      <SettingsForm value={settings} onChange={setSettings} disabled={busy} mode={mode} />
-      {questions.length > 1 && (
-        <label className={styles.selectField}>
-          <span className={styles.selectLabel}>Beginnen bei Frage</span>
-          <select
-            className={styles.select}
-            value={startIndexFor(settings, questions.length)}
+    <div className={styles.layout}>
+      <div className={styles.sections}>
+        {error && (
+          <div role="alert" className={styles.error}>
+            {error}
+          </div>
+        )}
+        <Section n={1} title="Wer spielt?">
+          <WhoFields
+            mode={mode}
+            onMode={setMode}
+            value={settings}
+            onChange={setSettings}
+            teams={teams}
+            onTeams={setTeams}
+            presets={presets}
+            presetId={presetId}
+            onPreset={setPresetId}
+            courses={courses}
+            courseId={courseId}
+            onCourse={setCourseId}
             disabled={busy}
-            onChange={(e) => setSettings({ ...settings, startIndex: Number(e.target.value) })}
-          >
-            {questions.map((q, i) => (
-              <option key={i} value={i}>
-                {questionLabel(q, i)}
-              </option>
-            ))}
-          </select>
-          <span className={styles.muted}>
-            Zum Weitermachen an einem anderen Tag: Die Fragen davor werden übersprungen und zählen
-            nicht.
-          </span>
-        </label>
-      )}
-      {children}
-      {problems.length > 0 && (
-        <ul role="alert" className={styles.error}>
-          {problems.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
-      )}
-      <div className={styles.actions}>
-        <Button size="lg" disabled={busy} onClick={submit}>
-          {submitLabel}
-        </Button>
+          />
+        </Section>
+        <Section n={2} title="Punkte">
+          <ScoringFields
+            {...field}
+            extra={mode === 'team' ? <TeamScoringField {...field} /> : undefined}
+          />
+        </Section>
+        <Section n={3} title="Ablauf">
+          <div className={styles.pair}>
+            <TimeField {...field} />
+            {questions.length > 1 && (
+              <label className={styles.selectField}>
+                <span className={styles.selectLabel}>Beginnen bei Frage</span>
+                <select
+                  className={styles.select}
+                  value={startIndexFor(settings, questions.length)}
+                  disabled={busy}
+                  onChange={(e) => setSettings({ ...settings, startIndex: Number(e.target.value) })}
+                >
+                  {questions.map((q, i) => (
+                    <option key={i} value={i}>
+                      {questionLabel(q, i)}
+                    </option>
+                  ))}
+                </select>
+                <span className={styles.muted}>Die Fragen davor werden übersprungen.</span>
+              </label>
+            )}
+          </div>
+          {mode === 'team' && <TeamRoundFields {...field} />}
+          {children}
+        </Section>
+        <details className={styles.more}>
+          <summary>
+            <span className={styles.moreText}>
+              <strong>Weitere Einstellungen</strong>{' '}
+              <span className={styles.moreHint}>
+                – Handy-Anzeige, Mischen, Sicherheitsabfrage, späterer Beitritt
+              </span>
+            </span>
+            {changed > 0 && (
+              <Sticker tone="blue-soft" rotate={-2}>
+                {changed} geändert
+              </Sticker>
+            )}
+          </summary>
+          <div className={styles.moreBody}>
+            <MoreFields {...field} />
+          </div>
+        </details>
       </div>
-    </>
+
+      <aside className={styles.side} aria-label="Zusammenfassung">
+        <div className={styles.summary}>
+          <h2 className={styles.summaryTitle}>Zusammenfassung</h2>
+          <dl className={styles.summaryList}>
+            {summary.rows.map((r) => (
+              <div key={r.label}>
+                <dt>{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className={styles.summaryShort}>{summary.short}</p>
+          {problems.length > 0 && (
+            <ul role="alert" className={styles.error}>
+              {problems.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          )}
+          <Button size="lg" disabled={busy} onClick={submit} className={styles.submit}>
+            {submitLabel}
+          </Button>
+          {note && <p className={styles.summaryNote}>{note}</p>}
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <Card className={styles.section}>
+      <h2 className={styles.sectionTitle}>
+        <span className={styles.sectionNumber} aria-hidden="true">
+          {n}
+        </span>
+        {title}
+      </h2>
+      {children}
+    </Card>
   )
 }

@@ -150,13 +150,31 @@ describe('Spiel einrichten', () => {
         'c1',
       ),
     )
-    expect(screen.getByText(/aus 3\s+Namen/)).toBeTruthy()
+    // Zusammenfassung nennt die Kursliste
+    expect(screen.getByText('Kursliste EF Mathe')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Spiel erstellen' }))
     await screen.findByText('Spielseite')
     expect(createGame).toHaveBeenCalledWith(
       'quiz1',
       expect.objectContaining({ nicknameMode: 'roster' }),
       { mode: 'single', codes: ['Ali B.', 'Lena M.', 'Tom K.'] },
+    )
+  })
+
+  it('Rangliste nur bei Punkten, weitere Einstellungen zählen Änderungen', async () => {
+    renderPage()
+    expect(await screen.findByRole('group', { name: 'Rangliste zeigen' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('switch', { name: /Punkte vergeben/ }))
+    expect(screen.queryByRole('group', { name: 'Rangliste zeigen' })).toBeNull()
+    expect(screen.queryByText(/geändert/)).toBeNull()
+    fireEvent.click(screen.getByRole('switch', { name: /Sicherheitsabfrage/ }))
+    expect(screen.getByText('1 geändert')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Spiel erstellen' }))
+    await screen.findByText('Spielseite')
+    expect(createGame).toHaveBeenCalledWith(
+      'quiz1',
+      expect.objectContaining({ scoring: false, confidence: 'ask' }),
+      { mode: 'single' },
     )
   })
 })

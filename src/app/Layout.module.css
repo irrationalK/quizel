@@ -13,11 +13,14 @@
   padding: var(--s4) var(--s4) 0;
 }
 
-/* angemeldet: feste Leiste mit Hauptbereichen */
+/* angemeldet: schwebende Leiste mit Hauptbereichen (Karte wie der Rest der Seite) */
 .bar {
-  padding-bottom: var(--s3);
+  margin: var(--s3) var(--s4) 0;
+  padding: var(--s2) var(--s3);
   background: var(--paper);
-  border-bottom: var(--line);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 .logoLink {
@@ -31,6 +34,7 @@
 }
 
 .nav {
+  position: relative;
   display: flex;
   flex: 1;
   flex-wrap: wrap;
@@ -39,6 +43,8 @@
 }
 
 .navLink {
+  position: relative;
+  z-index: 1;
   padding: var(--s1) var(--s3);
   font-weight: 700;
   color: var(--ink);
@@ -58,9 +64,28 @@
   outline-offset: 2px;
 }
 
-.active {
+/* gelbe Markierung hinter dem aktiven Link (gleitet beim Wechsel) */
+.indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
   background: var(--yellow-soft);
-  border-color: var(--ink);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  pointer-events: none;
+}
+
+.sliding {
+  transition:
+    transform var(--dur-pop) var(--ease-spring),
+    width var(--dur-pop) var(--ease-spring),
+    height var(--dur-pop) var(--ease-spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sliding {
+    transition: none;
+  }
 }
 
 .active:hover {
@@ -94,6 +119,10 @@
 
 /* schmal: Hauptbereiche in eigener Zeile unter Logo und Konto */
 @media (max-width: 760px) {
+  .bar {
+    margin: var(--s2) var(--s2) 0;
+  }
+
   .nav {
     order: 3;
     flex-basis: 100%;
