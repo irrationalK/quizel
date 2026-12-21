@@ -7,6 +7,7 @@ import { parseQuizFile } from '../../core/quizSchema'
 import { LocalGameServer } from '../../lib/localBackend'
 import { getLogicFor } from '../../questions/logicRegistry'
 import { HostGame } from './HostGamePage'
+import { answerConfirm } from '../../test/confirm'
 
 const parsed = parseQuizFile({
   format: 'quizel',
@@ -114,7 +115,6 @@ describe('Host-Robustheit', () => {
   })
 
   it('entfernt und benennt Spieler um; entfernte zählen nicht mehr mit', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { server, gameId, ben, benId } = await prepare()
     renderHost(server, gameId)
     expect(await screen.findByText('2 sind dabei')).toBeTruthy()
@@ -134,6 +134,7 @@ describe('Host-Robustheit', () => {
 
     // Entfernen
     await click(within(dialog).getAllByRole('button', { name: 'Entfernen' })[1])
+    await answerConfirm('„Benni“ entfernen?', 'Entfernen')
     expect(await within(dialog).findByText('Spieler (1)')).toBeTruthy()
     await click(within(dialog).getByRole('button', { name: 'Schließen' }))
     expect(await screen.findByText('1 ist dabei')).toBeTruthy()

@@ -12,7 +12,7 @@ import {
 } from '../../core/kruemel'
 import { deleteAssignment, getAssignment, type AssignmentDetail } from '../../lib/kruemel'
 import { getLogicFor } from '../../questions/logicRegistry'
-import { Button, Card } from '../../ui'
+import { Button, Card, useConfirm } from '../../ui'
 import { downloadFile, slugify } from '../library/download'
 import lib from '../library/Library.module.css'
 import { QuestionCard, TagCard } from './AssignmentStats'
@@ -43,6 +43,7 @@ function cellText(cell: QuestionCell, kind: Kind): { text: string; label: string
 
 /** Übersicht einer Hausaufgabe (#/host/hausaufgaben/:id): Status und Ergebnis je Kind. */
 export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
+  const { confirm, dialog } = useConfirm()
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const [detail, setDetail] = useState<AssignmentDetail | null>(null)
@@ -101,9 +102,12 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
 
   async function onDelete() {
     if (!detail) return
-    const ok = window.confirm(
-      `Hausaufgabe „${detail.title}“ (${detail.courseName}) mit allen Ergebnissen löschen? Das lässt sich nicht rückgängig machen.`,
-    )
+    const ok = await confirm({
+      title: `Hausaufgabe „${detail.title}“ löschen?`,
+      message: `Alle Ergebnisse von ${detail.courseName} werden gelöscht. Das lässt sich nicht rückgängig machen.`,
+      confirmLabel: 'Löschen',
+      danger: true,
+    })
     if (!ok) return
     setBusy(true)
     try {
@@ -234,6 +238,7 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
           )}
         </>
       )}
+      {dialog}
     </div>
   )
 }

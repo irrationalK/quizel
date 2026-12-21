@@ -5,6 +5,7 @@ import type { Folder } from '../../core/folders'
 import type { QuizSummary } from '../../lib/quizzes'
 import { HostLibraryPage } from '../HostLibraryPage'
 import type { LibraryApi } from './libraryApi'
+import { answerConfirm } from '../../test/confirm'
 
 // jsdom kennt showModal/close nicht
 beforeAll(() => {
@@ -228,12 +229,12 @@ describe('Bibliothek mit Ordnern', () => {
 
   it('Ordner löschen: Inhalt wandert eine Ebene nach oben', async () => {
     const { api, quizzes } = fakeApi()
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     renderLibrary(api, '/host?ordner=ef')
     await screen.findByText('Symmetrie')
     choose('Mehr', 'Ordner löschen')
-    expect(confirm.mock.calls[0][0]).toBe(
-      'Ordner „EF“ löschen? 1 Quiz und 1 Unterordner darin wandern nach „Bibliothek“ – es geht nichts verloren.',
+    const ask = await answerConfirm('Ordner „EF“ löschen?', 'Löschen')
+    expect(ask.textContent).toContain(
+      '1 Quiz und 1 Unterordner darin wandern nach „Bibliothek“ – es geht nichts verloren.',
     )
     await screen.findByText('Ordner „EF“ wurde gelöscht.')
     await waitFor(() => expect(where()).toBe('/host'))

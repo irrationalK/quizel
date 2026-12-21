@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { QuizEditor } from './EditorPage'
@@ -112,10 +112,14 @@ describe('Quiz-Editor', () => {
     expect(screen.getByRole('heading', { name: /Frage 3/ })).toBeTruthy()
     expect(within(list).getAllByRole('listitem')).toHaveLength(3)
 
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
-    })
+    // Löschen ohne Rückfrage, dafür kurz „Rückgängig“
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByText('Frage 3 gelöscht.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }))
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: 'Rückgängig' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
     expect(within(list).getAllByRole('listitem')).toHaveLength(2)
 
     // Reihenfolge per Pfeil

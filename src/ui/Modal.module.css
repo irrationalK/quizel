@@ -1,0 +1,56 @@
+.dialog {
+  width: min(32rem, calc(100vw - 2 * var(--s4)));
+  max-height: min(40rem, calc(100vh - 2 * var(--s4)));
+  padding: var(--s5);
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+
+.dialog::backdrop {
+  background: rgb(31 31 31 / 35%);
+}
+
+.dialogHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s4);
+}
+
+.dialogHead h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  overflow-wrap: anywhere;
+}
+
+.close {
+  flex: none;
+  width: 2.4em;
+  height: 2.4em;
+  font: inherit;
+  font-weight: 800;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.wide {
+  width: min(44rem, calc(100vw - 2 * var(--s4)));
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s3);
+  margin-top: var(--s5);
+}
+
+.message {
+  margin: 0;
+  line-height: 1.5;
+}

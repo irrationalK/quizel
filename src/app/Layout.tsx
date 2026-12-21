@@ -64,6 +64,12 @@ function useIndicator(active: number) {
   return { nav, box, animate }
 }
 
+const GUIDE_BASE = 'https://pausenbrot.net/'
+
+function openGuide(page: string) {
+  window.open(GUIDE_BASE + page, '_blank', 'noopener')
+}
+
 export function Layout() {
   const { isTeacher, signedIn, session } = useAuth()
   const navigate = useNavigate()
@@ -98,7 +104,15 @@ export function Layout() {
         ]
       : []),
     ...(isTeacher
-      ? [{ label: 'Konto', onSelect: () => navigate('/host/konto'), separated: Boolean(email) }]
+      ? [
+          { label: 'Konto', onSelect: () => navigate('/host/konto'), separated: Boolean(email) },
+          // Kurzanleitungen auf pausenbrot.net (neuer Tab)
+          { label: 'Anleitung Quizel', onSelect: () => openGuide('quizel-anleitung.html') },
+          {
+            label: 'Anleitung Lernkrümel',
+            onSelect: () => openGuide('lernkruemel-anleitung.html'),
+          },
+        ]
       : []),
     {
       label: 'Abmelden',

@@ -11,7 +11,7 @@ import {
   type TeamSpec,
 } from '../../core/teams'
 import { deleteTeamPreset, listTeamPresets, saveTeamPreset } from '../../lib/teamPresets'
-import { Animal, Button, Card, Input, Segmented } from '../../ui'
+import { Animal, Button, Card, Input, Segmented, useConfirm } from '../../ui'
 import { CourseListsPanel } from './CourseListsPanel'
 import { TeamListEditor } from './TeamListEditor'
 import styles from './Teams.module.css'
@@ -45,6 +45,7 @@ export function TeamPresetsPage() {
 
 /** Team-Listen: Teams mit Kürzeln, wiederverwendbar pro Kurs. */
 export function TeamPresetsPanel() {
+  const { confirm, dialog } = useConfirm()
   const [presets, setPresets] = useState<TeamPreset[] | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   // erzwingt neue Eingabefelder beim Wechsel der Liste
@@ -102,7 +103,13 @@ export function TeamPresetsPanel() {
 
   async function remove() {
     if (!draft?.id) return
-    if (!window.confirm(`„${draft.name}“ wirklich löschen?`)) return
+    const ok = await confirm({
+      title: `„${draft.name}“ löschen?`,
+      message: 'Das lässt sich nicht rückgängig machen.',
+      confirmLabel: 'Löschen',
+      danger: true,
+    })
+    if (!ok) return
     setBusy(true)
     try {
       await deleteTeamPreset(draft.id)
@@ -210,6 +217,7 @@ export function TeamPresetsPanel() {
           )
         )}
       </div>
+      {dialog}
     </>
   )
 }

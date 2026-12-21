@@ -7,6 +7,7 @@ import {
   duplicateQuestion,
   moveQuestion,
   newQuestionId,
+  insertQuestion,
   removeQuestion,
   validateQuiz,
   friendlyIssue,
@@ -55,8 +56,11 @@ describe('Editor-Zustand', () => {
     expect(quiz.questions.map((q) => q.type)).toEqual(['truefalse', 'mc', 'mc', 'poll'])
     expect(moveQuestion(quiz, 0, -1)).toBe(quiz)
 
+    const removed = quiz.questions[1]
     quiz = removeQuestion(quiz, 1)
     expect(quiz.questions.map((q) => q.type)).toEqual(['truefalse', 'mc', 'poll'])
+    quiz = insertQuestion(quiz, removed, 1)
+    expect(quiz.questions[1]).toBe(removed)
   })
 
   it('prüft wie der Import und ordnet Fehler den Fragen zu', () => {

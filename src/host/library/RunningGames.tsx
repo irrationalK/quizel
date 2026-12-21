@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import { endGame, listRunningGames, type RunningGame } from '../../lib/games'
-import { Button, Card } from '../../ui'
+import { Button, Card, useConfirm } from '../../ui'
 import { formatPin } from '../game/joinUrl'
 import styles from './Library.module.css'
 
@@ -15,6 +15,7 @@ function phaseText(g: RunningGame) {
 
 /** Laufende Spiele – zurück zur Beamer-Ansicht, z. B. nach versehentlich geschlossenem Tab. */
 export function RunningGames() {
+  const { confirm, dialog } = useConfirm()
   const navigate = useNavigate()
   const [games, setGames] = useState<RunningGame[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -32,7 +33,13 @@ export function RunningGames() {
   }, [reload])
 
   async function onEnd(g: RunningGame) {
-    if (!window.confirm(`Spiel „${g.quizTitle}“ (PIN ${formatPin(g.pin)}) beenden?`)) return
+    const ok = await confirm({
+      title: `Spiel „${g.quizTitle}“ beenden?`,
+      message: `PIN ${formatPin(g.pin)}. Die Handys sehen danach „Das Quiz ist beendet“.`,
+      confirmLabel: 'Beenden',
+      danger: true,
+    })
+    if (!ok) return
     try {
       await endGame(g.id)
       setReload((n) => n + 1)
@@ -71,6 +78,7 @@ export function RunningGames() {
           </li>
         ))}
       </ul>
+      {dialog}
     </Card>
   )
 }
