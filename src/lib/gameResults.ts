@@ -1,4 +1,4 @@
-/** Vergangene Spiele und Daten für die Auswertung (nur eigene Spiele, RLS). */
+/** Gespielte Spiele und Daten für die Auswertung (nur eigene Spiele, RLS). */
 import type { AnswerRow, GameRow, PlayerRow, TeamRow } from '../core/backend'
 import { BackendError } from '../core/backend'
 import { parseQuestions } from '../core/quizSchema'

@@ -178,7 +178,7 @@ Weil kein Lehrer-Rechner online ist, prüft eine **Supabase Edge Function** `kru
 | `#/host/hausaufgaben/kurs/:courseListId` | **Jahresübersicht** des Kurses: Kinder × Hausaufgaben mit Status und Prozent, je Kind Anzahl erledigt/verspätet/fehlt und ⌀ Prozent; CSV                                                                                                                                  |
 | `#/host/teams` (Kursliste)               | zusätzlich „Lernkrümel-Karten drucken“ (alle bzw. einzelne), je Kind „Neue Karte“, Anzeige „angemeldet auf n Geräten“                                                                                                                                                     |
 
-- Menüpunkt „Hausaufgaben“ in der Kopfzeile neben Bibliothek/Vergangene Spiele.
+- Menüpunkt „Hausaufgaben“ in der Kopfzeile neben Bibliothek/Auswertungen.
 - In der Bibliothek je Quiz zusätzlich „Als Hausaufgabe aufgeben“.
 - CSV wie in Quizel (`;`, UTF-8 mit BOM, Dezimalkomma, Spalte „verspätet“).
 

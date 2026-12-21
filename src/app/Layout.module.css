@@ -6,10 +6,18 @@
 
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s4);
+  gap: var(--s3) var(--s5);
   padding: var(--s4) var(--s4) 0;
+}
+
+/* angemeldet: feste Leiste mit Hauptbereichen */
+.bar {
+  padding-bottom: var(--s3);
+  background: var(--paper);
+  border-bottom: var(--line);
 }
 
 .logoLink {
@@ -24,9 +32,88 @@
 
 .nav {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
-  justify-content: flex-end;
   align-items: center;
-  gap: var(--s2) var(--s4);
+  gap: var(--s1) var(--s2);
+}
+
+.navLink {
+  padding: var(--s1) var(--s3);
   font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  border: var(--line);
+  border-color: transparent;
+  border-radius: var(--radius-pill);
+}
+
+.navLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.navLink:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.active {
+  background: var(--yellow-soft);
+  border-color: var(--ink);
+}
+
+.active:hover {
+  text-decoration: none;
+}
+
+.account {
+  margin-left: auto;
+}
+
+.accountButton {
+  gap: var(--s2);
+  padding-left: var(--s1);
+  border-radius: var(--radius-pill);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: var(--fs-sm);
+  background: var(--blue-soft);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* schmal: Hauptbereiche in eigener Zeile unter Logo und Konto */
+@media (max-width: 760px) {
+  .nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .navLink {
+    padding: 2px var(--s2);
+    font-size: var(--fs-sm);
+    white-space: nowrap;
+  }
+}
+
+/* Handy: Hauptbereiche als 2 × 2-Raster */
+@media (max-width: 520px) {
+  .nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .navLink {
+    text-align: center;
+  }
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -66,7 +66,14 @@ describe('Geschützte Seiten', () => {
   it('zeigt der Lehrkraft die Bibliothek und den Abmelde-Button', async () => {
     renderAt('/host', { session: teacherSession, signedIn: true, isTeacher: true })
     expect(await screen.findByText('Quiz-Bibliothek')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Abmelden' })).toBeTruthy()
+    const nav = screen.getByRole('navigation', { name: 'Hauptbereiche' })
+    expect(within(nav).getByRole('link', { name: 'Bibliothek' }).getAttribute('aria-current')).toBe(
+      'page',
+    )
+    expect(within(nav).getByRole('link', { name: 'Auswertungen' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Konto' }))
+    expect(screen.getByText('l@example.org')).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Abmelden' })).toBeTruthy()
   })
 
   it('schickt angemeldete Lehrkräfte vom Login zur Bibliothek', async () => {

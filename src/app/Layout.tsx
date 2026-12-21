@@ -1,13 +1,34 @@
 import { useState } from 'react'
-import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { signOut } from '../lib/auth'
-import { Button, Logo } from '../ui'
+import { Logo, Menu, type MenuItem } from '../ui'
 import { useAuth } from './auth/AuthContext'
 import styles from './Layout.module.css'
 
+/** Hauptbereiche der Lehrkraft; `match` bestimmt, welcher Bereich gerade aktiv ist */
+const SECTIONS: { to: string; label: string; match(path: string): boolean }[] = [
+  {
+    to: '/host',
+    label: 'Bibliothek',
+    match: (p) => p === '/host' || p.startsWith('/host/quiz/'),
+  },
+  {
+    to: '/host/hausaufgaben',
+    label: 'Hausaufgaben',
+    match: (p) => p.startsWith('/host/hausaufgaben'),
+  },
+  {
+    to: '/host/games',
+    label: 'Auswertungen',
+    match: (p) => p === '/host/games' || /^\/host\/game\/[^/]+\/results/.test(p),
+  },
+  { to: '/host/teams', label: 'Kurslisten', match: (p) => p.startsWith('/host/teams') },
+]
+
 export function Layout() {
-  const { isTeacher, signedIn } = useAuth()
+  const { isTeacher, signedIn, session } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [busy, setBusy] = useState(false)
 
   async function onSignOut() {
@@ -20,9 +41,35 @@ export function Layout() {
     }
   }
 
+  const email = session?.user.email ?? ''
+  const accountItems: MenuItem[] = [
+    ...(email
+      ? [
+          {
+            info: (
+              <>
+                <span className={styles.muted}>angemeldet als</span>
+                <br />
+                {email}
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...(isTeacher
+      ? [{ label: 'Konto', onSelect: () => navigate('/host/konto'), separated: Boolean(email) }]
+      : []),
+    {
+      label: 'Abmelden',
+      onSelect: () => void onSignOut(),
+      disabled: busy,
+      separated: Boolean(email) && !isTeacher,
+    },
+  ]
+
   return (
     <div className={styles.shell}>
-      <header className={styles.header}>
+      <header className={[styles.header, signedIn && styles.bar].filter(Boolean).join(' ')}>
         <Link
           to={isTeacher ? '/host' : '/'}
           className={styles.logoLink}
@@ -30,15 +77,39 @@ export function Layout() {
         >
           <Logo />
         </Link>
-        {signedIn && (
-          <nav className={styles.nav} aria-label="Lehrkraft">
-            {isTeacher && <Link to="/host">Bibliothek</Link>}
-            {isTeacher && <Link to="/host/hausaufgaben">Hausaufgaben</Link>}
-            {isTeacher && <Link to="/host/konto">Konto</Link>}
-            <Button tone="paper" size="sm" onClick={onSignOut} disabled={busy}>
-              Abmelden
-            </Button>
+        {isTeacher && (
+          <nav className={styles.nav} aria-label="Hauptbereiche">
+            {SECTIONS.map((s) => {
+              const active = s.match(pathname)
+              return (
+                <Link
+                  key={s.to}
+                  to={s.to}
+                  className={active ? `${styles.navLink} ${styles.active}` : styles.navLink}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {s.label}
+                </Link>
+              )
+            })}
           </nav>
+        )}
+        {signedIn && (
+          <Menu
+            className={styles.account}
+            buttonClassName={styles.accountButton}
+            size="sm"
+            ariaLabel="Konto"
+            label={
+              <>
+                <span className={styles.avatar} aria-hidden="true">
+                  {(email[0] ?? '?').toUpperCase()}
+                </span>
+                Konto <span aria-hidden="true">▾</span>
+              </>
+            }
+            items={accountItems}
+          />
         )}
       </header>
       <main className={styles.main}>

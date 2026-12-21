@@ -54,16 +54,10 @@ export function AssignmentsPage({ api = defaultApi, now }: { api?: Api; now?: Da
 
   return (
     <div className={page.wide}>
-      <div className={lib.toolbar}>
-        <h1>Hausaufgaben</h1>
-        <Link to="/host" className={lib.toolbarLink}>
-          Zur Bibliothek
-        </Link>
-      </div>
+      <h1>Hausaufgaben</h1>
       <p className={page.muted}>
         Hausaufgaben gibst du in der Bibliothek bei einem Quiz auf („Als Hausaufgabe“). Die Kinder
-        melden sich mit ihrer Lernkrümel-Karte an (Kurs- und Team-Listen → Kursliste →
-        Lernkrümel-Karten).
+        melden sich mit ihrer Lernkrümel-Karte an (Kurslisten → Kursliste → Lernkrümel-Karten).
       </p>
       {error && (
         <div role="alert" className={lib.errors}>

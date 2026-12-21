@@ -21,7 +21,7 @@ import {
 import { toQuizFile } from '../core/quizSchema'
 import type { QuizSummary } from '../lib/quizzes'
 import { useTapOrDragSensors } from '../questions/shared/dragSensors'
-import { Button, Card, Input } from '../ui'
+import { Button, Card, Input, Menu, type MenuItem } from '../ui'
 import { createQuestion } from './editor/editorState'
 import { besideCursor } from './library/besideCursor'
 import { downloadFile, slugify } from './library/download'
@@ -29,7 +29,8 @@ import { MoveDialog, NameDialog, type MoveItem } from './library/FolderDialogs'
 import { FolderIcon } from './library/FolderIcon'
 import { filterQuizzes } from './library/filterQuizzes'
 import { ImageStorage } from './library/ImageStorage'
-import { ImportCard } from './library/ImportCard'
+import { downloadAiGuide } from './library/aiGuide'
+import { ImportDialog } from './library/ImportDialog'
 import { defaultLibraryApi, type LibraryApi } from './library/libraryApi'
 import { Crumb, DraggableQuiz, FolderTile, type DropData } from './library/LibraryDnd'
 import { FOLDER_PARAM } from './library/libraryPath'
@@ -42,6 +43,7 @@ const ROOT_LABEL = 'Bibliothek'
 
 type Dialog =
   | { kind: 'newFolder' }
+  | { kind: 'import' }
   | { kind: 'rename'; folder: Folder }
   | { kind: 'move'; item: MoveItem }
   | null
@@ -50,6 +52,17 @@ const nameOf = (data: unknown) => (data as MoveItem | undefined)?.name ?? ''
 const dropTarget = (data: unknown) => (data as DropData | undefined)?.folderId ?? null
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+type View = 'grid' | 'list'
+const VIEW_KEY = 'quizel.library.view'
+
+function savedView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'
+  } catch {
+    return 'grid'
+  }
+}
 
 type Props = {
   api?: LibraryApi
@@ -69,6 +82,7 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
   const [busyId, setBusyId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<Dialog>(null)
   const [dragging, setDragging] = useState<MoveItem | null>(null)
+  const [view, setViewState] = useState<View>(savedView)
   const sensors = useTapOrDragSensors()
 
   const index = useMemo(() => indexFolders(folders), [folders])
@@ -105,6 +119,15 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
       active = false
     }
   }, [api])
+
+  function setView(v: View) {
+    setViewState(v)
+    try {
+      localStorage.setItem(VIEW_KEY, v)
+    } catch {
+      // Speicher nicht verfügbar (privater Modus) – Ansicht gilt nur für diesen Besuch
+    }
+  }
 
   function open(id: string | null) {
     setQuery('')
@@ -285,6 +308,92 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
     folderId: q.folderId,
   })
 
+  const canCreate = canCreateIn(index, folderId)
+  const moreItems: MenuItem[] = [
+    {
+      label: canCreate ? '+ Neuer Ordner' : '+ Neuer Ordner (höchstens 5 Ebenen)',
+      disabled: !canCreate,
+      onSelect: () => setDialog({ kind: 'newFolder' }),
+    },
+    { label: 'Quiz importieren …', onSelect: () => setDialog({ kind: 'import' }) },
+    { label: 'KI-Anleitung herunterladen', onSelect: downloadAiGuide },
+    ...(current
+      ? [
+          {
+            label: 'Ordner umbenennen',
+            separated: true,
+            onSelect: () => setDialog({ kind: 'rename', folder: current }),
+          },
+          {
+            label: 'Ordner verschieben …',
+            onSelect: () => setDialog({ kind: 'move', item: asItem(current) }),
+          },
+          {
+            label: 'Ordner löschen',
+            tone: 'danger' as const,
+            disabled: busyId === current.id,
+            onSelect: () => onDeleteFolder(current),
+          },
+        ]
+      : []),
+  ]
+
+  const tagList = (q: QuizSummary) =>
+    q.tags.length > 0 && (
+      <div className={styles.tags}>
+        {q.tags.map((t) => (
+          <button
+            key={t}
+            type="button"
+            className={styles.tag}
+            title={`Nach „${t}“ suchen`}
+            onClick={() => setQuery(t)}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+    )
+
+  const mainActions = (q: QuizSummary) => (
+    <>
+      <Button
+        size="sm"
+        disabled={q.questionCount === 0}
+        onClick={() => navigate(`/host/quiz/${q.id}/start`)}
+      >
+        Spiel starten
+      </Button>
+      <Button
+        tone="paper"
+        size="sm"
+        disabled={q.questionCount === 0}
+        onClick={() => navigate(`/host/quiz/${q.id}/hausaufgabe`)}
+      >
+        Als Hausaufgabe
+      </Button>
+      <Button tone="paper" size="sm" onClick={() => navigate(`/host/quiz/${q.id}`)}>
+        Bearbeiten
+      </Button>
+    </>
+  )
+
+  const quizMenu = (q: QuizSummary) => (
+    <Menu
+      size="sm"
+      label="⋯"
+      ariaLabel={`Weitere Aktionen für „${q.title}“`}
+      buttonClassName={styles.dots}
+      disabled={busyId === q.id}
+      items={[
+        { label: 'Verschieben …', onSelect: () => setDialog({ kind: 'move', item: quizItem(q) }) },
+        { label: 'Duplizieren', onSelect: () => onDuplicate(q) },
+        { label: 'Exportieren', onSelect: () => void onExport(q.id) },
+        { label: 'Löschen', tone: 'danger', separated: true, onSelect: () => onDelete(q) },
+      ]}
+    />
+  )
+
   return (
     <div className={page.wide}>
       <DndContext
@@ -342,64 +451,39 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
               {current && <FolderIcon size={40} open />}
               {current ? current.name : 'Quiz-Bibliothek'}
             </h1>
-            <div className={styles.actions}>
+            <div className={styles.toolbarActions}>
               <Button disabled={busyId === 'new'} onClick={() => void onCreate()}>
                 + Neues Quiz
               </Button>
-              <Button
-                tone="paper"
-                disabled={!canCreateIn(index, folderId)}
-                title={canCreateIn(index, folderId) ? undefined : 'Höchstens 5 Ebenen'}
-                onClick={() => setDialog({ kind: 'newFolder' })}
-              >
-                + Neuer Ordner
-              </Button>
-              {!current && (
-                <>
-                  <Link to="/host/teams" className={styles.toolbarLink}>
-                    Kurs- und Team-Listen
-                  </Link>
-                  <Link to="/host/games" className={styles.toolbarLink}>
-                    Vergangene Spiele
-                  </Link>
-                </>
-              )}
+              <Menu
+                label={
+                  <>
+                    Mehr <span aria-hidden="true">▾</span>
+                  </>
+                }
+                ariaLabel="Mehr"
+                items={moreItems}
+              />
             </div>
           </div>
-          {current && (
-            <div className={styles.actions}>
-              <Button
-                tone="paper"
-                size="sm"
-                onClick={() => setDialog({ kind: 'rename', folder: current })}
-              >
-                Ordner umbenennen
-              </Button>
-              <Button
-                tone="paper"
-                size="sm"
-                onClick={() => setDialog({ kind: 'move', item: asItem(current) })}
-              >
-                Ordner verschieben …
-              </Button>
-              <Button
-                tone="red-soft"
-                size="sm"
-                disabled={busyId === current.id}
-                onClick={() => onDeleteFolder(current)}
-              >
-                Ordner löschen
-              </Button>
+          <div className={styles.searchRow}>
+            <div className={styles.search}>
+              <Input
+                label="Suchen (in allen Ordnern)"
+                type="search"
+                placeholder="Titel, Tag oder Ordner, z. B. EF"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
             </div>
-          )}
-          <div className={styles.search}>
-            <Input
-              label="Suchen (in allen Ordnern)"
-              type="search"
-              placeholder="Titel, Tag oder Ordner, z. B. EF"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+            <div className={styles.viewToggle} role="group" aria-label="Ansicht">
+              <button type="button" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>
+                <span aria-hidden="true">▦</span> Kacheln
+              </button>
+              <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+                <span aria-hidden="true">☰</span> Liste
+              </button>
+            </div>
           </div>
         </div>
 
@@ -439,7 +523,7 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
             {current
               ? 'In diesem Ordner liegt noch kein Quiz. Lege eines an, importiere eines oder ziehe Quizze auf den Ordner.'
               : quizzes.length === 0
-                ? 'Noch keine Quizze. Lege ein neues Quiz an oder importiere unten eine JSON-Datei.'
+                ? 'Noch keine Quizze. Lege ein neues Quiz an oder importiere eines über „Mehr“.'
                 : 'Hier liegen keine Quizze – sie sind in den Ordnern oben.'}
           </p>
         )}
@@ -447,88 +531,51 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
           <p className={page.muted}>Nichts passt zu „{query}“.</p>
         )}
 
-        <ul className={styles.list}>
+        <ul className={view === 'list' ? styles.rows : styles.list}>
           {visibleQuizzes.map((q) => (
             <li key={q.id}>
               <DraggableQuiz item={quizItem(q)}>
-                <Card className={styles.quiz}>
-                  <h3>{q.title}</h3>
-                  {searching && (
-                    <p className={styles.meta}>
-                      <FolderIcon size={14} /> {pathLabel(index, q.folderId) || ROOT_LABEL}
-                    </p>
-                  )}
-                  {q.description && <p className={styles.meta}>{q.description}</p>}
-                  <p className={styles.meta}>
-                    {plural(q.questionCount, 'Frage', 'Fragen')} · geändert am{' '}
-                    {dateFormat.format(new Date(q.updatedAt))}
-                  </p>
-                  {q.tags.length > 0 && (
-                    <div className={styles.tags}>
-                      {q.tags.map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          className={styles.tag}
-                          title={`Nach „${t}“ suchen`}
-                          onClick={() => setQuery(t)}
-                        >
-                          {t}
-                        </button>
-                      ))}
+                {view === 'list' ? (
+                  <div className={styles.row}>
+                    <div className={styles.rowText}>
+                      <h3>{q.title}</h3>
+                      <p className={styles.meta}>
+                        {searching && (
+                          <>
+                            <FolderIcon size={14} /> {pathLabel(index, q.folderId) || ROOT_LABEL}{' '}
+                            ·{' '}
+                          </>
+                        )}
+                        {plural(q.questionCount, 'Frage', 'Fragen')} ·{' '}
+                        {dateFormat.format(new Date(q.updatedAt))}
+                      </p>
                     </div>
-                  )}
-                  <div className={styles.actions}>
-                    <Button
-                      disabled={q.questionCount === 0}
-                      onClick={() => navigate(`/host/quiz/${q.id}/start`)}
-                    >
-                      Spiel starten
-                    </Button>
-                    <Button
-                      tone="paper"
-                      size="sm"
-                      disabled={q.questionCount === 0}
-                      onClick={() => navigate(`/host/quiz/${q.id}/hausaufgabe`)}
-                    >
-                      Als Hausaufgabe
-                    </Button>
-                    <Button tone="paper" size="sm" onClick={() => navigate(`/host/quiz/${q.id}`)}>
-                      Bearbeiten
-                    </Button>
-                    <Button
-                      tone="paper"
-                      size="sm"
-                      onClick={() => setDialog({ kind: 'move', item: quizItem(q) })}
-                    >
-                      Verschieben …
-                    </Button>
-                    <Button
-                      tone="paper"
-                      size="sm"
-                      disabled={busyId === q.id}
-                      onClick={() => onDuplicate(q)}
-                    >
-                      Duplizieren
-                    </Button>
-                    <Button
-                      tone="paper"
-                      size="sm"
-                      disabled={busyId === q.id}
-                      onClick={() => void onExport(q.id)}
-                    >
-                      Exportieren
-                    </Button>
-                    <Button
-                      tone="red-soft"
-                      size="sm"
-                      disabled={busyId === q.id}
-                      onClick={() => onDelete(q)}
-                    >
-                      Löschen
-                    </Button>
+                    {tagList(q)}
+                    <div className={styles.rowActions}>
+                      {mainActions(q)}
+                      {quizMenu(q)}
+                    </div>
                   </div>
-                </Card>
+                ) : (
+                  <Card className={styles.quiz}>
+                    <div className={styles.quizHead}>
+                      <h3>{q.title}</h3>
+                      {quizMenu(q)}
+                    </div>
+                    {searching && (
+                      <p className={styles.meta}>
+                        <FolderIcon size={14} /> {pathLabel(index, q.folderId) || ROOT_LABEL}
+                      </p>
+                    )}
+                    {q.description && <p className={styles.description}>{q.description}</p>}
+                    <p className={styles.meta}>
+                      {plural(q.questionCount, 'Frage', 'Fragen')} · geändert am{' '}
+                      {dateFormat.format(new Date(q.updatedAt))}
+                    </p>
+                    {tagList(q)}
+                    <div className={styles.cardActions}>{mainActions(q)}</div>
+                  </Card>
+                )}
               </DraggableQuiz>
             </li>
           ))}
@@ -544,19 +591,6 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
         </DragOverlay>
       </DndContext>
 
-      <ImportCard
-        folderName={current?.name}
-        create={(quiz) => api.createQuiz(quiz, folderId)}
-        onImported={() => {
-          setNotice(
-            current
-              ? `Das Quiz wurde in „${current.name}“ importiert.`
-              : 'Das Quiz wurde importiert.',
-          )
-          setQuery('')
-          void load()
-        }}
-      />
       {extras && <ImageStorage />}
       <p className={page.muted}>
         Tipp: Quizze und Ordner lassen sich auf einen Ordner oder ein Stück des Pfads oben ziehen
@@ -564,6 +598,23 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
         <code>quizzes/examples/</code>. Zur <Link to="/styleguide">Style-Guide-Seite</Link>.
       </p>
 
+      {dialog?.kind === 'import' && (
+        <ImportDialog
+          folderName={current?.name}
+          create={(quiz) => api.createQuiz(quiz, folderId)}
+          onClose={() => setDialog(null)}
+          onImported={() => {
+            setDialog(null)
+            setNotice(
+              current
+                ? `Das Quiz wurde in „${current.name}“ importiert.`
+                : 'Das Quiz wurde importiert.',
+            )
+            setQuery('')
+            void load()
+          }}
+        />
+      )}
       {dialog?.kind === 'newFolder' && (
         <NameDialog
           title={current ? `Neuer Ordner in „${current.name}“` : 'Neuer Ordner'}

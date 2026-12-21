@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import { resolveSettings } from '../../core/settings'
 import { deleteGame, listGames, type PastGame } from '../../lib/gameResults'
@@ -16,7 +16,7 @@ type Api = {
 
 const defaultApi: Api = { listGames, deleteGame }
 
-/** Vergangene Spiele (#/host/games): Auswertung, Export, Löschen */
+/** Auswertungen der Spiele (#/host/games): Auswertung, Export, Löschen */
 export function GamesPage({ api = defaultApi }: { api?: Api }) {
   const navigate = useNavigate()
   const [games, setGames] = useState<PastGame[] | null>(null)
@@ -57,12 +57,7 @@ export function GamesPage({ api = defaultApi }: { api?: Api }) {
 
   return (
     <div className={page.wide}>
-      <div className={styles.toolbar}>
-        <h1>Vergangene Spiele</h1>
-        <Link to="/host" className={styles.toolbarLink}>
-          Zur Bibliothek
-        </Link>
-      </div>
+      <h1>Auswertungen</h1>
       <p className={page.muted}>
         Spiele werden 14 Tage nach dem Start automatisch gelöscht – lade die Auswertung bei Bedarf
         vorher als CSV herunter.
