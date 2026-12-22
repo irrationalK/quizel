@@ -56,6 +56,21 @@ describe('Testmodus', () => {
     run.stop()
   })
 
+  it('Teamspiel mit kurzer Kursliste: ein Name bleibt für das eigene Handy frei', async () => {
+    const run = await TestRun.start({
+      title: 'Test',
+      questions,
+      settings: resolveSettings({ teamAssignment: 'manual', nicknameMode: 'roster' }),
+      setup: { mode: 'team', teams: [defaultTeam(0), defaultTeam(1)], codes: ['A', 'B', 'C'] },
+      simulated: 12,
+      hitRate: 1,
+      pollMs: 500,
+    })
+    await vi.advanceTimersByTimeAsync(10)
+    expect(await run.server.host.listPlayers(run.gameId)).toHaveLength(2)
+    run.stop()
+  })
+
   it('Trefferquote 0: alle falsch', async () => {
     const { run, step } = await setup(0)
     await step()

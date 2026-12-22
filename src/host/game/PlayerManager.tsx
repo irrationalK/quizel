@@ -12,7 +12,7 @@ type Props = {
   /** Teammodus: Teams zur Auswahl */
   teams?: TeamRow[]
   onTeam?(playerId: string, teamId: string | null): Promise<void>
-  /** Einzelspiel mit Kursliste: nur Namen der Liste, vergebene werden getauscht */
+  /** Spiel mit Kursliste: nur Namen der Liste, vergebene werden getauscht */
   rosterCodes?: string[]
   onAssign?(playerId: string, code: string): Promise<unknown>
   onClose(): void

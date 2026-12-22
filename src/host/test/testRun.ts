@@ -66,7 +66,10 @@ export class TestRun implements TestContext {
     const quizId = server.addQuiz(options.title, options.questions.length)
     const { gameId, pin } = await server.host.createGame(quizId, options.settings, options.setup)
     const run = new TestRun(server, options.questions, gameId, pin)
-    const simulated = Math.max(0, Math.min(MAX_SIMULATED, Math.round(options.simulated)))
+    // Namen aus einer Liste: einer bleibt für das eigene Handy frei
+    const names = (await server.player('zaehler').lookupGame(pin))?.codes.length ?? 0
+    const max = names > 0 ? Math.min(MAX_SIMULATED, names - 1) : MAX_SIMULATED
+    const simulated = Math.max(0, Math.min(max, Math.round(options.simulated)))
     if (simulated > 0) {
       const hitRate = Math.max(0, Math.min(1, options.hitRate))
       // läuft bis zum Spielende bzw. bis `stop()`

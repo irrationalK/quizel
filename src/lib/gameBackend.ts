@@ -215,6 +215,15 @@ export function createHostBackend(): HostBackend {
       )
     },
 
+    async shuffleTeams(gameId, onlyUnassigned = false) {
+      check(
+        await client.rpc('shuffle_teams', {
+          p_game_id: gameId,
+          p_only_unassigned: onlyUnassigned,
+        }),
+      )
+    },
+
     async listPlayers(gameId) {
       const rows = check(
         await client.from('players').select('*').eq('game_id', gameId).order('joined_at'),

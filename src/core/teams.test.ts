@@ -105,6 +105,13 @@ describe('buildGameSetup', () => {
     })
   })
 
+  it('Teammodus mit Kursliste: Namen getrennt von den Teams', () => {
+    const s = resolveSettings({ teamAssignment: 'manual', nicknameMode: 'roster' })
+    const setup = buildGameSetup('team', s, teams, ['Carl G.', 'Alan T.'])
+    expect(setup.mode === 'team' && setup.codes).toEqual(['Alan T.', 'Carl G.'])
+    expect(setup.mode === 'team' && setup.teams[0].members).toBeUndefined()
+  })
+
   it('Einzelmodus mit Kursliste', () => {
     expect(
       buildGameSetup('single', resolveSettings({ nicknameMode: 'roster' }), teams, [
@@ -119,10 +126,12 @@ describe('buildGameSetup', () => {
 })
 
 describe('settingsForMode', () => {
-  it('Kürzel im Teammodus nur über die Team-Liste', () => {
+  it('Team-Liste: Name = Kürzel; Kursliste gilt auch im Teammodus', () => {
     const s = { ...DEFAULT_SETTINGS, nicknameMode: 'roster' as const }
-    expect(settingsForMode(s, 'team').nicknameMode).toBe('free')
-    expect(settingsForMode({ ...s, teamAssignment: 'roster' }, 'team').nicknameMode).toBe('roster')
+    expect(settingsForMode(s, 'team').nicknameMode).toBe('roster')
+    expect(
+      settingsForMode({ ...DEFAULT_SETTINGS, teamAssignment: 'roster' }, 'team').nicknameMode,
+    ).toBe('roster')
     expect(settingsForMode(s, 'single').nicknameMode).toBe('roster')
     // vollständige Anonymität schaltet die Team-Liste ab
     const full = resolveSettings(

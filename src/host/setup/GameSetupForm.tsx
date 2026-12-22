@@ -7,6 +7,7 @@ import {
   buildGameSetup,
   resizeTeams,
   settingsForMode,
+  usesCourseList,
   validateTeams,
   type GameSetup,
   type TeamPreset,
@@ -64,7 +65,7 @@ export function GameSetupForm({
   // Team- bzw. Kurslisten erst laden, wenn sie gebraucht werden
   const resolved = resolveSettings(settingsForMode(settings, mode))
   const needsPresets = mode === 'team' && resolved.teamAssignment === 'roster'
-  const needsCourses = mode === 'single' && resolved.nicknameMode === 'roster'
+  const needsCourses = usesCourseList(mode, resolved)
   useEffect(() => {
     if (!needsPresets || presets !== null) return
     let active = true
@@ -116,15 +117,16 @@ export function GameSetupForm({
         used = preset.teams
         issues.push(...validateTeams(used, true))
       }
-    } else if (needsCourses) {
+    } else if (mode === 'team') {
+      issues.push(...validateTeams(used, false))
+    }
+    if (needsCourses) {
       const course = courses?.find((c) => c.id === courseId) ?? null
       if (!course) issues.push('Bitte wähle eine Kursliste.')
       else {
         codes = courseCodes(course.members)
         if (codes.length === 0) issues.push('Die Kursliste enthält keine Namen.')
       }
-    } else if (mode === 'team') {
-      issues.push(...validateTeams(used, false))
     }
     setProblems(issues)
     return issues.length > 0 ? null : buildGameSetup(mode, effective, used, codes)

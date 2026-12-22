@@ -565,3 +565,11 @@ div.media {
 .rounds h3 span {
   font-weight: 600;
 }
+
+/* Lobby: Teams zufällig verteilen */
+.shuffle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}

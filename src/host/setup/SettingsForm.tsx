@@ -119,7 +119,7 @@ export function TimeField({ value, onChange, disabled = false }: FieldProps) {
   )
 }
 
-/** Spitznamen frei/Zufall (im Einzelspiel auch „aus Kursliste“) */
+/** Spitznamen frei, Zufall oder aus einer Kursliste */
 export function NamesField({ value, onChange, disabled = false, mode = 'single' }: FieldProps) {
   const s = resolveSettings(value)
   if (mode === 'team' && s.teamAssignment === 'roster') {
@@ -128,7 +128,7 @@ export function NamesField({ value, onChange, disabled = false, mode = 'single' 
   return (
     <Segmented
       label="Namen"
-      value={mode === 'team' && s.nicknameMode === 'roster' ? 'free' : s.nicknameMode}
+      value={s.nicknameMode}
       disabled={disabled || s.anonymity === 'full'}
       hint={
         s.anonymity === 'full'
@@ -138,7 +138,7 @@ export function NamesField({ value, onChange, disabled = false, mode = 'single' 
       options={[
         { value: 'free', label: 'frei wählbar' },
         { value: 'generated', label: 'Zufallsnamen' },
-        ...(mode === 'single' ? [{ value: 'roster' as const, label: 'aus Kursliste' }] : []),
+        { value: 'roster', label: 'aus Kursliste' },
       ]}
       onChange={(nicknameMode) => onChange({ ...value, nicknameMode })}
     />

@@ -149,10 +149,10 @@ export interface HostBackend {
   kickPlayer(gameId: string, playerId: string): Promise<void>
   /** Spieler umbenennen (2–20 Zeichen, eindeutig im Spiel) */
   renamePlayer(gameId: string, playerId: string, nickname: string): Promise<void>
-  /** Namen der Kursliste eines Einzelspiels (leer, wenn das Spiel keine Kursliste hat) */
+  /** Namen der Kursliste (nur für Spiele mit Kursliste) */
   listRosterCodes(gameId: string): Promise<string[]>
   /**
-   * Einzelspiel mit Kursliste: einem Spieler einen anderen Namen der Liste geben.
+   * Spiel mit Kursliste: einem Spieler einen anderen Namen der Liste geben.
    * Ist er schon vergeben, tauschen die beiden (swappedWith = ID des Tauschpartners).
    */
   assignRosterName(
@@ -162,6 +162,8 @@ export interface HostBackend {
   ): Promise<{ swappedWith: string | null }>
   /** Spieler einem Team zuordnen (null = ohne Team) */
   setPlayerTeam(gameId: string, playerId: string, teamId: string | null): Promise<void>
+  /** Lobby: alle Spieler (bzw. nur die ohne Team) zufällig und gleichmäßig auf die Teams verteilen */
+  shuffleTeams(gameId: string, onlyUnassigned?: boolean): Promise<void>
   listPlayers(gameId: string): Promise<PlayerRow[]>
   listAnswers(gameId: string, index: number, round: number): Promise<AnswerRow[]>
   startPhase(gameId: string, change: PhaseChange): Promise<GameRow>
@@ -243,7 +245,8 @@ const MESSAGES: Record<string, string> = {
   nickname_taken: 'Dieser Name ist schon vergeben.',
   code_invalid: 'Dieser Name steht nicht in der Liste.',
   code_taken: 'Dieser Name ist schon vergeben.',
-  not_roster: 'Namen tauschen geht nur im Einzelspiel mit Kursliste.',
+  not_roster: 'Namen tauschen geht nur in Spielen mit Kursliste.',
+  not_in_lobby: 'Teams verteilen geht nur vor dem Start.',
   player_not_found: 'Diese Person ist nicht mehr im Spiel.',
   team_invalid: 'Bitte wähle ein Team.',
   not_in_game: 'Du bist nicht in diesem Spiel.',

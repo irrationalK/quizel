@@ -96,7 +96,7 @@ describe('Spiel einrichten', () => {
         name: 'Grün',
       }),
     )
-    fireEvent.click(screen.getByLabelText('zufällig'))
+    fireEvent.click(screen.getByLabelText('zufällig beim Beitreten'))
     fireEvent.click(screen.getByLabelText('Summe'))
     fireEvent.click(screen.getByRole('button', { name: 'Spiel erstellen' }))
     await screen.findByText('Spielseite')
@@ -139,6 +139,21 @@ describe('Spiel einrichten', () => {
           { name: 'Blau', color: 'blue', icon: 'whale', members: ['EF'] },
         ],
       },
+    )
+  })
+
+  it('Teamspiel mit Kursliste: Teams erst in der Lobby verteilen', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByLabelText('Teams'))
+    fireEvent.click(screen.getByLabelText('in der Lobby'))
+    fireEvent.click(screen.getByLabelText('aus Kursliste'))
+    expect(await screen.findByText('Kursliste EF Mathe')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Spiel erstellen' }))
+    await screen.findByText('Spielseite')
+    expect(createGame).toHaveBeenCalledWith(
+      'quiz1',
+      expect.objectContaining({ teamAssignment: 'manual', nicknameMode: 'roster' }),
+      expect.objectContaining({ mode: 'team', codes: ['Alan T.', 'Albert E.', 'Carl G.'] }),
     )
   })
 

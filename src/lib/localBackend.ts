@@ -27,6 +27,7 @@ import {
   MIN_TEAMS,
   TEAM_NAME_MAX,
   cleanText,
+  usesCourseList,
   type GameSetup,
 } from '../core/teams'
 
@@ -153,16 +154,14 @@ export class LocalGameServer {
 
     listRosterCodes: async (gameId) => {
       const g = this.games.get(gameId)
-      if (!g || g.mode !== 'single' || this.nicknameMode(g) !== 'roster') return []
+      if (!g || !usesCourseList(g.mode, g.settings)) return []
       return [...(this.rosters.get(gameId)?.keys() ?? [])].sort((a, b) => a.localeCompare(b, 'de'))
     },
 
     assignRosterName: async (gameId, playerId, rawCode) => {
       const g = this.games.get(gameId)
       if (!g) throw new BackendError('forbidden')
-      if (g.mode !== 'single' || this.nicknameMode(g) !== 'roster') {
-        throw new BackendError('not_roster')
-      }
+      if (!usesCourseList(g.mode, g.settings)) throw new BackendError('not_roster')
       const code = cleanText(rawCode)
       if (!this.rosters.get(gameId)?.has(code)) throw new BackendError('code_invalid')
       const p = this.players.get(playerId)
@@ -184,6 +183,19 @@ export class LocalGameServer {
         throw new BackendError('team_invalid')
       }
       p.teamId = teamId
+      this.emit(this.playerListeners, gameId)
+    },
+
+    shuffleTeams: async (gameId, onlyUnassigned = false) => {
+      const g = this.requireGame(gameId)
+      if (g.mode !== 'team' || g.status !== 'lobby') throw new BackendError('not_in_lobby')
+      const active = [...this.players.values()].filter((p) => p.gameId === gameId && !p.kicked)
+      if (!onlyUnassigned) for (const p of active) p.teamId = null
+      const open = active
+        .filter((p) => p.teamId === null)
+        .map((p) => ({ p, r: this.random() }))
+        .sort((a, b) => a.r - b.r)
+      for (const { p } of open) p.teamId = this.smallestTeam(gameId)
       this.emit(this.playerListeners, gameId)
     },
 
@@ -560,10 +572,9 @@ export class LocalGameServer {
     ) {
       throw new BackendError('roster_not_allowed')
     }
-    const usesRoster =
-      setup.mode === 'team'
-        ? (settings.teamAssignment ?? 'choose') === 'roster' || settings.nicknameMode === 'roster'
-        : settings.nicknameMode === 'roster'
+    const teamList = setup.mode === 'team' && settings.teamAssignment === 'roster'
+    const courseList = usesCourseList(setup.mode, settings)
+    const usesRoster = teamList || courseList
     const teams: Pick<TeamRow, 'name' | 'color' | 'icon'>[] = []
     const roster: [string, number | null][] = []
     const addCode = (raw: string, team: number | null) => {
@@ -580,9 +591,10 @@ export class LocalGameServer {
         const name = cleanText(t.name)
         if (name.length < 1 || name.length > TEAM_NAME_MAX) throw new BackendError('teams_invalid')
         teams.push({ name, color: t.color ?? null, icon: t.icon ?? null })
-        if (usesRoster) for (const m of t.members ?? []) addCode(m, i)
+        if (teamList) for (const m of t.members ?? []) addCode(m, i)
       })
-    } else if (usesRoster) {
+    }
+    if (courseList) {
       for (const c of setup.codes ?? []) addCode(c, null)
     }
     if (usesRoster && roster.length === 0) throw new BackendError('roster_empty')
