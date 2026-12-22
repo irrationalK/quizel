@@ -83,7 +83,9 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
     const name = nickname.trim()
     if (info.nicknameMode === 'roster' && !code) {
       setError(
-        info.mode === 'single' ? 'Bitte tippe deinen Namen an.' : 'Bitte tippe dein Kürzel an.',
+        info.teamAssignment !== 'roster'
+          ? 'Bitte tippe deinen Namen an.'
+          : 'Bitte tippe dein Kürzel an.',
       )
       return
     }
@@ -177,8 +179,8 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
               Bist du wirklich <strong>{code}</strong>?
             </p>
             <p className={page.muted}>
-              Wähle nur deinen eigenen {info.mode === 'single' ? 'Namen' : 'Kürzel'} – deine
-              Antworten werden unter diesem Namen gespeichert.
+              Wähle nur deinen eigenen {info.teamAssignment !== 'roster' ? 'Namen' : 'Kürzel'} –
+              deine Antworten werden unter diesem Namen gespeichert.
             </p>
             <Button size="lg" block disabled={busy} onClick={() => void join(true)}>
               {busy ? 'Trete bei …' : `Ja, ich bin ${code}`}
@@ -191,7 +193,7 @@ export function JoinGame({ backend, pin }: { backend: PlayerBackend; pin: string
           <form onSubmit={submit} noValidate className={page.stack}>
             {info.nicknameMode === 'roster' ? (
               <CodePicker
-                names={info.mode === 'single'}
+                names={info.teamAssignment !== 'roster'}
                 codes={info.codes}
                 value={code}
                 onChange={(c) => {
@@ -271,7 +273,7 @@ function CodePicker({
   value,
   onChange,
 }: {
-  /** Namen aus einer Kursliste (Einzelspiel) statt Kürzel einer Team-Liste */
+  /** Namen aus einer Kursliste statt Kürzel einer Team-Liste */
   names: boolean
   codes: LobbyInfo['codes']
   value: string | null

@@ -1,5 +1,5 @@
 /**
- * Kurslisten: Namen bzw. Kürzel eines Kurses für das Einzelspiel („Namen aus Kursliste“).
+ * Kurslisten: Namen bzw. Kürzel eines Kurses für Einzel- und Teamspiele („Namen aus Kursliste“).
  * Empfehlung: Kürzel oder Vorname + Initiale statt vollständiger Namen (Datensparsamkeit).
  */
 import { CODES_MAX, CODE_MAX, cleanText, validatePresetName } from './teams'

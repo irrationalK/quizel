@@ -1,7 +1,13 @@
 import { Link } from 'react-router-dom'
 import { resolveSettings, type GameSettings } from '../../core/settings'
 import { courseCodes, type CourseList } from '../../core/courses'
-import { presetCodes, settingsForMode, type TeamPreset, type TeamSpec } from '../../core/teams'
+import {
+  presetCodes,
+  settingsForMode,
+  usesCourseList,
+  type TeamPreset,
+  type TeamSpec,
+} from '../../core/teams'
 import { Animal, Input, Segmented, Toggle } from '../../ui'
 import { TeamListEditor } from '../teams/TeamListEditor'
 import { AnonymityField, NamesField, type FieldProps } from './SettingsForm'
@@ -28,9 +34,10 @@ type Props = {
 
 const ASSIGNMENT_HINT: Record<GameSettings['teamAssignment'], string> = {
   choose: 'Die SuS wählen beim Beitreten selbst ein Team.',
-  random: 'Jede Person kommt automatisch ins gerade kleinste Team.',
+  random: 'Jede Person kommt gleich beim Beitreten ins gerade kleinste Team.',
   roster: 'Die SuS wählen ihr Kürzel aus einer Team-Liste und landen im richtigen Team.',
-  manual: 'Die SuS treten ohne Team bei, du verteilst sie in der Lobby.',
+  manual:
+    'Die SuS treten ohne Team bei. Wenn alle da sind, verteilst du sie per Klick zufällig oder ziehst sie von Hand.',
 }
 
 /** Abschnitt „Wer spielt?“: Spielmodus, Zuteilung bzw. Namen samt Liste, Anonymität (CLAUDE.md 6.4) */
@@ -52,7 +59,7 @@ export function WhoFields({
   const s = resolveSettings(settingsForMode(value, mode))
   const fullyAnonymous = s.anonymity === 'full'
   const needsPreset = mode === 'team' && s.teamAssignment === 'roster'
-  const needsCourse = mode === 'single' && s.nicknameMode === 'roster'
+  const needsCourse = usesCourseList(mode, s)
   const field = { value, onChange, disabled, mode }
 
   return (
@@ -80,9 +87,9 @@ export function WhoFields({
           disabled={disabled}
           options={[
             { value: 'choose', label: 'SuS wählen' },
-            { value: 'random', label: 'zufällig' },
+            { value: 'random', label: 'zufällig beim Beitreten' },
             { value: 'roster', label: 'nach Team-Liste', disabled: fullyAnonymous },
-            { value: 'manual', label: 'von Hand' },
+            { value: 'manual', label: 'in der Lobby' },
           ]}
           onChange={(teamAssignment) => onChange({ ...value, teamAssignment })}
         />

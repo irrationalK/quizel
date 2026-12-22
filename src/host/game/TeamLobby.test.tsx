@@ -12,12 +12,13 @@ const questions = [
   { id: 'q1', type: 'truefalse', prompt: 'Eins ist prim.', correct: false },
 ] as unknown as BaseQuestion[]
 
-async function setup(settings: PartialSettings) {
+async function setup(settings: PartialSettings, codes?: string[]) {
   const server = new LocalGameServer()
   const quizId = server.addQuiz('Testquiz', 1)
   const { gameId, pin } = await server.host.createGame(quizId, settings, {
     mode: 'team',
     teams: [defaultTeam(0), defaultTeam(1)],
+    codes,
   })
   render(
     <MemoryRouter>
@@ -83,6 +84,48 @@ describe('Lobby im Teammodus', () => {
     await click(screen.getByRole('button', { name: 'Start' }))
     expect(screen.queryByText('Trotzdem starten?')).toBeNull()
     expect(await screen.findByText('Eins ist prim.')).toBeTruthy()
+  })
+
+  it('Kursliste: Namen wählen, dann alle zufällig verteilen, Nachzügler ergänzen', async () => {
+    const names = ['Alan T.', 'Albert E.', 'Carl G.', 'Emmy N.', 'Ada L.']
+    const { server, gameId, pin } = await setup(
+      { teamAssignment: 'manual', nicknameMode: 'roster' },
+      names,
+    )
+    expect(screen.queryByRole('button', { name: 'Teams zufällig verteilen' })).toBeNull()
+    const join = (i: number) => server.player(`u${i}`).joinGame(pin, null, { code: names[i] })
+    await act(async () => {
+      for (let i = 0; i < 4; i++) await join(i)
+    })
+    const sizes = async () => {
+      const players = await server.host.listPlayers(gameId)
+      return (await server.host.listTeams(gameId)).map(
+        (t) => players.filter((p) => p.teamId === t.id).length,
+      )
+    }
+    expect(await sizes()).toEqual([0, 0])
+    await click(await screen.findByRole('button', { name: 'Teams zufällig verteilen' }))
+    expect(await sizes()).toEqual([2, 2])
+
+    const before = await server.host.listPlayers(gameId)
+    await act(async () => {
+      await join(4)
+    })
+    await click(await screen.findByRole('button', { name: '1 Person ohne Team verteilen' }))
+    expect((await sizes()).sort()).toEqual([2, 3])
+    // schon Zugeteilte bleiben, wo sie sind
+    const after = await server.host.listPlayers(gameId)
+    for (const p of before) expect(after.find((o) => o.id === p.id)?.teamId).toBe(p.teamId)
+
+    await click(screen.getByRole('button', { name: 'Alle neu mischen' }))
+    expect((await sizes()).sort()).toEqual([2, 3])
+
+    // Namen tauschen geht auch im Teamspiel
+    const [a, b] = await server.host.listPlayers(gameId)
+    await server.host.assignRosterName(gameId, a.id, b.nickname)
+    expect((await server.host.listPlayers(gameId)).find((p) => p.id === b.id)?.nickname).toBe(
+      a.nickname,
+    )
   })
 
   it('anonym am Beamer: nur Anzahl pro Team', async () => {

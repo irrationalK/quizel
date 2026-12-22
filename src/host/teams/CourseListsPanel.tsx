@@ -12,7 +12,7 @@ type Draft = { id?: string; name: string; text: string }
 
 const toDraft = (c: CourseList): Draft => ({ id: c.id, name: c.name, text: c.members.join('\n') })
 
-/** Kurslisten verwalten: Namen bzw. Kürzel eines Kurses für das Einzelspiel. */
+/** Kurslisten verwalten: Namen bzw. Kürzel eines Kurses für Einzel- und Teamspiele. */
 export function CourseListsPanel() {
   const { confirm, dialog } = useConfirm()
   const [courses, setCourses] = useState<CourseList[] | null>(null)
@@ -116,9 +116,9 @@ export function CourseListsPanel() {
   return (
     <>
       <p className={page.muted}>
-        Namen eines Kurses für Einzelspiele: Beim Beitreten wählen die SuS ihren Namen aus der
-        Liste. Am besten Kürzel oder Vorname mit Initiale (z. B. „Albert E.“) statt vollständiger
-        Namen.
+        Namen eines Kurses für Einzel- und Teamspiele: Beim Beitreten wählen die SuS ihren Namen aus
+        der Liste. Am besten Kürzel oder Vorname mit Initiale (z. B. „Albert E.“) statt
+        vollständiger Namen.
       </p>
 
       {notice && (

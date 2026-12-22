@@ -11,7 +11,7 @@ import {
   type AnimalColor,
   type AnimalKey,
 } from './animals'
-import type { GameSettings } from './settings'
+import { resolveSettings, type GameSettings, type PartialSettings } from './settings'
 
 export const MIN_TEAMS = 2
 export const MAX_TEAMS_PER_GAME = MAX_TEAMS
@@ -36,7 +36,16 @@ export type TeamPreset = {
 }
 
 /** Was create_game zusätzlich zu den Einstellungen braucht */
-export type GameSetup = { mode: 'single'; codes?: string[] } | { mode: 'team'; teams: TeamSpec[] }
+export type GameSetup =
+  | { mode: 'single'; codes?: string[] }
+  /** codes: Namen der Kursliste; bei Zuteilung nach Team-Liste stehen die Kürzel in den Teams */
+  | { mode: 'team'; teams: TeamSpec[]; codes?: string[] }
+
+/** Namen aus einer Kursliste? (Team-Listen bringen ihre Kürzel selbst mit) */
+export function usesCourseList(mode: 'single' | 'team', settings: PartialSettings): boolean {
+  const s = resolveSettings(settings)
+  return s.nicknameMode === 'roster' && !(mode === 'team' && s.teamAssignment === 'roster')
+}
 
 /** Leerzeichen zusammenfassen wie private.clean_name in der Datenbank */
 export const cleanText = (s: string) => s.replace(/\s+/g, ' ').trim()
@@ -157,15 +166,22 @@ export function presetCodes(teams: readonly TeamSpec[]): string[] {
 /**
  * Team-Setup für create_game aus den Einstellungen bauen.
  * - Teammodus: Teams (bei Zuteilung nach Liste mit Kürzeln, sonst ohne)
- * - Einzelmodus mit Kursliste: alle Namen der Liste
+ * - mit Kursliste (Einzel- oder Teammodus): alle Namen der Liste
  */
 export function buildGameSetup(
   mode: 'single' | 'team',
   settings: GameSettings,
   teams: readonly TeamSpec[],
-  /** Namen der Kursliste (Einzelspiel mit Kursliste) */
+  /** Namen der Kursliste */
   codes: readonly string[] = [],
 ): GameSetup {
+  const names = usesCourseList(mode, settings)
+    ? {
+        codes: [...new Set(codes.map(cleanText).filter(Boolean))].sort((a, b) =>
+          a.localeCompare(b, 'de'),
+        ),
+      }
+    : {}
   if (mode === 'team') {
     const roster = settings.teamAssignment === 'roster'
     return {
@@ -176,30 +192,17 @@ export function buildGameSetup(
         icon: t.icon,
         ...(roster ? { members: (t.members ?? []).map(cleanText).filter(Boolean) } : {}),
       })),
+      ...names,
     }
   }
-  if (settings.nicknameMode !== 'roster') return { mode }
-  return {
-    mode,
-    codes: [...new Set(codes.map(cleanText).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, 'de'),
-    ),
-  }
+  return { mode, ...names }
 }
 
 /**
- * Einstellungen passend zum Modus: Im Teammodus kommen Kürzel nur über die Zuteilung „nach Liste“,
- * im Einzelmodus gibt es keine Team-Zuteilung.
+ * Einstellungen passend zum Modus: Bei Zuteilung nach Team-Liste ist der Name immer das Kürzel.
  */
 export function settingsForMode(settings: GameSettings, mode: 'single' | 'team'): GameSettings {
-  if (mode === 'team') {
-    const nicknameMode =
-      settings.teamAssignment === 'roster'
-        ? 'roster'
-        : settings.nicknameMode === 'roster'
-          ? 'free'
-          : settings.nicknameMode
-    return { ...settings, nicknameMode }
-  }
-  return settings
+  return mode === 'team' && settings.teamAssignment === 'roster'
+    ? { ...settings, nicknameMode: 'roster' }
+    : settings
 }

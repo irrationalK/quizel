@@ -30,7 +30,7 @@ const ASSIGNMENT_LABEL: Record<GameSettings['teamAssignment'], string> = {
   choose: 'SuS wählen',
   random: 'zufällig',
   roster: 'nach Team-Liste',
-  manual: 'von Hand',
+  manual: 'in der Lobby verteilt',
 }
 
 type Input = {
@@ -64,8 +64,7 @@ export function setupSummary({
   let names: string
   if (team && s.teamAssignment === 'roster') names = `Kürzel aus ${presetName ?? '– Liste wählen'}`
   else if (s.anonymity === 'full' || s.nicknameMode === 'generated') names = 'Zufallsnamen'
-  else if (!team && s.nicknameMode === 'roster')
-    names = `Kursliste ${courseName ?? '– noch wählen'}`
+  else if (s.nicknameMode === 'roster') names = `Kursliste ${courseName ?? '– noch wählen'}`
   else names = 'frei wählbar'
 
   const points = s.scoring

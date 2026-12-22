@@ -33,7 +33,7 @@ export function TeamPresetsPage() {
         label="Art der Liste"
         value={kind}
         options={[
-          { value: 'kurs', label: 'Kurslisten (Einzelspiel)' },
+          { value: 'kurs', label: 'Kurslisten' },
           { value: 'team', label: 'Team-Listen (Teamspiel)' },
         ]}
         onChange={(next) => setParams(next === 'team' ? { art: 'team' } : {}, { replace: true })}

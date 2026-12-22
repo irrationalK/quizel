@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { GameRow, PlayerRow, TeamRow } from '../../core/backend'
 import type { GameSettings } from '../../core/settings'
 import { resolveSettings, showNamesOnBeamer } from '../../core/settings'
@@ -14,7 +14,7 @@ import { getModule } from '../../questions/registry'
 import { useTransitionLeft } from '../../lib/useTransitionLeft'
 import { playedRange } from '../../core/gameFlow'
 import { PODIUM_PLACES } from '../../core/scoring'
-import { Animal, Card, Sticker } from '../../ui'
+import { Animal, Button, Card, Sticker } from '../../ui'
 import { AnimatedRanking, type RankingRow } from './AnimatedRanking'
 import { SettingsForm } from '../setup/SettingsForm'
 import { Countdown } from './Countdown'
@@ -40,11 +40,14 @@ export function LobbyView({
   onSettings,
   teams = [],
   onMove,
+  onShuffle,
 }: {
   game: GameRow
   players: PlayerRow[]
   teams?: TeamRow[]
   onMove?(playerId: string, teamId: string | null): void
+  /** Teams zufällig verteilen (Zuteilung „in der Lobby“) */
+  onShuffle?(onlyUnassigned: boolean): Promise<void>
   settings: GameSettings
   /** unaufgelöste Wahl der Lehrkraft (für das Formular) */
   choice: GameSettings
@@ -72,6 +75,12 @@ export function LobbyView({
               ? `${active.length} ${active.length === 1 ? 'ist' : 'sind'} dabei`
               : 'Mitspielende'}
         </h2>
+        {game.mode === 'team' &&
+          settings.teamAssignment === 'manual' &&
+          onShuffle &&
+          active.length > 0 && (
+            <ShuffleButtons teams={teams} players={active} onShuffle={onShuffle} />
+          )}
         {game.mode === 'team' ? (
           <TeamLobby
             teams={teams}
@@ -112,6 +121,60 @@ export function LobbyView({
           />
         </details>
       </div>
+    </div>
+  )
+}
+
+/** „Teams zufällig verteilen“; danach „Neu mischen“ bzw. Nachzügler ergänzen */
+function ShuffleButtons({
+  teams,
+  players,
+  onShuffle,
+}: {
+  teams: TeamRow[]
+  players: PlayerRow[]
+  onShuffle(onlyUnassigned: boolean): Promise<void>
+}) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const open = players.filter((p) => !teams.some((t) => t.id === p.teamId)).length
+  const none = open === players.length
+
+  async function shuffle(onlyUnassigned: boolean) {
+    setBusy(true)
+    setError(null)
+    try {
+      await onShuffle(onlyUnassigned)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Verteilen hat nicht geklappt.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className={styles.shuffle}>
+      {none ? (
+        <Button disabled={busy} onClick={() => void shuffle(false)}>
+          Teams zufällig verteilen
+        </Button>
+      ) : (
+        <>
+          {open > 0 && (
+            <Button disabled={busy} onClick={() => void shuffle(true)}>
+              {open === 1 ? '1 Person' : `${open} Personen`} ohne Team verteilen
+            </Button>
+          )}
+          <Button tone="paper" disabled={busy} onClick={() => void shuffle(false)}>
+            Alle neu mischen
+          </Button>
+        </>
+      )}
+      {error && (
+        <span role="alert" className={styles.error}>
+          {error}
+        </span>
+      )}
     </div>
   )
 }

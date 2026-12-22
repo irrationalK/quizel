@@ -206,6 +206,7 @@ export function HostGame({
             onMove={(playerId, teamId) =>
               void host.setPlayerTeam(playerId, teamId).catch(() => undefined)
             }
+            onShuffle={host.shuffleTeams}
             settings={settings}
             choice={{ ...DEFAULT_SETTINGS, ...rawSettings }}
             onSettings={(s) => void host.updateSettings(s)}
@@ -304,7 +305,7 @@ export function HostGame({
           onRename={host.renamePlayer}
           teams={game.mode === 'team' ? host.teams : []}
           onTeam={host.setPlayerTeam}
-          rosterCodes={game.mode === 'single' ? host.rosterCodes : []}
+          rosterCodes={host.rosterCodes}
           onAssign={host.assignRosterName}
           onClose={() => setManaging(false)}
         />
