@@ -204,8 +204,7 @@
 .qArrows button:focus-visible,
 .quizButton:focus-visible,
 .addQuestion:focus-visible,
-.pickerItem:focus-visible,
-.close:focus-visible {
+.pickerItem:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
@@ -316,42 +315,6 @@
 }
 
 /* --- Typ-Auswahl --- */
-.picker {
-  width: min(52rem, calc(100vw - 2 * var(--s4)));
-  padding: var(--s5);
-  color: var(--ink);
-  background: var(--paper);
-  border: var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-lg);
-}
-
-.picker::backdrop {
-  background: rgb(31 31 31 / 35%);
-}
-
-.pickerHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--s4);
-}
-
-.pickerHead h2 {
-  margin: 0;
-}
-
-.close {
-  width: 2.4em;
-  height: 2.4em;
-  font: inherit;
-  font-weight: 800;
-  background: var(--paper);
-  border: var(--line);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
 .pickerGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
@@ -438,33 +401,3 @@
 }
 
 /* „Frage n gelöscht · Rückgängig“ unten in der Mitte */
-.undo {
-  position: fixed;
-  bottom: var(--s5);
-  left: 50%;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  padding: var(--s2) var(--s2) var(--s2) var(--s4);
-  font-weight: 700;
-  background: var(--yellow-soft);
-  border: var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  transform: translateX(-50%);
-  animation: undoIn var(--dur-pop) var(--ease-spring);
-}
-
-@keyframes undoIn {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 12px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .undo {
-    animation: none;
-  }
-}

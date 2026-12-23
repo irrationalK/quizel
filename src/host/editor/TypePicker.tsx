@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
 import type { QuestionType } from '../../core/types'
 import { QUESTION_LOGIC } from '../../questions/logicRegistry'
+import { Modal } from '../../ui'
 import styles from './Editor.module.css'
 
 /** Reihenfolge in der Auswahl: häufige Typen zuerst */
@@ -25,25 +25,8 @@ export function TypePicker({
   onPick(type: QuestionType): void
   onClose(): void
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = dialog.current
-    if (d && !d.open) d.showModal?.()
-  }, [])
   return (
-    <dialog
-      ref={dialog}
-      className={styles.picker}
-      aria-labelledby="type-picker-title"
-      onClose={onClose}
-      onClick={(e) => e.target === dialog.current && onClose()}
-    >
-      <div className={styles.pickerHead}>
-        <h2 id="type-picker-title">Neue Frage</h2>
-        <button type="button" className={styles.close} aria-label="Schließen" onClick={onClose}>
-          ✕
-        </button>
-      </div>
+    <Modal title="Neue Frage" onClose={onClose} size="xl">
       <ul className={styles.pickerGrid}>
         {ORDER.map((type) => {
           const logic = QUESTION_LOGIC[type]
@@ -58,6 +41,6 @@ export function TypePicker({
           )
         })}
       </ul>
-    </dialog>
+    </Modal>
   )
 }

@@ -8,14 +8,17 @@ import {
   Card,
   Highlight,
   Input,
+  Loading,
   ResultBadge,
   Segmented,
   Sticker,
+  Toast,
   Toggle,
   TONES,
   toneStyle,
   type Tone,
 } from '../../ui'
+import { useNotice } from '../../ui/useNotice'
 import { ServerTimeCheck } from './ServerTimeCheck'
 import styles from './Styleguide.module.css'
 
@@ -36,6 +39,7 @@ export function StyleguidePage() {
   const [selected, setSelected] = useState<number | null>(1)
   const [pin, setPin] = useState('')
   const [toggle, setToggle] = useState(true)
+  const [notice, setNotice] = useNotice()
   const [choice, setChoice] = useState<'every' | 'end' | 'never'>('every')
 
   return (
@@ -195,6 +199,19 @@ export function StyleguidePage() {
               { value: 'never', label: 'nie' },
             ]}
           />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2>Laden &amp; Meldungen</h2>
+        <div className={styles.grid2}>
+          <Loading shape="rows" count={2} />
+          <div>
+            <Button tone="paper" onClick={() => setNotice('„EF Mathe“ wurde gespeichert.')}>
+              Meldung zeigen
+            </Button>
+            <Toast>{notice}</Toast>
+          </div>
         </div>
       </section>
 

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import { resolveSettings } from '../../core/settings'
 import { deleteGame, listGames, type PastGame } from '../../lib/gameResults'
-import { Button, Card, Sticker, useConfirm } from '../../ui'
+import { Button, Card, Loading, Sticker, Toast, useConfirm } from '../../ui'
 import styles from '../library/Library.module.css'
 
 const dateTimeFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
@@ -72,68 +72,68 @@ export function GamesPage({ api = defaultApi }: { api?: Api }) {
           {error}
         </div>
       )}
-      {notice && (
-        <div role="status" className={styles.status}>
-          {notice}
-        </div>
-      )}
-      {games === null && !error && <p className={page.muted}>Lade Spiele …</p>}
+      <Toast>{notice}</Toast>
+      {games === null && !error && <Loading label="Lade Spiele …" shape="tiles" />}
       {games?.length === 0 && <p className={page.muted}>Noch keine Spiele.</p>}
-      <ul className={styles.list}>
-        {games?.map((g) => {
-          const settings = resolveSettings(g.settings)
-          const running = g.status !== 'finished'
-          return (
-            <li key={g.id}>
-              <Card className={styles.quiz}>
-                <h3>{g.quizTitle}</h3>
-                <p className={styles.meta}>
-                  {dateTimeFormat.format(new Date(g.createdAt))} ·{' '}
-                  {g.mode === 'team' ? 'Teamspiel' : 'Einzelspiel'} · {g.players}{' '}
-                  {g.players === 1 ? 'Person' : 'Personen'} · {g.questionCount}{' '}
-                  {g.questionCount === 1 ? 'Frage' : 'Fragen'}
-                </p>
-                <p className={styles.meta}>
-                  wird am {dateFormat.format(new Date(g.expiresAt))} gelöscht
-                </p>
-                <div className={styles.tags}>
-                  {running && (
-                    <Sticker tone="green-soft" rotate={-2}>
-                      läuft noch
-                    </Sticker>
-                  )}
-                  {settings.anonymity !== 'off' && (
-                    <Sticker tone="blue-soft" rotate={2}>
-                      anonym
-                    </Sticker>
-                  )}
-                  {!settings.scoring && (
-                    <Sticker tone="sand" rotate={-1}>
-                      ohne Punkte
-                    </Sticker>
-                  )}
-                </div>
-                <div className={styles.actions}>
-                  <Button onClick={() => navigate(`/host/game/${g.id}/results`)}>Auswertung</Button>
-                  {running && (
-                    <Button tone="paper" size="sm" onClick={() => navigate(`/host/game/${g.id}`)}>
-                      Zum Beamer
+      {games !== null && (
+        <ul className={`${styles.list} fade-in`}>
+          {games.map((g) => {
+            const settings = resolveSettings(g.settings)
+            const running = g.status !== 'finished'
+            return (
+              <li key={g.id}>
+                <Card className={styles.quiz}>
+                  <h3>{g.quizTitle}</h3>
+                  <p className={styles.meta}>
+                    {dateTimeFormat.format(new Date(g.createdAt))} ·{' '}
+                    {g.mode === 'team' ? 'Teamspiel' : 'Einzelspiel'} · {g.players}{' '}
+                    {g.players === 1 ? 'Person' : 'Personen'} · {g.questionCount}{' '}
+                    {g.questionCount === 1 ? 'Frage' : 'Fragen'}
+                  </p>
+                  <p className={styles.meta}>
+                    wird am {dateFormat.format(new Date(g.expiresAt))} gelöscht
+                  </p>
+                  <div className={styles.tags}>
+                    {running && (
+                      <Sticker tone="green-soft" rotate={-2}>
+                        läuft noch
+                      </Sticker>
+                    )}
+                    {settings.anonymity !== 'off' && (
+                      <Sticker tone="blue-soft" rotate={2}>
+                        anonym
+                      </Sticker>
+                    )}
+                    {!settings.scoring && (
+                      <Sticker tone="sand" rotate={-1}>
+                        ohne Punkte
+                      </Sticker>
+                    )}
+                  </div>
+                  <div className={styles.actions}>
+                    <Button onClick={() => navigate(`/host/game/${g.id}/results`)}>
+                      Auswertung
                     </Button>
-                  )}
-                  <Button
-                    tone="red-soft"
-                    size="sm"
-                    disabled={busyId === g.id}
-                    onClick={() => void onDelete(g)}
-                  >
-                    Löschen
-                  </Button>
-                </div>
-              </Card>
-            </li>
-          )
-        })}
-      </ul>
+                    {running && (
+                      <Button tone="paper" size="sm" onClick={() => navigate(`/host/game/${g.id}`)}>
+                        Zum Beamer
+                      </Button>
+                    )}
+                    <Button
+                      tone="red-soft"
+                      size="sm"
+                      disabled={busyId === g.id}
+                      onClick={() => void onDelete(g)}
+                    >
+                      Löschen
+                    </Button>
+                  </div>
+                </Card>
+              </li>
+            )
+          })}
+        </ul>
+      )}
       {dialog}
     </div>
   )

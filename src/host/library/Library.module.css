@@ -23,39 +23,6 @@
   flex: 1 1 18em;
 }
 
-/* Umschalter Kacheln / Liste */
-.viewToggle {
-  display: flex;
-  border: var(--line);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-
-.viewToggle button {
-  min-height: 44px;
-  padding: var(--s2) var(--s3);
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--ink);
-  background: var(--paper);
-  border: none;
-  cursor: pointer;
-}
-
-.viewToggle button + button {
-  border-left: var(--line);
-}
-
-.viewToggle button[aria-pressed='true'] {
-  background: var(--blue-soft);
-}
-
-.viewToggle button:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -5px;
-}
-
 .list {
   list-style: none;
   margin: 0;

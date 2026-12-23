@@ -6,7 +6,7 @@ import { defaultDueAt, fromLocalInput, toLocalInput, validateAssignment } from '
 import { listCourseLists } from '../../lib/courseLists'
 import { createAssignment, type AssignmentInput } from '../../lib/kruemel'
 import { getQuiz, type StoredQuiz } from '../../lib/quizzes'
-import { Button, Card } from '../../ui'
+import { Button, Card, Loading } from '../../ui'
 import { libraryPath } from '../library/libraryPath'
 import setup from '../setup/Setup.module.css'
 import { AssignmentForm, type AssignmentFormValue } from './AssignmentForm'
@@ -103,7 +103,7 @@ export function AssignPage({ api = defaultApi, now }: { api?: Api; now?: Date })
   return (
     <div className={page.narrow} style={{ maxWidth: 640 }}>
       <Link to={libraryPath(quiz?.folderId)}>← Bibliothek</Link>
-      {!quiz && errors.length === 0 && <p className={page.muted}>Lade Quiz …</p>}
+      {!quiz && errors.length === 0 && <Loading label="Lade Quiz …" />}
       {quiz && courses && (
         <Card pop className={page.stack}>
           <div className={setup.header}>

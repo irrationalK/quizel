@@ -92,6 +92,81 @@ kbd {
   animation: pop-in var(--dur-pop) var(--ease-spring) both;
 }
 
+/* kräftiger, für Ergebnis und Häkchen am Handy */
+.pop-strong {
+  animation: pop-strong var(--dur-pop) var(--ease-spring);
+}
+
+@keyframes pop-strong {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* neue Seite bzw. geladener Inhalt erscheint weich (nur Deckkraft: kein Einfluss auf position: fixed) */
+.fade-in {
+  animation: fade-in 200ms ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Balken wachsen beim Erscheinen auf ihre Länge */
+.grow-x {
+  animation: grow-x var(--dur-grow) var(--ease-smooth) backwards;
+}
+
+.grow-y {
+  animation: grow-y var(--dur-grow) var(--ease-smooth) backwards;
+}
+
+@keyframes grow-x {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes grow-y {
+  from {
+    height: 0;
+  }
+}
+
+/* Beamer: Bei der Auflösung stehen die Balken schon, sie waren in der Verteilung zu sehen */
+.beamer [data-reveal] .grow-x,
+.beamer [data-reveal] .grow-y {
+  animation: none;
+}
+
+/* Weiches Schließen (ui/motion.ts); translate/scale lassen ein vorhandenes transform in Ruhe */
+.leaving {
+  pointer-events: none;
+  animation: leave 150ms ease-in forwards !important;
+}
+
+dialog.leaving {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  margin: auto;
+  /* Ersatz für ::backdrop, blendet mit aus */
+  box-shadow:
+    var(--shadow-lg),
+    0 0 0 100vmax rgb(31 31 31 / 35%) !important;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.98;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -99,6 +174,10 @@ kbd {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
+  }
+
+  ::backdrop {
+    animation-duration: 1ms !important;
   }
 }
 

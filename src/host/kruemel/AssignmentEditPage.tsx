@@ -16,7 +16,7 @@ import {
   type AssignmentUpdate,
 } from '../../lib/kruemel'
 import { getQuiz, type StoredQuiz } from '../../lib/quizzes'
-import { Button, Card, Toggle } from '../../ui'
+import { Button, Card, Loading, Toggle } from '../../ui'
 import setup from '../setup/Setup.module.css'
 import {
   AssignmentForm,
@@ -135,7 +135,7 @@ export function AssignmentEditPage({ api = defaultApi, now }: { api?: Api; now?:
   return (
     <div className={page.narrow} style={{ maxWidth: 640 }}>
       <Link to={`/host/hausaufgaben/${id}`}>← Zur Hausaufgabe</Link>
-      {!detail && errors.length === 0 && <p className={page.muted}>Lade Hausaufgabe …</p>}
+      {!detail && errors.length === 0 && <Loading label="Lade Hausaufgabe …" />}
       {detail && courses && form && rules && (
         <Card pop className={page.stack}>
           <div className={setup.header}>

@@ -1,7 +1,8 @@
-import { useId } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import styles from './Segmented.module.css'
+import { SlidingMarker } from './SlidingMarker'
 
-export type SegmentedOption<T extends string> = { value: T; label: string; disabled?: boolean }
+export type SegmentedOption<T extends string> = { value: T; label: ReactNode; disabled?: boolean }
 
 type SegmentedProps<T extends string> = {
   label: string
@@ -9,12 +10,15 @@ type SegmentedProps<T extends string> = {
   value: T
   options: readonly SegmentedOption<NoInfer<T>>[]
   disabled?: boolean
-  /** kleine, zusammenhängende Leiste; Überschrift nur für Screenreader */
+  /** Überschrift nur für Screenreader, etwas niedriger (z. B. Vorschau-Schalter) */
   compact?: boolean
   onChange(value: NoInfer<T>): void
 }
 
-/** Auswahl aus wenigen Möglichkeiten (Radio-Gruppe als Leiste). */
+/**
+ * Auswahl aus wenigen Möglichkeiten (Radio-Gruppe als Leiste). Überall gleich: die Auswahl ist
+ * pastellgelb wie in der Navigation, die Markierung gleitet zur neuen Auswahl.
+ */
 export function Segmented<T extends string>({
   label,
   hint,
@@ -25,13 +29,15 @@ export function Segmented<T extends string>({
   onChange,
 }: SegmentedProps<T>) {
   const name = useId()
+  const bar = useRef<HTMLDivElement>(null)
   return (
     <fieldset
       className={compact ? `${styles.group} ${styles.compact}` : styles.group}
       disabled={disabled}
     >
       <legend className={styles.legend}>{label}</legend>
-      <div className={styles.options}>
+      <div ref={bar} className={styles.options}>
+        <SlidingMarker container={bar} active={options.findIndex((o) => o.value === value)} />
         {options.map((o) => (
           <label key={o.value} className={styles.option}>
             <input

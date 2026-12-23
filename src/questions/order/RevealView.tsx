@@ -76,7 +76,7 @@ export function OrderRevealView({
                 <MathText text={entry.item.text} />
               </span>
               <span className={styles.barTrack} aria-hidden="true">
-                <span className={styles.bar} style={{ width: `${share * 100}%` }} />
+                <span className={`${styles.bar} grow-x`} style={{ width: `${share * 100}%` }} />
               </span>
               <span className={styles.share}>
                 {percent.format(share)}

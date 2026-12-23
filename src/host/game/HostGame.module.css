@@ -266,6 +266,16 @@
   background: conic-gradient(var(--red) calc(var(--share) * 360deg), var(--paper) 0);
 }
 
+.tick {
+  animation: tick 300ms ease-out;
+}
+
+@keyframes tick {
+  from {
+    transform: scale(1.14);
+  }
+}
+
 .answered {
   display: grid;
   justify-items: center;

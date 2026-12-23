@@ -1,0 +1,64 @@
+.loading {
+  width: 100%;
+  animation: show 200ms ease-out backwards;
+}
+
+.tiles,
+.rows,
+.page,
+.field {
+  display: grid;
+  gap: var(--s4);
+}
+
+/* wie die Kacheln der Bibliothek */
+.tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20em), 1fr));
+  gap: var(--s5);
+}
+
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  gap: var(--s5);
+}
+
+.block {
+  display: block;
+  min-height: 4.5em;
+  background: var(--sand);
+  border: 2.5px solid color-mix(in srgb, var(--ink) 14%, var(--paper));
+  border-radius: var(--radius);
+  animation: breathe 800ms ease-in-out calc(var(--i) * 90ms) infinite alternate;
+}
+
+.tiles .block {
+  min-height: 11em;
+}
+
+.field .block {
+  max-width: 20em;
+  min-height: 48px;
+}
+
+/* Überschrift und darunter der Inhalt */
+.page .block:first-child {
+  width: min(60%, 24em);
+  min-height: 3em;
+}
+
+.page .block:nth-child(2) {
+  min-height: 18em;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}

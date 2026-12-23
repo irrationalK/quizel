@@ -9,6 +9,7 @@ import {
   type TeamRow,
 } from '../../core/backend'
 import { isOlderGame } from '../../core/gameOrder'
+import { resultPending } from '../../core/summary'
 import { isTeamRound2 } from '../../core/teamRound'
 import type { TeamHint } from '../../core/types'
 
@@ -203,6 +204,18 @@ export function usePlayerGame(backend: PlayerBackend, gameId: string): PlayerGam
           (a) => a.playerId === me.id && a.questionIndex === game.currentIndex && a.round === 1,
         ) ?? null)
       : null
+
+  // Auflösung ist da, das eigene Ergebnis noch nicht (Nachladen fehlgeschlagen): weiter versuchen
+  const waiting =
+    game?.status === 'reveal' &&
+    game.reveal != null &&
+    game.reveal.correctShare !== null &&
+    resultPending([current, round1])
+  useEffect(() => {
+    if (!waiting) return
+    const t = setInterval(() => void refreshMine().catch(() => undefined), 1500)
+    return () => clearInterval(t)
+  }, [waiting, refreshMine])
 
   // Teamrunde: Verteilung des eigenen Teams zu Beginn von Runde 2 laden (auch nach Neuladen)
   const [teamHint, setTeamHint] = useState<{ key: string; hint: TeamHint | null } | null>(null)

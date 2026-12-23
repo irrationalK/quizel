@@ -22,7 +22,17 @@ import {
 import { toQuizFile } from '../core/quizSchema'
 import type { QuizSummary } from '../lib/quizzes'
 import { useTapOrDragSensors } from '../questions/shared/dragSensors'
-import { Button, Card, Input, Menu, type MenuItem, useConfirm } from '../ui'
+import {
+  Button,
+  Card,
+  Input,
+  Loading,
+  Menu,
+  type MenuItem,
+  Segmented,
+  Toast,
+  useConfirm,
+} from '../ui'
 import { createQuestion } from './editor/editorState'
 import { besideCursor } from './library/besideCursor'
 import { downloadFile, slugify } from './library/download'
@@ -539,14 +549,30 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
-            <div className={styles.viewToggle} role="group" aria-label="Ansicht">
-              <button type="button" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>
-                <span aria-hidden="true">▦</span> Kacheln
-              </button>
-              <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
-                <span aria-hidden="true">☰</span> Liste
-              </button>
-            </div>
+            <Segmented
+              label="Ansicht"
+              compact
+              value={view}
+              options={[
+                {
+                  value: 'grid',
+                  label: (
+                    <>
+                      <span aria-hidden="true">▦</span> Kacheln
+                    </>
+                  ),
+                },
+                {
+                  value: 'list',
+                  label: (
+                    <>
+                      <span aria-hidden="true">☰</span> Liste
+                    </>
+                  ),
+                },
+              ]}
+              onChange={setView}
+            />
           </div>
         </div>
 
@@ -557,11 +583,7 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
             {error}
           </div>
         )}
-        {notice && (
-          <div role="status" className={styles.status}>
-            {notice}
-          </div>
-        )}
+        <Toast>{notice}</Toast>
 
         {visibleFolders.length > 0 && (
           <section aria-label="Ordner">
@@ -580,7 +602,9 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
           </section>
         )}
 
-        {quizzes === null && !error && <p className={page.muted}>Lade Quizze …</p>}
+        {quizzes === null && !error && (
+          <Loading label="Lade Quizze …" shape={view === 'list' ? 'rows' : 'tiles'} />
+        )}
         {quizzes !== null && !searching && visibleQuizzes.length === 0 && (
           <p className={page.muted}>
             {current
@@ -594,55 +618,57 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
           <p className={page.muted}>Nichts passt zu „{query}“.</p>
         )}
 
-        <ul className={view === 'list' ? styles.rows : styles.list}>
-          {visibleQuizzes.map((q) => (
-            <li key={q.id}>
-              <DraggableQuiz item={quizItem(q)}>
-                {view === 'list' ? (
-                  <div className={styles.row}>
-                    <div className={styles.rowText}>
-                      <h3>{q.title}</h3>
+        {quizzes !== null && (
+          <ul className={`${view === 'list' ? styles.rows : styles.list} fade-in`}>
+            {visibleQuizzes.map((q) => (
+              <li key={q.id}>
+                <DraggableQuiz item={quizItem(q)}>
+                  {view === 'list' ? (
+                    <div className={styles.row}>
+                      <div className={styles.rowText}>
+                        <h3>{q.title}</h3>
+                        <p className={styles.meta}>
+                          {searching && (
+                            <>
+                              <FolderIcon size={14} /> {pathLabel(index, q.folderId) || ROOT_LABEL}{' '}
+                              ·{' '}
+                            </>
+                          )}
+                          {plural(q.questionCount, 'Frage', 'Fragen')} ·{' '}
+                          {dateFormat.format(new Date(q.updatedAt))}
+                        </p>
+                      </div>
+                      {tagList(q)}
+                      <div className={styles.rowActions}>
+                        {mainActions(q)}
+                        {quizMenu(q)}
+                      </div>
+                    </div>
+                  ) : (
+                    <Card className={styles.quiz}>
+                      <div className={styles.quizHead}>
+                        <h3>{q.title}</h3>
+                        {quizMenu(q)}
+                      </div>
+                      {searching && (
+                        <p className={styles.meta}>
+                          <FolderIcon size={14} /> {pathLabel(index, q.folderId) || ROOT_LABEL}
+                        </p>
+                      )}
+                      {q.description && <p className={styles.description}>{q.description}</p>}
                       <p className={styles.meta}>
-                        {searching && (
-                          <>
-                            <FolderIcon size={14} /> {pathLabel(index, q.folderId) || ROOT_LABEL}{' '}
-                            ·{' '}
-                          </>
-                        )}
-                        {plural(q.questionCount, 'Frage', 'Fragen')} ·{' '}
+                        {plural(q.questionCount, 'Frage', 'Fragen')} · geändert am{' '}
                         {dateFormat.format(new Date(q.updatedAt))}
                       </p>
-                    </div>
-                    {tagList(q)}
-                    <div className={styles.rowActions}>
-                      {mainActions(q)}
-                      {quizMenu(q)}
-                    </div>
-                  </div>
-                ) : (
-                  <Card className={styles.quiz}>
-                    <div className={styles.quizHead}>
-                      <h3>{q.title}</h3>
-                      {quizMenu(q)}
-                    </div>
-                    {searching && (
-                      <p className={styles.meta}>
-                        <FolderIcon size={14} /> {pathLabel(index, q.folderId) || ROOT_LABEL}
-                      </p>
-                    )}
-                    {q.description && <p className={styles.description}>{q.description}</p>}
-                    <p className={styles.meta}>
-                      {plural(q.questionCount, 'Frage', 'Fragen')} · geändert am{' '}
-                      {dateFormat.format(new Date(q.updatedAt))}
-                    </p>
-                    {tagList(q)}
-                    <div className={styles.cardActions}>{mainActions(q)}</div>
-                  </Card>
-                )}
-              </DraggableQuiz>
-            </li>
-          ))}
-        </ul>
+                      {tagList(q)}
+                      <div className={styles.cardActions}>{mainActions(q)}</div>
+                    </Card>
+                  )}
+                </DraggableQuiz>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <DragOverlay dropAnimation={null} modifiers={[besideCursor]}>
           {dragging && (

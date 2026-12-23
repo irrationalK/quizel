@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { Sticker } from '../../ui'
+import { CountUp, Sticker } from '../../ui'
 import styles from './Ranking.module.css'
 
 export type RankingRow = {
@@ -40,25 +40,6 @@ function useStage(animate: boolean): Stage {
     }
   }, [animate])
   return stage
-}
-
-/** Zahl, die von `from` nach `to` hochzählt, sobald `run` wahr ist */
-function CountUp({ from, to, run }: { from: number; to: number; run: boolean }) {
-  const [value, setValue] = useState(from)
-  useEffect(() => {
-    if (!run || from === to) return
-    let frame = 0
-    const start = performance.now()
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / RANKING_TIMING.countMs)
-      const eased = 1 - (1 - t) ** 3
-      setValue(Math.round(from + (to - from) * eased))
-      if (t < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [from, to, run])
-  return <>{(run ? value : from).toLocaleString('de-DE')}</>
 }
 
 /**
@@ -119,9 +100,8 @@ export function AnimatedRanking({
             )}
             <span className={styles.score}>
               <CountUp
-                from={animate ? (r.previousScore ?? r.score) : r.score}
-                to={r.score}
-                run={stage >= 1}
+                value={animate && stage < 1 ? (r.previousScore ?? r.score) : r.score}
+                ms={RANKING_TIMING.countMs}
               />
               {r.unit}
             </span>

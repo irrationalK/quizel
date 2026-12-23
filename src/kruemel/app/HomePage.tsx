@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { errorMessage, type MyAssignment } from '../backend'
 import { useKruemel } from './context'
 import { formatDue, percent } from './format'
+import { Loading } from '../../ui'
 import styles from './Kruemel.module.css'
 import { RedeemForm } from './RedeemForm'
 
@@ -73,7 +74,7 @@ export function HomePage({ now }: { now?: () => Date }) {
         {startError}
       </p>
     ) : (
-      <p className={styles.muted}>Lade …</p>
+      <Loading shape="rows" count={3} />
     )
   }
   if (me === null) return <RedeemForm />
@@ -86,7 +87,7 @@ export function HomePage({ now }: { now?: () => Date }) {
           {error}
         </p>
       )}
-      {list === null && !error && <p className={styles.muted}>Lade …</p>}
+      {list === null && !error && <Loading shape="rows" count={3} />}
       {list?.length === 0 && (
         <p className={styles.muted}>Gerade gibt es keine Hausaufgaben. Schön! 🍪</p>
       )}

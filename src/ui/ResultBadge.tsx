@@ -11,10 +11,23 @@ const RESULT: Record<ResultKind, { tone: Tone; symbol: SymbolKind | '½'; label:
 }
 
 /** Richtig/teilweise/falsch – immer Farbe + Symbol + Text, nie nur Farbe. */
-export function ResultBadge({ kind, label }: { kind: ResultKind; label?: string }) {
+export function ResultBadge({
+  kind,
+  label,
+  pop = false,
+}: {
+  kind: ResultKind
+  label?: string
+  /** beim Erscheinen aufploppen (Ergebnis am Handy) */
+  pop?: boolean
+}) {
   const r = RESULT[kind]
   return (
-    <span className={styles.badge} style={toneStyle(r.tone)} data-result={kind}>
+    <span
+      className={pop ? `${styles.badge} pop-strong` : styles.badge}
+      style={toneStyle(r.tone)}
+      data-result={kind}
+    >
       <span className={styles.symbol} aria-hidden="true">
         {r.symbol === '½' ? r.symbol : <SymbolIcon kind={r.symbol} />}
       </span>

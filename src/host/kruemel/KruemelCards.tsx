@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import { formatCardCode } from '../../core/kruemel'
 import { newCard, syncStudents, type KruemelStudent } from '../../lib/kruemel'
-import { Button, Card, useConfirm } from '../../ui'
+import { Button, Card, Loading, useConfirm } from '../../ui'
 import styles from './Kruemel.module.css'
 
 type Api = {
@@ -101,7 +101,7 @@ export function KruemelCards({
           {notice}
         </p>
       )}
-      {open && students === null && !error && <p className={page.muted}>Lade Karten …</p>}
+      {open && students === null && !error && <Loading label="Lade Karten …" shape="rows" />}
       {students && (
         <>
           <Link to={printLink()} className={page.start}>

@@ -8,6 +8,13 @@ export function resultKind(correctness: number | null | undefined): ResultKind {
   return correctness >= 1 ? 'correct' : 'partial'
 }
 
+/** Antwort abgegeben, aber das Ergebnis ist auf dem Gerät noch nicht angekommen */
+export function resultPending(
+  answers: readonly ({ correctness?: number | null } | null | undefined)[],
+): boolean {
+  return answers.some((a) => a && a.correctness == null)
+}
+
 export type TagSummary = { tag: string; correct: number; total: number }
 
 export type PersonalSummary = {

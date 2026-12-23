@@ -7,10 +7,25 @@
   border: var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
+  animation: open var(--dur-pop) var(--ease-spring);
 }
 
 .dialog::backdrop {
   background: rgb(31 31 31 / 35%);
+  animation: dim var(--dur-pop) ease-out;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
 }
 
 .dialogHead {
@@ -39,9 +54,14 @@
   cursor: pointer;
 }
 
-.wide {
+.lg {
   width: min(44rem, calc(100vw - 2 * var(--s4)));
 }
+
+.xl {
+  width: min(52rem, calc(100vw - 2 * var(--s4)));
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

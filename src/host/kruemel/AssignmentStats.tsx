@@ -37,7 +37,11 @@ export function TagCard({ stats }: { stats: KruemelStats }) {
               </span>
             </span>
             <span className={results.bar} aria-hidden="true">
-              <span style={{ width: `${Math.round(t.share * 100)}%` }} data-level={t.level} />
+              <span
+                className="grow-x"
+                style={{ width: `${Math.round(t.share * 100)}%` }}
+                data-level={t.level}
+              />
             </span>
             <span className={results.tagShare}>{percent.format(t.share)}</span>
             <ResultBadge kind={LEVEL[t.level].kind} label={LEVEL[t.level].label} />

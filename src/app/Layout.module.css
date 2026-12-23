@@ -65,29 +65,6 @@
 }
 
 /* gelbe Markierung hinter dem aktiven Link (gleitet beim Wechsel) */
-.indicator {
-  position: absolute;
-  top: 0;
-  left: 0;
-  background: var(--yellow-soft);
-  border: var(--line);
-  border-radius: var(--radius-pill);
-  pointer-events: none;
-  will-change: transform, width;
-}
-
-.sliding {
-  transition:
-    transform var(--dur-slide) var(--ease-smooth),
-    width var(--dur-slide) var(--ease-smooth),
-    height var(--dur-slide) var(--ease-smooth);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sliding {
-    transition: none;
-  }
-}
 
 .active:hover {
   text-decoration: none;

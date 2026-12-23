@@ -12,7 +12,7 @@ import {
 } from '../../core/kruemel'
 import { deleteAssignment, getAssignment, type AssignmentDetail } from '../../lib/kruemel'
 import { getLogicFor } from '../../questions/logicRegistry'
-import { Button, Card, useConfirm } from '../../ui'
+import { Button, Card, Loading, useConfirm } from '../../ui'
 import { downloadFile, slugify } from '../library/download'
 import lib from '../library/Library.module.css'
 import { QuestionCard, TagCard } from './AssignmentStats'
@@ -127,7 +127,7 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
           {error}
         </div>
       )}
-      {!detail && !error && <p className={page.muted}>Lade Hausaufgabe …</p>}
+      {!detail && !error && <Loading label="Lade Hausaufgabe …" />}
       {detail && stats && (
         <>
           <Card className={page.stack}>

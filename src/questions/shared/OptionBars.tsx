@@ -33,7 +33,7 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
   // Anteil an allen Antworten (nicht am häufigsten Wert): halb gewählt = halber Balken
   const whole = Math.max(1, total, ...options.map((o) => counts[o.key] ?? 0))
   return (
-    <ul className={styles.list}>
+    <ul className={styles.list} data-reveal={reveal || undefined}>
       {options.map((o) => {
         const a =
           o.marker !== undefined
@@ -90,7 +90,7 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
             </span>
             <span className={styles.barTrack}>
               <span
-                className={[styles.bar, (n === 0 || n === whole) && styles.flush]
+                className={[styles.bar, 'grow-x', (n === 0 || n === whole) && styles.flush]
                   .filter(Boolean)
                   .join(' ')}
                 style={{ width: `${(n / whole) * 100}%` }}

@@ -38,7 +38,7 @@ export function NewQuizDialog({
         : `Neues Quiz${where}`
 
   return (
-    <Modal title={title} onClose={onClose} wide>
+    <Modal title={title} onClose={onClose} size="lg">
       {step === 'choose' && (
         <div className={styles.choices}>
           <ChoiceCard
