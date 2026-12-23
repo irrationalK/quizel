@@ -63,21 +63,6 @@
   background: var(--sand);
 }
 
-.cell {
-  text-align: center;
-  white-space: nowrap;
-}
-
-.legend {
-  color: var(--muted);
-  font-size: 0.9em;
-}
-
-.groups {
-  display: grid;
-  gap: var(--s6);
-}
-
 .notice {
   padding: var(--s3) var(--s4);
   background: var(--yellow-soft);
@@ -202,15 +187,10 @@
   color: var(--muted);
 }
 
-.year th[scope='row'] {
-  position: sticky;
-  left: 0;
-  background: var(--paper);
-  white-space: nowrap;
-}
-
-.yearHead {
+/* Titel der Hausaufgaben dürfen umbrechen */
+.year .yearHead {
   min-width: 7rem;
+  white-space: normal;
   vertical-align: bottom;
 }
 
@@ -226,8 +206,4 @@
 
 .yearCell {
   border-left: 2px solid var(--paper);
-}
-
-.year th.cell {
-  text-align: center;
 }

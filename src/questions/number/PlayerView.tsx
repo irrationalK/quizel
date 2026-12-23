@@ -62,7 +62,8 @@ export function NumberPlayerView({
   const hasPoints = data.fields.some((f) => f.kind === 'point')
 
   useEffect(() => {
-    if (!coarse) inputs.current[0]?.focus()
+    // nicht in der Vorschau (iframe): Fokus und Scrollposition gehören dem Editor
+    if (!coarse && window.self === window.top) inputs.current[0]?.focus()
   }, [coarse])
 
   function setText(i: number, text: string) {

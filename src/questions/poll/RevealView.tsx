@@ -7,10 +7,12 @@ export function PollRevealView({
   data,
   reveal,
   myAnswer,
+  solo,
 }: RevealViewProps<PollPublic, PollAnswer>) {
   const mine = new Set(myAnswer?.selected ?? [])
   return (
     <OptionBars
+      solo={solo}
       options={data.options.map((o, index) => ({
         key: o.id,
         index,

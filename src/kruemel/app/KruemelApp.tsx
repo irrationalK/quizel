@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { HashRouter, Link, MemoryRouter, Route, Routes } from 'react-router-dom'
+import { HashRouter, Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { LegalLinks } from '../../app/LegalLinks'
+import { useRouteTitle } from '../../ui/pageTitle'
 import { errorMessage, type KruemelBackend, type KruemelMe } from '../backend'
 import { KruemelContext } from './context'
 import { HomePage } from './HomePage'
@@ -25,6 +26,14 @@ function Router({ initialPath, children }: { initialPath?: string; children: Rea
   )
 }
 
+/** Titel des Browser-Tabs; die Hausaufgabe setzt ihren Namen selbst (WorkPage) */
+function RouteTitle({ signedIn }: { signedIn: boolean }) {
+  const titleFor = (path: string) =>
+    path.startsWith('/aufgabe/') ? 'Hausaufgabe' : signedIn ? 'Meine Hausaufgaben' : null
+  useRouteTitle(useLocation().pathname, titleFor, 'Lernkrümel')
+  return null
+}
+
 /** Lernkrümel für SuS (KRUEMEL.md 5): Karte einlösen, Meine Hausaufgaben, Bearbeiten. */
 export function KruemelApp({ backend, initialPath, now }: Props) {
   const [me, setMe] = useState<KruemelMe | null | undefined>(undefined)
@@ -45,6 +54,7 @@ export function KruemelApp({ backend, initialPath, now }: Props) {
   return (
     <KruemelContext.Provider value={value}>
       <Router initialPath={initialPath}>
+        <RouteTitle signedIn={!!me} />
         <div className={styles.shell}>
           <header className={styles.header}>
             <Link to="/" className={styles.brand} aria-label="Lernkrümel – Meine Hausaufgaben">

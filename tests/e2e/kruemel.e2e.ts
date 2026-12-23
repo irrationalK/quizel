@@ -79,6 +79,9 @@ test('Hausaufgabe von der Karte bis zur Übersicht der Lehrkraft', async ({ page
   await carl.getByRole('button', { name: 'Zweiter Versuch' }).click()
   await check(carl, /Falsch/)
   await expect(carl.getByText('Richtige Lösung')).toBeVisible()
+  // nur Lösung und eigene Antwort, keine Stimmenzahlen
+  await expect(carl.getByText('deine Wahl')).toBeVisible()
+  await expect(carl.getByText(/Stimmen/)).toHaveCount(0)
 
   await teacher.getByRole('button', { name: 'Übersicht aktualisieren' }).click()
   await expect(teacher.getByRole('row', { name: /Albert E\./ })).toContainText('erledigt')
@@ -107,13 +110,16 @@ test('Hausaufgabe von der Karte bis zur Übersicht der Lehrkraft', async ({ page
   await expect(teacher.getByText(/2 \/ 3 erledigt/)).toBeVisible()
 
   // Diagnose und Fragen-Statistik
+  await teacher.getByText('Themen', { exact: true }).click()
   await expect(teacher.getByRole('heading', { name: 'Diagnose nach Themen' })).toBeVisible()
+  await teacher.getByText('Fragen', { exact: true }).click()
   await expect(
     teacher.getByText(/2 von 3 haben sie bearbeitet · 1\. Versuch 33\s% · gesamt 67\s%/),
   ).toBeVisible()
   await expect(teacher.getByText(/Häufigster Fehler \(1×\)/)).toBeVisible()
   const csv = page.waitForEvent('download')
-  await teacher.getByRole('button', { name: 'CSV je Kind' }).click()
+  await teacher.getByRole('button', { name: 'CSV herunterladen' }).click()
+  await teacher.getByRole('menuitem', { name: 'CSV je Kind' }).click()
   expect((await csv).suggestedFilename()).toBe('brueche-7b-mathe-kinder.csv')
 
   // Jahresübersicht: stimmt mit der Einzelübersicht überein

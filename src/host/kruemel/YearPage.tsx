@@ -11,8 +11,11 @@ import {
 } from '../../core/kruemel'
 import { getCourseYear, type CourseYear } from '../../lib/kruemel'
 import { Button, Card, Loading } from '../../ui'
+import { usePageTitle } from '../../ui/pageTitle'
 import { downloadFile, slugify } from '../library/download'
 import lib from '../library/Library.module.css'
+import { DetailHead } from '../overview/DetailHead'
+import overview from '../overview/Overview.module.css'
 import styles from './Kruemel.module.css'
 
 type Api = { getCourseYear(courseListId: string): Promise<CourseYear> }
@@ -43,6 +46,8 @@ export function YearPage({ api = defaultApi, now }: { api?: Api; now?: Date }) {
     }
   }, [api, courseListId])
 
+  usePageTitle(year && `Jahresübersicht ${year.courseName}`)
+
   const rows = useMemo(
     () => (year ? yearOverview(year.assignments, year.students, year.progress, at) : []),
     [year, at],
@@ -59,32 +64,31 @@ export function YearPage({ api = defaultApi, now }: { api?: Api; now?: Date }) {
 
   return (
     <div className={page.wide}>
-      <Link to="/host/hausaufgaben">← Hausaufgaben</Link>
       {error && (
         <div role="alert" className={lib.errors}>
           {error}
         </div>
       )}
+      {!year && error && <Link to="/host/hausaufgaben">← Hausaufgaben</Link>}
       {!year && !error && <Loading label="Lade Jahresübersicht …" />}
       {year && (
         <>
-          <Card className={page.stack}>
-            <h1>Jahresübersicht {year.courseName}</h1>
-            <p className={page.muted}>
-              {year.assignments.length}{' '}
-              {year.assignments.length === 1
+          <DetailHead
+            back={{ to: '/host/hausaufgaben', label: 'Hausaufgaben' }}
+            title={`Jahresübersicht ${year.courseName}`}
+            meta={`${year.assignments.length} ${
+              year.assignments.length === 1
                 ? 'freigegebene Hausaufgabe'
-                : 'freigegebene Hausaufgaben'}{' '}
-              · {rows.length} {rows.length === 1 ? 'Kind' : 'Kinder'}
-            </p>
-            {year.assignments.length > 0 && (
-              <div className={lib.actions}>
-                <Button size="sm" onClick={download}>
+                : 'freigegebene Hausaufgaben'
+            } · ${rows.length} ${rows.length === 1 ? 'Kind' : 'Kinder'}`}
+            actions={
+              year.assignments.length > 0 && (
+                <Button tone="paper" onClick={download}>
                   CSV herunterladen
                 </Button>
-              </div>
-            )}
-          </Card>
+              )
+            }
+          />
 
           {year.assignments.length === 0 ? (
             <p className={page.muted}>In diesem Kurs ist noch keine Hausaufgabe freigegeben.</p>
@@ -94,71 +98,73 @@ export function YearPage({ api = defaultApi, now }: { api?: Api; now?: Date }) {
               Lernkrümel-Karten).
             </p>
           ) : (
-            <div className={styles.scroll}>
-              <table className={`${styles.table} ${styles.year}`}>
-                <thead>
-                  <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col" className={styles.cell} title="erledigt (rechtzeitig)">
-                      ✓
-                    </th>
-                    <th scope="col" className={styles.cell} title="verspätet erledigt">
-                      ⏰
-                    </th>
-                    <th scope="col" className={styles.cell} title="Frist vorbei, nicht erledigt">
-                      fehlt
-                    </th>
-                    <th scope="col" className={styles.cell}>
-                      ⌀
-                    </th>
-                    {year.assignments.map((a) => (
-                      <th key={a.id} scope="col" className={styles.yearHead}>
-                        <Link to={`/host/hausaufgaben/${a.id}`}>{a.title}</Link>
-                        <span className={styles.yearDate}>
-                          bis {dateFormat.format(new Date(a.dueAt))}
-                        </span>
+            <Card className={overview.tableCard}>
+              <div className={overview.tableWrap}>
+                <table className={`${overview.table} ${styles.year}`}>
+                  <thead>
+                    <tr>
+                      <th scope="col">Name</th>
+                      <th scope="col" className={overview.mid} title="erledigt (rechtzeitig)">
+                        ✓
                       </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr
-                      key={r.student.id}
-                      className={r.student.active ? undefined : styles.inactive}
-                    >
-                      <th scope="row">
-                        {r.student.name}
-                        {!r.student.active && ' (nicht mehr in der Liste)'}
+                      <th scope="col" className={overview.mid} title="verspätet erledigt">
+                        ⏰
                       </th>
-                      <td className={styles.cell}>{r.done}</td>
-                      <td className={styles.cell}>{r.late}</td>
-                      <td className={styles.cell}>{r.missing}</td>
-                      <td className={styles.cell}>
-                        {r.average === null ? '–' : `${scorePercent(r.average)} %`}
-                      </td>
-                      {r.cells.map((c, i) => (
-                        <td
-                          key={year.assignments[i].id}
-                          className={`${styles.cell} ${styles.yearCell} ${styles[c.status]}`}
-                          title={cellLabel(c)}
-                          aria-label={cellLabel(c)}
-                        >
-                          <span aria-hidden="true">{STATUS_LABEL[c.status].symbol}</span>
-                          {c.score !== null && ` ${scorePercent(c.score)} %`}
-                        </td>
+                      <th scope="col" className={overview.mid} title="Frist vorbei, nicht erledigt">
+                        fehlt
+                      </th>
+                      <th scope="col" className={overview.mid}>
+                        ⌀
+                      </th>
+                      {year.assignments.map((a) => (
+                        <th key={a.id} scope="col" className={styles.yearHead}>
+                          <Link to={`/host/hausaufgaben/${a.id}`}>{a.title}</Link>
+                          <span className={styles.yearDate}>
+                            bis {dateFormat.format(new Date(a.dueAt))}
+                          </span>
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr
+                        key={r.student.id}
+                        className={r.student.active ? undefined : overview.inactive}
+                      >
+                        <th scope="row">
+                          {r.student.name}
+                          {!r.student.active && ' (nicht mehr in der Liste)'}
+                        </th>
+                        <td className={overview.mid}>{r.done}</td>
+                        <td className={overview.mid}>{r.late}</td>
+                        <td className={overview.mid}>{r.missing}</td>
+                        <td className={overview.mid}>
+                          {r.average === null ? '–' : `${scorePercent(r.average)} %`}
+                        </td>
+                        {r.cells.map((c, i) => (
+                          <td
+                            key={year.assignments[i].id}
+                            className={`${overview.mid} ${styles.yearCell} ${styles[c.status]}`}
+                            title={cellLabel(c)}
+                            aria-label={cellLabel(c)}
+                          >
+                            <span aria-hidden="true">{STATUS_LABEL[c.status].symbol}</span>
+                            {c.score !== null && ` ${scorePercent(c.score)} %`}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className={overview.small}>
+                ✓ erledigt · ⏰ verspätet erledigt · … angefangen bzw. unvollständig · – nicht
+                bearbeitet. ⌀ über Hausaufgaben mit abgelaufener Frist und bereits erledigte; nicht
+                bearbeitete zählen 0, laufende Hausaufgaben erst nach der Frist.
+              </p>
+            </Card>
           )}
-          <p className={styles.legend}>
-            ✓ erledigt · ⏰ verspätet erledigt · … angefangen bzw. unvollständig · – nicht
-            bearbeitet. ⌀ über Hausaufgaben mit abgelaufener Frist und bereits erledigte; nicht
-            bearbeitete zählen 0, laufende Hausaufgaben erst nach der Frist.
-          </p>
         </>
       )}
     </div>

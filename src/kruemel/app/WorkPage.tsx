@@ -6,6 +6,7 @@ import { MathText } from '../../math/MathText'
 import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
 import { Button, Card, Loading, ResultBadge, Sticker } from '../../ui'
+import { usePageTitle } from '../../ui/pageTitle'
 import { errorMessage, type MyAttempt, type StudentAssignment } from '../backend'
 import { useKruemel } from './context'
 import { formatDue, percent } from './format'
@@ -43,6 +44,7 @@ export function WorkPage({ now }: { now?: () => Date }) {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [at] = useState(() => (now ? now() : new Date()))
+  usePageTitle(data?.assignment.title, 'Lernkrümel')
 
   useEffect(() => {
     let active = true
@@ -304,6 +306,7 @@ export function WorkPage({ now }: { now?: () => Date }) {
                   reveal={reveal}
                   myAnswer={last.payload}
                   compact
+                  solo
                 />
                 {reveal.explanation && (
                   <Card tone="yellow-soft" padding="sm">

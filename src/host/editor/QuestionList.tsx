@@ -15,9 +15,10 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Question } from '../../core/quizSchema'
+import { MathText } from '../../math/MathText'
 import { QUESTION_LOGIC } from '../../questions/logicRegistry'
 import styles from './Editor.module.css'
-import { snippet } from './editorState'
+import { snippet } from './summaries'
 
 export type Selection = 'quiz' | number
 
@@ -72,7 +73,7 @@ function Row({
             </span>
           )}
         </span>
-        <span className={styles.qText}>{snippet(q)}</span>
+        <MathText text={snippet(q)} className={styles.qText} />
       </button>
       <span className={styles.qArrows}>
         <button

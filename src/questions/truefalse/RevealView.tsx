@@ -6,9 +6,11 @@ import type { TruefalseAnswer, TruefalsePublic } from './schema'
 export function TruefalseRevealView({
   reveal,
   myAnswer,
+  solo,
 }: RevealViewProps<TruefalsePublic, TruefalseAnswer>) {
   return (
     <OptionBars
+      solo={solo}
       reveal
       options={TRUEFALSE_OPTIONS.map((o) => ({
         ...o,

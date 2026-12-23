@@ -149,12 +149,14 @@ describe('Hausaufgaben-Seiten', () => {
     averageScore: 0.754,
   })
 
-  it('Liste gruppiert nach läuft / geplant / abgelaufen', async () => {
+  it('Liste gruppiert nach läuft / geplant / abgelaufen, Löschen im Menü', async () => {
+    const deleteAssignment = vi.fn(async () => {})
     render(
       <MemoryRouter>
         <AssignmentsPage
           now={new Date('2027-01-10T00:00:00Z')}
           api={{
+            deleteAssignment,
             listAssignments: async () => [
               summary('1', '2027-01-05T08:00:00Z', '2027-01-12T08:00:00Z'),
               summary('2', '2027-01-15T08:00:00Z', '2027-01-20T08:00:00Z'),
@@ -165,13 +167,21 @@ describe('Hausaufgaben-Seiten', () => {
       </MemoryRouter>,
     )
     const running = await screen.findByRole('region', { name: 'Läuft' })
-    expect(within(running).getByText('HA 1')).toBeTruthy()
+    expect(within(running).getByRole('link', { name: 'HA 1' }).getAttribute('href')).toBe(
+      '/host/hausaufgaben/1',
+    )
+    expect(within(running).getByText(/noch 2 Tage/)).toBeTruthy()
     expect(within(running).getByText(/18 \/ 24 erledigt/)).toBeTruthy()
     expect(within(running).getByText(/⌀ 75 %/)).toBeTruthy()
     expect(within(screen.getByRole('region', { name: 'Geplant' })).getByText('HA 2')).toBeTruthy()
     expect(
       within(screen.getByRole('region', { name: 'Abgelaufen' })).getByText('HA 3'),
     ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Aktionen für „HA 3“' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Löschen' }))
+    await answerConfirm('Hausaufgabe „HA 3“ löschen?', 'Löschen')
+    expect(deleteAssignment).toHaveBeenCalledWith('3')
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'HA 3' })).toBeNull())
   })
 
   it('Übersicht zeigt Status mit Symbol und Text', async () => {
@@ -243,17 +253,21 @@ describe('Hausaufgaben-Seiten', () => {
     const albert = (await screen.findByText('Albert E.')).closest('tr')!
     expect(within(albert).getByText('verspätet')).toBeTruthy()
     expect(within(albert).getByText('100 %')).toBeTruthy()
-    expect(within(albert).getByLabelText('richtig im 2. Versuch').textContent).toContain('✓ (2)')
+    expect(within(albert).getByLabelText('richtig im 2. Versuch').textContent).toBe('✓2.')
     const carl = screen.getByText('Carl G.').closest('tr')!
     expect(within(carl).getByText('fehlt')).toBeTruthy()
     expect(screen.getByText(/1 \/ 2 erledigt/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: 'Fragen' }))
     // Fragen-Statistik: 1 von 2 Kindern, im 2. Versuch richtig
     expect(
       screen.getByText(/1 von 2 haben sie bearbeitet · 1. Versuch 0 % · gesamt 50 %/),
     ).toBeTruthy()
     expect(screen.getByText(/1× zweiter Versuch, davon 1 dann richtig/)).toBeTruthy()
     expect(screen.getByText(/Häufigster Fehler \(1×\)/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'CSV je Kind' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'CSV herunterladen' }))
+    expect(screen.getByRole('menuitem', { name: 'CSV je Kind' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Weitere Aktionen' }))
+    expect(screen.getByRole('menuitem', { name: 'Löschen' })).toBeTruthy()
   })
 })
 

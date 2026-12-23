@@ -86,6 +86,8 @@ export type RevealViewProps<D, A> = {
   /** eigene Antwort (am Gerät) */
   myAnswer?: A | null
   compact?: boolean
+  /** Hausaufgabe: Lösung und eigene Antwort, keine Stimmenzahlen und Balken */
+  solo?: boolean
 }
 
 /** Formular für die typspezifischen Felder im Editor (Entwurf, evtl. unvollständig) */

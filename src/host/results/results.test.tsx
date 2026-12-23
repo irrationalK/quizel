@@ -93,34 +93,48 @@ function data(settings: GameRow['settings'] = {}): GameResultData {
 function renderView(d: GameResultData, onDelete?: () => void) {
   return render(
     <MemoryRouter>
-      <ResultsView data={d} onDelete={onDelete} />
+      <ResultsView data={d} onDelete={onDelete} now={new Date('2026-12-10T08:00:00Z')} />
     </MemoryRouter>,
   )
 }
 
 afterEach(() => vi.restoreAllMocks())
 
+const openTab = (name: string) => fireEvent.click(screen.getByRole('radio', { name }))
+/** Eintrag in einem Menü wählen */
+function choose(menu: string, item: string) {
+  fireEvent.click(screen.getByRole('button', { name: menu }))
+  fireEvent.click(screen.getByRole('menuitem', { name: item }))
+}
+
 describe('ResultsView', () => {
   it('zeigt Themen, Fragen, häufigsten Fehler und Personen', () => {
     renderView(data())
-    expect(screen.getByRole('heading', { name: 'Auswertung: Funktionen' })).toBeTruthy()
-    expect(screen.getByText(/2 Personen/)).toBeTruthy()
-    // Themen: Symmetrie 50 %, Grenzverhalten 50 % → teilweise
-    expect(screen.getAllByText('teilweise').length).toBe(2)
-    expect(screen.getByText(/Häufigster Fehler \(1×\)/)).toBeTruthy()
-    expect(screen.getAllByText('Vorzeichen beachten.').length).toBeGreaterThan(0)
-    const table = screen.getByRole('table')
+    expect(screen.getByRole('heading', { level: 1, name: 'Funktionen' })).toBeTruthy()
+    const meta = screen.getByText(/2 Personen/)
+    expect(meta.textContent).toMatch(/50\s% richtig/)
+    expect(meta.textContent).toContain('wird in 13 Tagen gelöscht')
+    // Personen zuerst
+    const table = screen.getByRole('table', { name: 'Ergebnisse je Person' })
     const ben = within(table).getByRole('row', { name: /Ben/ })
     expect(within(ben).getByLabelText(/falsch/)).toBeTruthy()
     expect(within(ben).getByTitle('keine Antwort')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'CSV je Person' })).toBeTruthy()
+    expect(within(table).getByRole('row', { name: /Anna/ }).textContent).toMatch(/2\.000100\s%/)
+    // Themen: Symmetrie 50 %, Grenzverhalten 50 % → teilweise
+    openTab('Themen')
+    expect(screen.getAllByText('teilweise').length).toBe(2)
+    expect(screen.queryByRole('table')).toBeNull()
+    openTab('Fragen')
+    expect(screen.getByText(/Häufigster Fehler \(1×\)/)).toBeTruthy()
+    expect(screen.getAllByText('Vorzeichen beachten.').length).toBeGreaterThan(0)
   })
 
   it('volle Anonymität: keine Einzelzeilen, kein CSV je Person', () => {
     renderView(data({ anonymity: 'full', scoring: false }))
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByText('Anna')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'CSV je Person' })).toBeNull()
+    expect(screen.queryByRole('radio', { name: 'Personen' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'CSV herunterladen' })).toBeNull()
     expect(screen.getByRole('button', { name: 'CSV Übersicht' })).toBeTruthy()
     expect(screen.getByText(/keine Auswertung je Person/)).toBeTruthy()
   })
@@ -134,7 +148,7 @@ describe('ResultsView', () => {
     Object.assign(URL, { createObjectURL: create, revokeObjectURL: () => undefined })
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
     renderView(data())
-    fireEvent.click(screen.getByRole('button', { name: 'CSV je Person' }))
+    choose('CSV herunterladen', 'CSV je Person')
     expect(click).toHaveBeenCalled()
     const bytes = new Uint8Array(await blob!.arrayBuffer())
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
@@ -168,24 +182,27 @@ describe('ResultsView', () => {
       { ...answer('p2', 0, { selected: ['b'] }, 1), round: 2 },
     ]
     renderView(d)
+    // Zelle von Ben: Runde 1 falsch (sicher), Runde 2 richtig
+    expect(
+      screen.getByLabelText('Runde 1: falsch · sicher · Runde 2: richtig · 1.000 Punkte · 3 s')
+        .textContent,
+    ).toBe('✗!→✓')
+    openTab('Themen')
     expect(
       screen.getByRole('heading', { name: 'Diagnose nach Themen (Runde 1, allein)' }),
     ).toBeTruthy()
-    expect(screen.getByText(/1 verbessert/)).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Teamrunde: Wechsel je Team' })).toBeTruthy()
-    expect(screen.getByText(/1× falsch, aber sicher/)).toBeTruthy()
     const matrix = screen.getByRole('table', { name: 'Ergebnis und Sicherheit' })
     expect(within(matrix).getAllByRole('row')).toHaveLength(4)
-    // Zelle von Ben: Runde 1 falsch (sicher), Runde 2 richtig
-    expect(
-      screen.getByLabelText('Runde 1: falsch · sicher · Runde 2: richtig · 1.000 Punkte · 3 s'),
-    ).toBeTruthy()
+    openTab('Fragen')
+    expect(screen.getByText(/1 verbessert/)).toBeTruthy()
+    expect(screen.getByText(/1× falsch, aber sicher/)).toBeTruthy()
   })
 
   it('Löschen ruft onDelete', () => {
     const onDelete = vi.fn()
     renderView(data(), onDelete)
-    fireEvent.click(screen.getByRole('button', { name: 'Spiel löschen' }))
+    choose('Weitere Aktionen', 'Löschen')
     expect(onDelete).toHaveBeenCalled()
   })
 })
@@ -210,15 +227,16 @@ describe('GamesPage', () => {
     }
     render(
       <MemoryRouter>
-        <GamesPage api={api} />
+        <GamesPage api={api} now={new Date('2026-12-10T08:00:00Z')} />
       </MemoryRouter>,
     )
-    expect(await screen.findByText('Funktionen')).toBeTruthy()
+    const link = await screen.findByRole('link', { name: 'Funktionen' })
+    expect(link.getAttribute('href')).toBe('/host/game/g1/results')
+    expect(screen.getByText('noch 13 Tage')).toBeTruthy()
     expect(screen.getByText(/Teamspiel · 5 Personen · 2 Fragen/)).toBeTruthy()
     expect(screen.getByText('anonym')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Auswertung' })).toBeTruthy()
     api.listGames.mockResolvedValueOnce([])
-    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    choose('Aktionen für „Funktionen“', 'Löschen')
     await answerConfirm('Spiel „Funktionen“ löschen?', 'Löschen')
     await waitFor(() => expect(api.deleteGame).toHaveBeenCalledWith('g1'))
     expect(await screen.findByText('Noch keine Spiele.')).toBeTruthy()

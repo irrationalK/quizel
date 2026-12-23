@@ -60,6 +60,7 @@
 
 .xl {
   width: min(52rem, calc(100vw - 2 * var(--s4)));
+  max-height: min(52rem, calc(100dvh - 2 * var(--s4)));
 }
 
 .actions {

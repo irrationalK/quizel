@@ -5,7 +5,7 @@ import { courseCodes, parseMembers, validateCourseList, type CourseList } from '
 import { deleteCourseList, listCourseLists, saveCourseList } from '../../lib/courseLists'
 import { countStudents } from '../../lib/kruemel'
 import { KruemelCards } from '../kruemel/KruemelCards'
-import { Button, Card, Input, Loading, TextArea, Toast, useConfirm } from '../../ui'
+import { Button, Card, Input, Loading, Menu, TextArea, Toast, useConfirm } from '../../ui'
 import styles from './Teams.module.css'
 
 type Draft = { id?: string; name: string; text: string }
@@ -190,9 +190,18 @@ export function CourseListsPanel() {
                   Schließen
                 </Button>
                 {draft.id && (
-                  <Button tone="red-soft" onClick={() => void remove()} disabled={busy}>
-                    Löschen
-                  </Button>
+                  <Menu
+                    label="⋯"
+                    ariaLabel="Weitere Aktionen"
+                    items={[
+                      {
+                        label: 'Löschen',
+                        tone: 'danger',
+                        disabled: busy,
+                        onSelect: () => void remove(),
+                      },
+                    ]}
+                  />
                 )}
               </div>
             </Card>

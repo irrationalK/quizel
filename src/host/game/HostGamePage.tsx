@@ -1,6 +1,6 @@
 import { FitStage } from './FitStage'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { GameRow, HostBackend } from '../../core/backend'
 import { nextPhase, startIndexFor } from '../../core/gameFlow'
 import { DEFAULT_SETTINGS, resolveSettings } from '../../core/settings'
@@ -11,6 +11,7 @@ import { getQuiz } from '../../lib/quizzes'
 import { useClockOffset } from '../../lib/useClockOffset'
 import { getLogicFor } from '../../questions/logicRegistry'
 import { Button, Logo, Menu, Sticker, useConfirm } from '../../ui'
+import { usePageTitle } from '../../ui/pageTitle'
 import styles from './HostGame.module.css'
 import { formatPin } from './joinUrl'
 import { FinishedStage, LeaderboardStage, LobbyView, QuestionView, RevealStage } from './PhaseViews'
@@ -54,11 +55,13 @@ export function HostGame({
   offsetMs: fixedOffset,
   resultsLink = false,
 }: Props) {
+  const navigate = useNavigate()
   const measured = useClockOffset()
   const offsetMs = fixedOffset ?? measured
   const host = useHostGame({ backend, gameId, loadQuestions, offsetMs })
   const { confirm, dialog } = useConfirm()
   const { game, questions, players, answerCount } = host
+  usePageTitle(game && `Beamer: ${game.quizTitle}`)
 
   const rawSettings = game?.settings
   const settings = useMemo(() => resolveSettings(rawSettings), [rawSettings])
@@ -256,9 +259,13 @@ export function HostGame({
               Zur Bibliothek
             </Link>
             {resultsLink && (
-              <Link to={`/host/game/${game.id}/results`} className={styles.backLink}>
+              <Button
+                size="lg"
+                className={styles.primary}
+                onClick={() => navigate(`/host/game/${game.id}/results`)}
+              >
                 Zur Auswertung
-              </Link>
+              </Button>
             )}
           </>
         ) : (

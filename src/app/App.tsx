@@ -11,7 +11,9 @@ import { Layout } from './Layout'
 import { ErrorBoundary } from './ErrorBoundary'
 import { NotFoundPage } from './NotFoundPage'
 import { Loading } from '../ui'
+import { useRouteTitle } from '../ui/pageTitle'
 import { importWithReload } from './reload'
+import { routeTitle } from './routeTitle'
 
 // Seiten der Lehrkraft erst bei Bedarf laden – SuS-Handys laden so weniger
 const HostLibraryPage = lazy(() =>
@@ -140,6 +142,7 @@ export function App() {
 }
 
 export function AppRoutes() {
+  useRouteTitle(useLocation().pathname, routeTitle, 'Quizel')
   return (
     <Routes>
       {/* Beamer-Ansicht ohne Kopfzeile, füllt den ganzen Bildschirm */}

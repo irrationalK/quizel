@@ -26,10 +26,12 @@ type Props = {
   total: number
   /** Auflösung: richtige Optionen markieren */
   reveal?: boolean
+  /** nur Lösung und eigene Wahl, ohne Balken und Anzahl (Hausaufgabe) */
+  solo?: boolean
 }
 
 /** Antwortverteilung als Balken – jede Option mit Farbe, Buchstabe und Anzahl. */
-export function OptionBars({ options, counts, total, reveal = false }: Props) {
+export function OptionBars({ options, counts, total, reveal = false, solo = false }: Props) {
   // Anteil an allen Antworten (nicht am häufigsten Wert): halb gewählt = halber Balken
   const whole = Math.max(1, total, ...options.map((o) => counts[o.key] ?? 0))
   return (
@@ -56,6 +58,7 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
               mineWrong && styles.mineWrong,
               mineRight && styles.mineRight,
               !a && styles.noMarker,
+              solo && styles.solo,
             ]
               .filter(Boolean)
               .join(' ')}
@@ -88,18 +91,22 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
                 </span>
               )}
             </span>
-            <span className={styles.barTrack}>
-              <span
-                className={[styles.bar, 'grow-x', (n === 0 || n === whole) && styles.flush]
-                  .filter(Boolean)
-                  .join(' ')}
-                style={{ width: `${(n / whole) * 100}%` }}
-              />
-            </span>
-            <span className={styles.count}>
-              {n}
-              <span className="visually-hidden"> von {total} Stimmen</span>
-            </span>
+            {!solo && (
+              <>
+                <span className={styles.barTrack}>
+                  <span
+                    className={[styles.bar, 'grow-x', (n === 0 || n === whole) && styles.flush]
+                      .filter(Boolean)
+                      .join(' ')}
+                    style={{ width: `${(n / whole) * 100}%` }}
+                  />
+                </span>
+                <span className={styles.count}>
+                  {n}
+                  <span className="visually-hidden"> von {total} Stimmen</span>
+                </span>
+              </>
+            )}
           </li>
         )
       })}

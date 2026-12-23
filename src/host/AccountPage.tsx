@@ -3,6 +3,7 @@ import { useAuth } from '../app/auth/AuthContext'
 import page from '../app/Page.module.css'
 import { AUTH_NOTICE_KEY, AuthFailure, changeEmail, changePassword } from '../lib/auth'
 import { Button, Card, Input, ResultBadge } from '../ui'
+import { ImageStorage } from './library/ImageStorage'
 
 const MIN_LENGTH = 8
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -19,7 +20,7 @@ function takeNotice(): string | undefined {
   return key ? NOTICES[key] : undefined
 }
 
-/** Konto der Lehrkraft: E-Mail-Adresse und Passwort ändern (#/host/konto). */
+/** Konto der Lehrkraft (#/host/konto): E-Mail-Adresse, Passwort, Speicher für Bilder. */
 export function AccountPage() {
   const { session } = useAuth()
   const current = session?.user.email ?? ''
@@ -95,6 +96,7 @@ export function AccountPage() {
       </Card>
 
       <PasswordCard />
+      <ImageStorage />
     </div>
   )
 }

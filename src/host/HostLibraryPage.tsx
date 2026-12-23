@@ -39,7 +39,6 @@ import { downloadFile, slugify } from './library/download'
 import { MoveDialog, NameDialog, type MoveItem } from './library/FolderDialogs'
 import { FolderIcon } from './library/FolderIcon'
 import { filterQuizzes } from './library/filterQuizzes'
-import { ImageStorage } from './library/ImageStorage'
 import { NewQuizDialog, type NewQuizStep } from './library/NewQuizDialog'
 import { useQuizImport } from './library/useQuizImport'
 import { defaultLibraryApi, type LibraryApi } from './library/libraryApi'
@@ -77,7 +76,7 @@ function savedView(): View {
 
 type Props = {
   api?: LibraryApi
-  /** laufende Spiele und Bilder-Speicher anzeigen (in Tests aus) */
+  /** laufende Spiele anzeigen (in Tests aus) */
   extras?: boolean
 }
 
@@ -680,7 +679,6 @@ export function HostLibraryPage({ api = defaultLibraryApi, extras = true }: Prop
         </DragOverlay>
       </DndContext>
 
-      {extras && <ImageStorage />}
       <p className={page.muted}>
         Tipp: Quizze und Ordner lassen sich auf einen Ordner oder ein Stück des Pfads oben ziehen
         (am Handy: kurz halten und ziehen). Eine Quizel-Datei kannst du einfach hierher ziehen.

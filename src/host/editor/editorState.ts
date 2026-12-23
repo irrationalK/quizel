@@ -151,13 +151,6 @@ export function parsedQuestion(q: Question, index: number): Question | null {
   return r.ok ? r.value : null
 }
 
-/** Aufgabentext als kurze Vorschau ohne Formel-Zeichen */
-export function snippet(q: Question): string {
-  const text = (q.type === 'slide' && typeof q.title === 'string' && q.title) || q.prompt
-  const plain = text.replace(/\$+/g, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim()
-  return plain.length > 70 ? plain.slice(0, 68) + ' …' : plain || '(ohne Text)'
-}
-
 /** Nur Abweichungen vom Standard speichern – das Quiz bleibt schlank */
 export function diffSettings(s: GameSettings): PartialSettings {
   return Object.fromEntries(

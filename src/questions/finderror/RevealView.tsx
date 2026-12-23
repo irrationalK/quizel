@@ -6,10 +6,12 @@ export function FinderrorRevealView({
   data,
   reveal,
   myAnswer,
+  solo,
 }: RevealViewProps<FinderrorPublic, FinderrorAnswer>) {
   const errorLine = typeof reveal.solution === 'number' ? reveal.solution : -1
   return (
     <OptionBars
+      solo={solo}
       reveal
       options={data.lines.map((text, i) => ({
         key: String(i),

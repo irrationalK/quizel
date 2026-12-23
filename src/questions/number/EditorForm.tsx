@@ -37,7 +37,8 @@ function ValueInput({
   return (
     <Input
       label={label}
-      hint={kind === 'point' ? 'z. B. (2|0) oder (−1,5|3/4)' : 'z. B. 2, −0,5 oder 3/4'}
+      hideLabel
+      placeholder={kind === 'point' ? '(2|0)' : undefined}
       value={text}
       error={
         parsed === null
@@ -76,21 +77,47 @@ export function NumberEditorForm({ question: q, onChange }: EditorFormProps<Numb
   return (
     <>
       <FormSection
-        title="Eingabefelder und Lösungen"
-        hint="Jedes Feld ist eine Zahl oder ein Punkt. SuS dürfen Komma, Brüche und Punkte wie (2|0) eingeben."
+        title="Felder und Lösungen"
+        hint="Zahlen auch als −0,5 oder 3/4, Punkte wie (2|0). So dürfen es auch die SuS eingeben."
       >
-        <ol className={styles.list}>
-          {fields.map((f, i) => {
-            const name = `Feld ${i + 1}`
-            return (
-              <li key={i} className={styles.item}>
-                <div className={styles.itemHead}>
+        <div className={styles.fieldTable}>
+          <div className={styles.fieldHead} aria-hidden="true">
+            <span>Name</span>
+            <span>Art</span>
+            <span>{none ? '' : 'Lösung'}</span>
+          </div>
+          <ol className={styles.fieldList}>
+            {fields.map((f, i) => {
+              const name = `Feld ${i + 1}`
+              return (
+                <li key={i} className={styles.fieldRow}>
                   <Input
                     label={`Bezeichnung ${name}`}
-                    hint={i === 0 ? 'z. B. x₁, H oder Steigung' : undefined}
+                    hideLabel
+                    placeholder="x₁"
                     value={f.label}
                     onChange={(e) => setField(i, { ...f, label: e.target.value })}
                   />
+                  <Segmented
+                    label={`Art ${name}`}
+                    compact
+                    value={f.kind ?? 'number'}
+                    options={[
+                      { value: 'number', label: 'Zahl' },
+                      { value: 'point', label: 'Punkt' },
+                    ]}
+                    onChange={(kind) => setField(i, { ...f, kind })}
+                  />
+                  <div className={styles.fieldValue}>
+                    {!none && (
+                      <ValueInput
+                        label={`Lösung ${f.label.replace(/\$/g, '') || name}`}
+                        kind={f.kind ?? 'number'}
+                        value={solution[i]}
+                        onChange={(v) => set({ solution: replaceItem(solution, i, v) })}
+                      />
+                    )}
+                  </div>
                   <ItemControls
                     index={i}
                     count={fields.length}
@@ -109,28 +136,11 @@ export function NumberEditorForm({ question: q, onChange }: EditorFormProps<Numb
                       })
                     }
                   />
-                </div>
-                <Segmented
-                  label="Art"
-                  value={f.kind ?? 'number'}
-                  options={[
-                    { value: 'number', label: 'Zahl' },
-                    { value: 'point', label: 'Punkt' },
-                  ]}
-                  onChange={(kind) => setField(i, { ...f, kind })}
-                />
-                {!none && (
-                  <ValueInput
-                    label={`Lösung ${f.label.replace(/\$/g, '') || name}`}
-                    kind={f.kind ?? 'number'}
-                    value={solution[i]}
-                    onChange={(v) => set({ solution: replaceItem(solution, i, v) })}
-                  />
-                )}
-              </li>
-            )
-          })}
-        </ol>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
         <AddButton
           disabled={fields.length >= MAX}
           onClick={() =>
@@ -140,7 +150,7 @@ export function NumberEditorForm({ question: q, onChange }: EditorFormProps<Numb
             })
           }
         >
-          Eingabefeld
+          Feld
         </AddButton>
       </FormSection>
 
