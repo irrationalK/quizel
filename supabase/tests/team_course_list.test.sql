@@ -73,3 +73,10 @@ select tests.fails(format('select public.assign_roster_name(%L, %L, %L)', :'sl',
 select public.start_phase(:'sg', 'question', 0, 1, 30);
 select tests.fails(format('select public.shuffle_teams(%L)', :'sg'), 'not_in_lobby',
   'Nach dem Start wird nicht mehr gemischt');
+
+-- Beitritt nach dem Start: automatisch ins kleinste Team (K1–K5 sind 3 : 2 verteilt)
+select t.id as klein from public.teams t left join public.players p on p.team_id = t.id
+where t.game_id = :'sg' group by t.id order by count(p.id) limit 1 \gset
+select tests.login('7d7d7d7d-0000-0000-0000-000000000006', true);
+select tests.ok((public.join_game(:'spin', null, 'K6') ->> 'team_id') = :'klein',
+  'Nachzügler nach dem Start landet im kleinsten Team');

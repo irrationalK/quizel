@@ -2,6 +2,12 @@
   position: relative;
   min-height: 0;
   height: 100%;
+}
+
+/* schneidet erst etwas außerhalb ab: Schatten und schräge Sticker am Rand bleiben ganz */
+.clip {
+  position: absolute;
+  inset: calc(-1 * var(--s4));
   overflow: hidden;
 }
 

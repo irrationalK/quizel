@@ -178,7 +178,7 @@ describe('ResultsView', () => {
     expect(within(matrix).getAllByRole('row')).toHaveLength(4)
     // Zelle von Ben: Runde 1 falsch (sicher), Runde 2 richtig
     expect(
-      screen.getByLabelText('Runde 1: falsch · sicher · Runde 2: richtig · 1000 Punkte · 3 s'),
+      screen.getByLabelText('Runde 1: falsch · sicher · Runde 2: richtig · 1.000 Punkte · 3 s'),
     ).toBeTruthy()
   })
 

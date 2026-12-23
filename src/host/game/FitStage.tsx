@@ -71,13 +71,15 @@ export function FitStage({ children }: { children: ReactNode }) {
 
   return (
     <div ref={outer} className={styles.outer}>
-      <div
-        ref={inner}
-        className={styles.inner}
-        style={{ transform: `translate(-50%, -50%)${scale < 1 ? ` scale(${scale})` : ''}` }}
-        data-scale={scale.toFixed(3)}
-      >
-        {children}
+      <div className={styles.clip}>
+        <div
+          ref={inner}
+          className={styles.inner}
+          style={{ transform: `translate(-50%, -50%)${scale < 1 ? ` scale(${scale})` : ''}` }}
+          data-scale={scale.toFixed(3)}
+        >
+          {children}
+        </div>
       </div>
     </div>
   )

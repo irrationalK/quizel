@@ -152,6 +152,16 @@ describe('LocalGameServer – Beitritt im Teammodus', () => {
     )
   })
 
+  it('von Hand: wer nach dem Start beitritt, kommt ins kleinste Team', async () => {
+    const { server, gameId, pin, list } = await teamGame({ teamAssignment: 'manual' })
+    const mia = await server.player('u1').joinGame(pin, 'Mia')
+    const ben = await server.player('u2').joinGame(pin, 'Ben')
+    await server.host.setPlayerTeam(gameId, mia.playerId, list[0].id)
+    await server.host.setPlayerTeam(gameId, ben.playerId, list[2].id)
+    await server.host.startPhase(gameId, { status: 'question', index: 0, round: 1, durationS: 30 })
+    expect((await server.player('u3').joinGame(pin, 'Zoe')).teamId).toBe(list[1].id)
+  })
+
   it('Einzelspiel mit Kürzel-Liste', async () => {
     const { server, quizId } = setup()
     const { pin } = await server.host.createGame(

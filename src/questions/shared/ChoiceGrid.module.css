@@ -5,8 +5,24 @@
   gap: var(--s4);
 }
 
+/* Richtig/Falsch: nebeneinander; reicht die Breite nicht für das ganze Wort, untereinander */
 .compact {
-  grid-template-columns: repeat(2, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.compact > * {
+  flex: 1 1 0;
+  width: auto;
+  min-width: min-content;
+  padding-inline: var(--s3);
+  gap: var(--s2);
+  overflow-wrap: normal;
+}
+
+.compact > * > * {
+  overflow-wrap: normal;
+  min-width: min-content;
 }
 
 .submit {
