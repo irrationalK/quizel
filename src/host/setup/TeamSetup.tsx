@@ -8,7 +8,7 @@ import {
   type TeamPreset,
   type TeamSpec,
 } from '../../core/teams'
-import { Animal, Input, Segmented, Toggle } from '../../ui'
+import { Animal, Input, Loading, Segmented, Toggle } from '../../ui'
 import { TeamListEditor } from '../teams/TeamListEditor'
 import { AnonymityField, NamesField, type FieldProps } from './SettingsForm'
 import styles from './Setup.module.css'
@@ -204,7 +204,7 @@ function PresetPicker({
   onPreset(id: string | null): void
   disabled: boolean
 }) {
-  if (presets === null) return <p className={styles.muted}>Lade Team-Listen …</p>
+  if (presets === null) return <Loading label="Lade Team-Listen …" shape="field" />
   if (presets.length === 0) {
     return (
       <p className={styles.notice}>
@@ -261,7 +261,7 @@ function CoursePicker({
   onCourse(id: string | null): void
   disabled: boolean
 }) {
-  if (courses === null) return <p className={styles.muted}>Lade Kurslisten …</p>
+  if (courses === null) return <Loading label="Lade Kurslisten …" shape="field" />
   if (courses.length === 0) {
     return (
       <p className={styles.notice}>

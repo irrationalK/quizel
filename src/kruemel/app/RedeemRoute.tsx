@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { Loading } from '../../ui'
 import { errorMessage } from '../backend'
 import { useKruemel } from './context'
-import styles from './Kruemel.module.css'
 import { RedeemForm } from './RedeemForm'
 
 /** Ziel des QR-Codes: #/karte/CODE – Karte einlösen, dann zu „Meine Hausaufgaben“. */
@@ -30,5 +30,5 @@ export function RedeemRoute() {
   }, [backend, code, navigate, setMe])
 
   if (error) return <RedeemForm initialError={error} />
-  return <p className={styles.muted}>Karte wird geprüft …</p>
+  return <Loading label="Karte wird geprüft …" shape="rows" count={2} />
 }

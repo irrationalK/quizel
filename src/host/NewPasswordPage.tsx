@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../app/auth/AuthContext'
 import page from '../app/Page.module.css'
 import { AuthFailure, updatePassword } from '../lib/auth'
-import { Button, Card, Input, ResultBadge } from '../ui'
+import { Button, Card, Input, Loading, ResultBadge } from '../ui'
 
 const MIN_LENGTH = 8
 
@@ -17,7 +17,7 @@ export function NewPasswordPage() {
   const [error, setError] = useState<string>()
 
   if (loading) {
-    return <p className={page.muted}>Lade …</p>
+    return <Loading />
   }
 
   if (!signedIn) {

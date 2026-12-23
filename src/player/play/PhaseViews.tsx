@@ -1,15 +1,25 @@
 import type { AnswerRow, GameRow, PlayerRow, TeamRow } from '../../core/backend'
 import type { GameSettings } from '../../core/settings'
-import { buildSummary, CONFIDENCE_LABELS, resultKind } from '../../core/summary'
+import { buildSummary, CONFIDENCE_LABELS, resultKind, resultPending } from '../../core/summary'
 import type { PublicQuestion, TeamHint } from '../../core/types'
 import { MathText } from '../../math/MathText'
 import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
-import { Animal, Button, Card, ResultBadge, Sticker, SymbolIcon } from '../../ui'
+import { Animal, Button, Card, CountUp, Loading, ResultBadge, Sticker, SymbolIcon } from '../../ui'
 import styles from './Play.module.css'
 import { TimeBar } from './TimeBar'
 
 const points = (n: number) => `${Math.round(n).toLocaleString('de-DE')} Punkte`
+
+/** „+820 Punkte“, zählt beim Erscheinen hoch */
+function Gain({ value }: { value: number }) {
+  return (
+    <>
+      {value > 0 ? '+' : ''}
+      <CountUp value={value} from={0} format={points} />
+    </>
+  )
+}
 
 export function LobbyWait({
   me,
@@ -74,7 +84,7 @@ export function AnsweredWait({
 }) {
   return (
     <div className={styles.center}>
-      <p className={styles.bigIcon} aria-hidden="true">
+      <p className={`${styles.bigIcon} pop-strong`} aria-hidden="true">
         <SymbolIcon kind="check" />
       </p>
       <h2>Antwort gespeichert</h2>
@@ -254,7 +264,7 @@ export function QuestionPlay({
         <QuestionMedia media={question.media} variant="device" className={styles.media} />
       )}
       {!ready ? (
-        <p className={styles.muted}>Lade …</p>
+        <Loading shape="rows" />
       ) : mod ? (
         <mod.PlayerView
           key={`${question.index}:${game.round}`}
@@ -340,6 +350,8 @@ export function RevealPlay({
   const reveal = game.reveal
   const scored = reveal?.correctShare !== null
   const kind = resultKind(answer?.correctness)
+  // Status kommt vor dem eigenen Ergebnis an: nicht kurz „Falsch“ zeigen
+  if (scored && resultPending([answer, round1])) return <Loading label="Wird ausgewertet …" />
   if (question.teamRound && game.round === 2 && scored) {
     // Rückmeldung bezieht sich auf Runde 1 (eigenes Denken), Punkte auf Runde 2
     const feedback = round1?.feedback ?? null
@@ -349,18 +361,17 @@ export function RevealPlay({
           <li>
             <span>Runde 1 (für dich)</span>
             {round1 ? (
-              <ResultBadge kind={resultKind(round1.correctness)} />
+              <ResultBadge pop kind={resultKind(round1.correctness)} />
             ) : (
               <em>keine Antwort</em>
             )}
           </li>
           <li>
             <span>Runde 2 (fürs Team)</span>
-            {answer ? <ResultBadge kind={kind} /> : <em>keine Antwort</em>}
+            {answer ? <ResultBadge pop kind={kind} /> : <em>keine Antwort</em>}
             {answer && settings.scoring && (
               <strong className={styles.roundPoints}>
-                {(answer.points ?? 0) > 0 ? '+' : ''}
-                {points(answer.points ?? 0)}
+                <Gain value={answer.points ?? 0} />
               </strong>
             )}
           </li>
@@ -398,14 +409,13 @@ export function RevealPlay({
         {!answer ? (
           <h2>Keine Antwort abgegeben</h2>
         ) : scored ? (
-          <ResultBadge kind={kind} />
+          <ResultBadge pop kind={kind} />
         ) : (
           <h2>Danke für deine Antwort!</h2>
         )}
         {answer && scored && settings.scoring && (
           <p className={styles.points}>
-            {(answer.points ?? 0) > 0 ? '+' : ''}
-            {points(answer.points ?? 0)}
+            <Gain value={answer.points ?? 0} />
           </p>
         )}
         <AutoSubmittedNote rounds={[answer]} />
@@ -529,7 +539,7 @@ export function FinishedPlay({
               <li key={t.tag}>
                 <span>{t.tag}</span>
                 <span className={styles.tagBar}>
-                  <span style={{ width: `${(t.correct / t.total) * 100}%` }} />
+                  <span className="grow-x" style={{ width: `${(t.correct / t.total) * 100}%` }} />
                 </span>
                 <strong>
                   {t.correct}/{t.total}

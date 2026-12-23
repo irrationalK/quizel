@@ -100,9 +100,3 @@
     transform: translateY(-4px) scale(0.98);
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .menu {
-    animation: none;
-  }
-}

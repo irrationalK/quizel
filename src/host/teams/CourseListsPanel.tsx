@@ -5,7 +5,7 @@ import { courseCodes, parseMembers, validateCourseList, type CourseList } from '
 import { deleteCourseList, listCourseLists, saveCourseList } from '../../lib/courseLists'
 import { countStudents } from '../../lib/kruemel'
 import { KruemelCards } from '../kruemel/KruemelCards'
-import { Button, Card, Input, TextArea, useConfirm } from '../../ui'
+import { Button, Card, Input, Loading, TextArea, Toast, useConfirm } from '../../ui'
 import styles from './Teams.module.css'
 
 type Draft = { id?: string; name: string; text: string }
@@ -121,34 +121,32 @@ export function CourseListsPanel() {
         vollständiger Namen.
       </p>
 
-      {notice && (
-        <div role="status" className={styles.status}>
-          {notice}
-        </div>
-      )}
+      <Toast>{notice}</Toast>
 
       <div className={styles.layout}>
         <div className={page.stack}>
           <Button onClick={() => open({ name: '', text: '' })} disabled={busy}>
             + Neue Kursliste
           </Button>
-          {courses === null && errors.length === 0 && <p className={page.muted}>Lade …</p>}
+          {courses === null && errors.length === 0 && <Loading shape="rows" count={3} />}
           {courses?.length === 0 && <p className={page.muted}>Noch keine Kurslisten.</p>}
-          <ul className={styles.presetList}>
-            {courses?.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  className={styles.presetButton}
-                  aria-current={draft?.id === c.id}
-                  onClick={() => open(toDraft(c))}
-                >
-                  <strong>{c.name}</strong>
-                  <span className={styles.presetMeta}>{courseCodes(c.members).length} Namen</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {courses !== null && (
+            <ul className={`${styles.presetList} fade-in`}>
+              {courses.map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    className={styles.presetButton}
+                    aria-current={draft?.id === c.id}
+                    onClick={() => open(toDraft(c))}
+                  >
+                    <strong>{c.name}</strong>
+                    <span className={styles.presetMeta}>{courseCodes(c.members).length} Namen</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {draft ? (

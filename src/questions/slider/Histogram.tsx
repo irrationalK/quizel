@@ -29,6 +29,7 @@ export function Histogram({
     <figure
       className={`${styles.histogram} ${compact ? styles.compact : ''}`}
       style={{ margin: 0 }}
+      data-reveal={solution ? true : undefined}
     >
       <div className={styles.bars} role="img" aria-label="Verteilung der eingestellten Werte">
         {bins.map((b, i) => (
@@ -38,7 +39,10 @@ export function Histogram({
             title={`${formatValue(b.from, step)}: ${b.count}`}
           >
             {b.count > 0 && <span className={styles.count}>{b.count}</span>}
-            <span className={styles.fill} style={{ height: `${(b.count / top) * 85}%` }} />
+            <span
+              className={`${styles.fill} grow-y`}
+              style={{ height: `${(b.count / top) * 85}%` }}
+            />
           </div>
         ))}
       </div>

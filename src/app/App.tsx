@@ -10,7 +10,7 @@ import { RequireTeacher } from './auth/RequireTeacher'
 import { Layout } from './Layout'
 import { ErrorBoundary } from './ErrorBoundary'
 import { NotFoundPage } from './NotFoundPage'
-import page from './Page.module.css'
+import { Loading } from '../ui'
 import { importWithReload } from './reload'
 
 // Seiten der Lehrkraft erst bei Bedarf laden – SuS-Handys laden so weniger
@@ -122,7 +122,7 @@ function Lazy({
 function Teacher({ children }: { children: ReactNode }) {
   return (
     <RequireTeacher>
-      <Lazy fallback={<p className={page.muted}>Lade …</p>} home="/host">
+      <Lazy fallback={<Loading />} home="/host">
         {children}
       </Lazy>
     </RequireTeacher>
@@ -184,7 +184,7 @@ export function AppRoutes() {
         <Route
           path="play/:gameId"
           element={
-            <Lazy fallback={<p className={page.muted}>Lade Spiel …</p>}>
+            <Lazy fallback={<Loading label="Lade Spiel …" />}>
               <PlayPage />
             </Lazy>
           }

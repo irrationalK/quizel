@@ -22,7 +22,15 @@ export function Countdown({ endsAt, total, offsetMs }: Props) {
   const share = total ? Math.min(1, left / (total * 1000)) : 0
   return (
     <div
-      className={[styles.countdown, seconds <= 5 && styles.urgent].filter(Boolean).join(' ')}
+      // letzte 5 Sekunden: pulsiert bei jeder Sekunde (neues Element startet die Animation)
+      key={seconds <= 5 ? seconds : 'run'}
+      className={[
+        styles.countdown,
+        seconds <= 5 && styles.urgent,
+        seconds > 0 && seconds <= 5 && styles.tick,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       style={{ ['--share' as string]: share }}
       role="timer"
       aria-label={`${seconds} Sekunden übrig`}

@@ -1,0 +1,27 @@
+.toast {
+  position: fixed;
+  bottom: calc(var(--s5) + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: max-content;
+  max-width: min(36rem, calc(100vw - 2 * var(--s4)));
+  padding: var(--s3) var(--s4);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  background: var(--tone);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+  animation: toast-in var(--dur-pop) var(--ease-spring);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+}

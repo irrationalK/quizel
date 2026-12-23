@@ -70,7 +70,7 @@ export function ResultsView({ data, onDelete, busy = false }: Props) {
   const fileBase = `${slugify(game.quizTitle)}-${game.createdAt.slice(0, 10)}`
 
   return (
-    <div className={page.wide}>
+    <div className={`${page.wide} fade-in`}>
       <div className={styles.head}>
         <p className={styles.kicker}>
           <Link to="/host/games">← Auswertungen</Link>
@@ -180,7 +180,11 @@ function TagCard({ results }: { results: GameResults }) {
               </span>
             </span>
             <span className={styles.bar} aria-hidden="true">
-              <span style={{ width: `${Math.round(t.share * 100)}%` }} data-level={t.level} />
+              <span
+                className="grow-x"
+                style={{ width: `${Math.round(t.share * 100)}%` }}
+                data-level={t.level}
+              />
             </span>
             <span className={styles.tagShare}>{percent.format(t.share)}</span>
             <ResultBadge kind={LEVEL[t.level].kind} label={LEVEL[t.level].label} />

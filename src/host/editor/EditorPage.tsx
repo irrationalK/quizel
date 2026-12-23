@@ -6,7 +6,7 @@ import type { QuestionType } from '../../core/types'
 import { canUploadImages, uploadImage } from '../../lib/images'
 import { getQuizDraft, updateQuiz } from '../../lib/quizzes'
 import { ImageUploadContext, type UploadImage } from '../../questions/shared/editor/imageUpload'
-import { Button, Menu } from '../../ui'
+import { Button, Loading, Menu, Toast } from '../../ui'
 import styles from './Editor.module.css'
 import {
   addQuestion,
@@ -114,7 +114,7 @@ export function QuizEditor({ id, load, save }: EditorProps) {
       </div>
     )
   }
-  if (!quiz || !issues) return <p className={page.muted}>Lade Quiz …</p>
+  if (!quiz || !issues) return <Loading label="Lade Quiz …" />
 
   const index = typeof selected === 'number' && selected < quiz.questions.length ? selected : null
   const question = index === null ? null : quiz.questions[index]
@@ -172,7 +172,7 @@ export function QuizEditor({ id, load, save }: EditorProps) {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} fade-in`}>
       <div className={styles.bar}>
         <Link to={libraryPath(folderId)} className={styles.back}>
           ← Bibliothek
@@ -262,14 +262,16 @@ export function QuizEditor({ id, load, save }: EditorProps) {
         />
       </div>
       {picking && <TypePicker onPick={add} onClose={() => setPicking(false)} />}
-      {removed && (
-        <div role="status" className={styles.undo}>
-          <span>Frage {removed.index + 1} gelöscht.</span>
-          <Button tone="paper" size="sm" onClick={undoRemove}>
-            Rückgängig
-          </Button>
-        </div>
-      )}
+      <Toast tone="yellow-soft">
+        {removed && (
+          <>
+            <span>Frage {removed.index + 1} gelöscht.</span>
+            <Button tone="paper" size="sm" onClick={undoRemove}>
+              Rückgängig
+            </Button>
+          </>
+        )}
+      </Toast>
     </div>
   )
 }

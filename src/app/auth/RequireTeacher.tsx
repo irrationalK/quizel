@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { Card } from '../../ui'
+import { Card, Loading } from '../../ui'
 import page from '../Page.module.css'
 import { useAuth } from './AuthContext'
 import { NotTeacherNotice } from './NotTeacherNotice'
@@ -21,7 +21,7 @@ export function RequireTeacher({ children }: { children: ReactNode }) {
     )
   }
   if (loading) {
-    return <p className={page.muted}>Lade …</p>
+    return <Loading />
   }
   if (signedIn && !isTeacher) {
     return <NotTeacherNotice />

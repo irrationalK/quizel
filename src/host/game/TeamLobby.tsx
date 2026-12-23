@@ -9,9 +9,10 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
-import { useState, type HTMLAttributes, type ReactNode } from 'react'
+import { useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
 import type { PlayerRow, TeamRow } from '../../core/backend'
 import { Animal } from '../../ui'
+import { useGlide } from '../../ui/useGlide'
 import styles from './TeamLobby.module.css'
 
 const NONE = 'none'
@@ -31,6 +32,10 @@ type Props = {
 export function TeamLobby({ teams, players, showNames, showUnassigned, onMove }: Props) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
   const [dragging, setDragging] = useState<PlayerRow | null>(null)
+  // Namen gleiten in ihr Team; gerade von Hand abgelegte ploppen dort nur auf
+  const columns = useRef<HTMLDivElement>(null)
+  const placed = useRef<string | null>(null)
+  useGlide(columns, placed)
   const known = new Set(teams.map((t) => t.id))
   const unassigned = players.filter((p) => !p.teamId || !known.has(p.teamId))
 
@@ -43,7 +48,10 @@ export function TeamLobby({ teams, players, showNames, showUnassigned, onMove }:
     if (!e.over) return
     const player = players.find((p) => p.id === e.active.id)
     const target = e.over.id === NONE ? null : String(e.over.id)
-    if (player && (player.teamId ?? null) !== target) onMove(player.id, target)
+    if (player && (player.teamId ?? null) !== target) {
+      placed.current = player.id
+      onMove(player.id, target)
+    }
   }
 
   return (
@@ -53,7 +61,7 @@ export function TeamLobby({ teams, players, showNames, showUnassigned, onMove }:
       onDragEnd={onDragEnd}
       onDragCancel={() => setDragging(null)}
     >
-      <div className={styles.columns}>
+      <div ref={columns} className={styles.columns}>
         {(showUnassigned || unassigned.length > 0) && (
           <Column id={NONE} title="ohne Team" color="sand" icon={null}>
             <Members players={unassigned} showNames={showNames} />
@@ -91,6 +99,7 @@ function Column({
       ref={setNodeRef}
       className={[styles.column, isOver && styles.over].filter(Boolean).join(' ')}
       style={{ ['--team' as string]: `var(--${color ?? 'sand'})` }}
+      data-glide-group={id}
       aria-label={id === NONE ? 'ohne Team' : `Team ${title}`}
     >
       <header className={styles.head}>
@@ -113,7 +122,7 @@ function Members({ players, showNames }: { players: PlayerRow[]; showNames: bool
   return (
     <ul className={styles.members}>
       {players.map((p) => (
-        <li key={p.id}>
+        <li key={p.id} data-glide={p.id}>
           <Chip player={p} />
         </li>
       ))}

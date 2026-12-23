@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import type { GameRow } from '../../core/backend'
@@ -60,6 +60,38 @@ describe('SuS-Robustheit', () => {
     expect(await screen.findByText('Zwei ist gerade.')).toBeTruthy()
     await click(screen.getByRole('button', { name: /Richtig/ }))
     expect(await screen.findByText('Antwort gespeichert')).toBeTruthy()
+  })
+
+  it('Auflösung ohne kurzes „Falsch“, solange das eigene Ergebnis noch lädt', async () => {
+    const { server, pin, gameId } = await startedGame()
+    const me = renderJoin(server, pin, gameId)
+    fireEvent.change(await screen.findByLabelText('Dein Spitzname'), { target: { value: 'Mia' } })
+    await click(screen.getByRole('button', { name: 'Beitreten' }))
+    await click(await screen.findByRole('button', { name: /Richtig/ }))
+    await screen.findByText('Antwort gespeichert')
+
+    // Laden der eigenen Antworten verzögern: der Status ist vorher da
+    const load = me.getMyAnswers.bind(me)
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    me.getMyAnswers = async (id) => {
+      await gate
+      return load(id)
+    }
+    let game = await server.host.getGame(gameId)
+    const step = async () => {
+      await act(async () => {
+        game = await advance({ backend: server.host, game, questions, logicFor: getLogicFor })
+      })
+    }
+    await step() // closed
+    await step() // reveal
+    expect(await screen.findByText('Wird ausgewertet …')).toBeTruthy()
+    expect(document.querySelector('[data-result]')).toBeNull()
+    await act(async () => release())
+    await waitFor(() =>
+      expect(document.querySelector('[data-result]')?.getAttribute('data-result')).toBe('correct'),
+    )
   })
 
   it('schlägt einen Zufallsnamen vor', async () => {

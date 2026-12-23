@@ -1,4 +1,5 @@
 .columns {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
   gap: var(--s3);

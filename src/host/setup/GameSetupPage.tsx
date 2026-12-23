@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import page from '../../app/Page.module.css'
+import { Loading } from '../../ui'
 import type { GameSettings } from '../../core/settings'
 import type { GameSetup } from '../../core/teams'
 import { createHostBackend } from '../../lib/gameBackend'
@@ -50,7 +51,7 @@ export function GameSetupPage() {
           {error}
         </div>
       )}
-      {!quiz && !error && <p className={page.muted}>Lade Quiz …</p>}
+      {!quiz && !error && <Loading label="Lade Quiz …" />}
       {quiz && (
         <>
           <div className={styles.header}>

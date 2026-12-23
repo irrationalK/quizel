@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import { assignmentPhase, scorePercent, type AssignmentPhase } from '../../core/kruemel'
 import { listAssignments, type AssignmentSummary } from '../../lib/kruemel'
-import { Button, Card } from '../../ui'
+import { Button, Card, Loading } from '../../ui'
 import lib from '../library/Library.module.css'
 import setup from '../setup/Setup.module.css'
 import { dateTimeFormat } from './format'
@@ -64,7 +64,7 @@ export function AssignmentsPage({ api = defaultApi, now }: { api?: Api; now?: Da
           {error}
         </div>
       )}
-      {list === null && !error && <p className={page.muted}>Lade Hausaufgaben …</p>}
+      {list === null && !error && <Loading label="Lade Hausaufgaben …" shape="tiles" />}
       {list?.length === 0 && <p className={page.muted}>Noch keine Hausaufgaben.</p>}
       {courses.length > 1 && (
         <label className={setup.selectField} style={{ maxWidth: 320 }}>
@@ -90,49 +90,51 @@ export function AssignmentsPage({ api = defaultApi, now }: { api?: Api; now?: Da
           </Link>
         </p>
       )}
-      <div className={styles.groups}>
-        {GROUPS.map(({ phase, title }) => {
-          const items = shown.filter((a) => assignmentPhase(a.releaseAt, a.dueAt, at) === phase)
-          if (items.length === 0) return null
-          return (
-            <section key={phase} aria-label={title} className={page.stack}>
-              <h2>{title}</h2>
-              <ul className={lib.list}>
-                {items.map((a) => (
-                  <li key={a.id}>
-                    <Card className={lib.quiz}>
-                      <h3>{a.title}</h3>
-                      <p className={lib.meta}>
-                        {a.courseName} · {a.questionCount}{' '}
-                        {a.questionCount === 1 ? 'Frage' : 'Fragen'}
-                      </p>
-                      <p className={lib.meta}>
-                        Freigabe {dateTimeFormat.format(new Date(a.releaseAt))}
-                        <br />
-                        Frist {dateTimeFormat.format(new Date(a.dueAt))}
-                      </p>
-                      {phase !== 'planned' && (
+      {list !== null && (
+        <div className={`${styles.groups} fade-in`}>
+          {GROUPS.map(({ phase, title }) => {
+            const items = shown.filter((a) => assignmentPhase(a.releaseAt, a.dueAt, at) === phase)
+            if (items.length === 0) return null
+            return (
+              <section key={phase} aria-label={title} className={page.stack}>
+                <h2>{title}</h2>
+                <ul className={lib.list}>
+                  {items.map((a) => (
+                    <li key={a.id}>
+                      <Card className={lib.quiz}>
+                        <h3>{a.title}</h3>
                         <p className={lib.meta}>
-                          <strong>
-                            {a.finished} / {a.students} erledigt
-                          </strong>
-                          {a.late > 0 && ` (davon ${a.late} verspätet)`}
-                          {a.averageScore !== null && ` · ⌀ ${scorePercent(a.averageScore)} %`}
+                          {a.courseName} · {a.questionCount}{' '}
+                          {a.questionCount === 1 ? 'Frage' : 'Fragen'}
                         </p>
-                      )}
-                      <div className={lib.actions}>
-                        <Button onClick={() => navigate(`/host/hausaufgaben/${a.id}`)}>
-                          Übersicht
-                        </Button>
-                      </div>
-                    </Card>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        })}
-      </div>
+                        <p className={lib.meta}>
+                          Freigabe {dateTimeFormat.format(new Date(a.releaseAt))}
+                          <br />
+                          Frist {dateTimeFormat.format(new Date(a.dueAt))}
+                        </p>
+                        {phase !== 'planned' && (
+                          <p className={lib.meta}>
+                            <strong>
+                              {a.finished} / {a.students} erledigt
+                            </strong>
+                            {a.late > 0 && ` (davon ${a.late} verspätet)`}
+                            {a.averageScore !== null && ` · ⌀ ${scorePercent(a.averageScore)} %`}
+                          </p>
+                        )}
+                        <div className={lib.actions}>
+                          <Button onClick={() => navigate(`/host/hausaufgaben/${a.id}`)}>
+                            Übersicht
+                          </Button>
+                        </div>
+                      </Card>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

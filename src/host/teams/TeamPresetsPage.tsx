@@ -11,7 +11,7 @@ import {
   type TeamSpec,
 } from '../../core/teams'
 import { deleteTeamPreset, listTeamPresets, saveTeamPreset } from '../../lib/teamPresets'
-import { Animal, Button, Card, Input, Segmented, useConfirm } from '../../ui'
+import { Animal, Button, Card, Input, Loading, Segmented, Toast, useConfirm } from '../../ui'
 import { CourseListsPanel } from './CourseListsPanel'
 import { TeamListEditor } from './TeamListEditor'
 import styles from './Teams.module.css'
@@ -130,41 +130,39 @@ export function TeamPresetsPanel() {
         im richtigen Team. Bitte nur Kürzel eintragen, keine vollständigen Namen.
       </p>
 
-      {notice && (
-        <div role="status" className={styles.status}>
-          {notice}
-        </div>
-      )}
+      <Toast>{notice}</Toast>
 
       <div className={styles.layout}>
         <div className={page.stack}>
           <Button onClick={() => open(emptyDraft())} disabled={busy}>
             + Neue Team-Liste
           </Button>
-          {presets === null && errors.length === 0 && <p className={page.muted}>Lade …</p>}
+          {presets === null && errors.length === 0 && <Loading shape="rows" count={3} />}
           {presets?.length === 0 && <p className={page.muted}>Noch keine Team-Listen.</p>}
-          <ul className={styles.presetList}>
-            {presets?.map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  className={styles.presetButton}
-                  aria-current={draft?.id === p.id}
-                  onClick={() => open({ id: p.id, name: p.name, teams: p.teams })}
-                >
-                  <strong>{p.name}</strong>
-                  <span className={styles.presetAnimals} aria-hidden="true">
-                    {p.teams.map((t, i) => (
-                      <Animal key={i} kind={t.icon} color={`var(--${t.color})`} size={24} />
-                    ))}
-                  </span>
-                  <span className={styles.presetMeta}>
-                    {p.teams.length} Teams · {presetCodes(p.teams).length} Kürzel
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {presets !== null && (
+            <ul className={`${styles.presetList} fade-in`}>
+              {presets.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    className={styles.presetButton}
+                    aria-current={draft?.id === p.id}
+                    onClick={() => open({ id: p.id, name: p.name, teams: p.teams })}
+                  >
+                    <strong>{p.name}</strong>
+                    <span className={styles.presetAnimals} aria-hidden="true">
+                      {p.teams.map((t, i) => (
+                        <Animal key={i} kind={t.icon} color={`var(--${t.color})`} size={24} />
+                      ))}
+                    </span>
+                    <span className={styles.presetMeta}>
+                      {p.teams.length} Teams · {presetCodes(p.teams).length} Kürzel
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {draft ? (

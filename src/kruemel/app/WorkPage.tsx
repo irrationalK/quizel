@@ -5,7 +5,7 @@ import { resultKind } from '../../core/summary'
 import { MathText } from '../../math/MathText'
 import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
-import { Button, Card, ResultBadge, Sticker } from '../../ui'
+import { Button, Card, Loading, ResultBadge, Sticker } from '../../ui'
 import { errorMessage, type MyAttempt, type StudentAssignment } from '../backend'
 import { useKruemel } from './context'
 import { formatDue, percent } from './format'
@@ -28,7 +28,7 @@ function AttemptResult({ attempt }: { attempt: MyAttempt }) {
       : kind === 'partial'
         ? `Teilweise richtig – ${percent(attempt.correctness)}`
         : 'Leider falsch'
-  return <ResultBadge kind={kind} label={label} />
+  return <ResultBadge pop kind={kind} label={label} />
 }
 
 /** Eine Hausaufgabe bearbeiten (#/aufgabe/:id): Frage für Frage, zwei Versuche, dann Lösung. */
@@ -81,7 +81,7 @@ export function WorkPage({ now }: { now?: () => Date }) {
       </>
     )
   }
-  if (!data || !summary) return <p className={styles.muted}>Lade Hausaufgabe …</p>
+  if (!data || !summary) return <Loading label="Lade Hausaufgabe …" />
 
   const { assignment, attempts } = data
   const questions = assignment.questions

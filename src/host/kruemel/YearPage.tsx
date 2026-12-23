@@ -10,7 +10,7 @@ import {
   type YearCell,
 } from '../../core/kruemel'
 import { getCourseYear, type CourseYear } from '../../lib/kruemel'
-import { Button, Card } from '../../ui'
+import { Button, Card, Loading } from '../../ui'
 import { downloadFile, slugify } from '../library/download'
 import lib from '../library/Library.module.css'
 import styles from './Kruemel.module.css'
@@ -65,7 +65,7 @@ export function YearPage({ api = defaultApi, now }: { api?: Api; now?: Date }) {
           {error}
         </div>
       )}
-      {!year && !error && <p className={page.muted}>Lade Jahresübersicht …</p>}
+      {!year && !error && <Loading label="Lade Jahresübersicht …" />}
       {year && (
         <>
           <Card className={page.stack}>

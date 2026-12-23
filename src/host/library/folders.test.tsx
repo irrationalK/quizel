@@ -248,9 +248,9 @@ describe('Bibliothek mit Ordnern', () => {
     const { api } = fakeApi()
     const view = renderLibrary(api)
     await screen.findByText('Bruchrechnung')
-    const grid = screen.getByRole('button', { name: /Kacheln/ })
-    expect(grid.getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: /Liste/ }))
+    const grid = screen.getByRole<HTMLInputElement>('radio', { name: /Kacheln/ })
+    expect(grid.checked).toBe(true)
+    fireEvent.click(screen.getByRole('radio', { name: /Liste/ }))
     expect(localStorage.getItem('quizel.library.view')).toBe('list')
     const row = screen.getByText('Bruchrechnung').closest('li')!
     expect(within(row).getByRole('button', { name: 'Spiel starten' })).toBeTruthy()
@@ -261,7 +261,7 @@ describe('Bibliothek mit Ordnern', () => {
     view.unmount()
     renderLibrary(api)
     await screen.findByText('Bruchrechnung')
-    expect(screen.getByRole('button', { name: /Liste/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /Liste/ }).checked).toBe(true)
     localStorage.removeItem('quizel.library.view')
   })
 

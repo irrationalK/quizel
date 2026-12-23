@@ -7,7 +7,7 @@ import { useTransitionLeft } from '../../lib/useTransitionLeft'
 import { getModule } from '../../questions/registry'
 import { createPlayerBackend } from '../../lib/gameBackend'
 import { useClockOffset } from '../../lib/useClockOffset'
-import { Animal, Button, Card } from '../../ui'
+import { Animal, Button, Card, CountUp, Loading } from '../../ui'
 import { forgetCurrentGame, recallPin, rememberCurrentGame } from '../pinMemory'
 import {
   AnsweredWait,
@@ -93,7 +93,7 @@ export function PlayGame({
   if (!game || !me) {
     return (
       <div className={styles.shell}>
-        <p className={styles.muted}>Lade Spiel …</p>
+        <Loading label="Lade Spiel …" />
       </div>
     )
   }
@@ -135,7 +135,9 @@ export function PlayGame({
           </span>
         )}
         {settings.scoring && game.status !== 'lobby' && (
-          <span className={styles.topScore}>{Math.round(me.score).toLocaleString('de-DE')}</span>
+          <span className={styles.topScore}>
+            <CountUp value={Math.round(me.score)} />
+          </span>
         )}
       </div>
 

@@ -137,6 +137,7 @@
 .bar > span {
   display: block;
   height: 100%;
+  transition: width var(--dur-grow) var(--ease-smooth);
   background: var(--green);
 }
 

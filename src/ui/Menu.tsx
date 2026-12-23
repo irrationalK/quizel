@@ -1,6 +1,15 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import buttonStyles from './Button.module.css'
 import styles from './Menu.module.css'
+import { useSoftExit } from './motion'
 
 export type MenuItem =
   | {
@@ -123,11 +132,10 @@ export function Menu({
         {label}
       </button>
       {open && (
-        <div
-          ref={list}
+        <MenuList
+          listRef={list}
           id={id}
-          role="menu"
-          aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)}
+          label={ariaLabel ?? (typeof label === 'string' ? label : undefined)}
           className={[styles.menu, align === 'start' ? styles.start : styles.end, up && styles.up]
             .filter(Boolean)
             .join(' ')}
@@ -154,8 +162,29 @@ export function Menu({
               )}
             </div>
           ))}
-        </div>
+        </MenuList>
       )}
+    </div>
+  )
+}
+
+function MenuList({
+  listRef,
+  id,
+  label,
+  className,
+  children,
+}: {
+  listRef: RefObject<HTMLDivElement | null>
+  id: string
+  label?: string
+  className: string
+  children: ReactNode
+}) {
+  useSoftExit(listRef)
+  return (
+    <div ref={listRef} id={id} role="menu" aria-label={label} className={className}>
+      {children}
     </div>
   )
 }
