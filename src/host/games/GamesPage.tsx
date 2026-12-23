@@ -126,7 +126,7 @@ export function GamesPage({ api = defaultApi, now }: { api?: Api; now?: Date }) 
         <h1>Auswertungen</h1>
       </div>
       <p className={overview.intro}>
-        Spiele werden 14 Tage nach dem Start automatisch gelöscht. Lade die Auswertung bei Bedarf
+        Spiele werden 28 Tage nach dem Start automatisch gelöscht. Lade die Auswertung bei Bedarf
         vorher als CSV herunter.
       </p>
       {error && (

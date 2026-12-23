@@ -42,7 +42,7 @@ export async function listGames(): Promise<PastGame[]> {
   }))
 }
 
-/** Spiel samt Spielern und Antworten löschen (sonst automatisch nach 14 Tagen). */
+/** Spiel samt Spielern und Antworten löschen (sonst automatisch nach 28 Tagen). */
 export async function deleteGame(id: string): Promise<void> {
   const { error } = await requireSupabase().from('games').delete().eq('id', id)
   if (error) throw new BackendError('unknown', `Löschen fehlgeschlagen: ${error.message}`)

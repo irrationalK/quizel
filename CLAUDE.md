@@ -145,7 +145,7 @@ games (
   phase_started_at timestamptz,
   phase_ends_at timestamptz,
   created_at timestamptz default now(),
-  expires_at timestamptz default now() + interval '14 days'
+  expires_at timestamptz default now() + interval '28 days'
 )
 
 -- Fragen-Schnappschuss je Spiel (mit Lösungen, daher eigene Tabelle: SuS dürfen games lesen)
@@ -261,7 +261,7 @@ answer_drafts (
 
 ### 4.3 Aufräumen
 
-- Spiele haben `expires_at` (Standard 14 Tage). Ein `pg_cron`-Job löscht abgelaufene Spiele täglich (alle abhängigen Daten per `on delete cascade`).
+- Spiele haben `expires_at` (Standard 28 Tage, damit Auswertungen zweiwöchige Ferien überstehen). Ein `pg_cron`-Job löscht abgelaufene Spiele täglich (alle abhängigen Daten per `on delete cascade`).
 - Die Lehrkraft kann ein Spiel jederzeit manuell löschen (nach optionalem CSV-Export).
 
 ---
@@ -851,7 +851,7 @@ Registrierung zentral in `src/questions/registry.ts`. Neue Typen dürfen nichts 
 - Supabase-Projekt in der Region **Frankfurt**.
 - Von SuS werden nur gespeichert: Spitzname/Kürzel, Team, Antworten, Zeitstempel. Keine Klarnamen erforderlich, keine E-Mail, keine IP-Speicherung durch die App.
 - Spitznamen: Länge 2–20 Zeichen, einfache Sperrliste, Lehrkraft kann umbenennen/entfernen. Option „Zufallsnamen“ (z. B. „Schlauer Igel“).
-- Automatische Löschung nach 14 Tagen (siehe 4.3).
+- Automatische Löschung nach 28 Tagen (siehe 4.3).
 - Anonymitätsstufen für sensible Abfragen (siehe 6.5).
 - Schriften und alle Bibliotheken werden mit der App ausgeliefert; **keine externen CDNs**, keine Tracking- oder Analyse-Dienste.
 - Im Frontend **nur** die öffentliche Supabase-URL und der `anon`-Schlüssel. Der `service_role`-Schlüssel kommt **nie** ins Repository oder ins Frontend.
