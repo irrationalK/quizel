@@ -1,0 +1,504 @@
+/* Listen, Detailkopf, Tabelle und Diagnose – gemeinsam für Auswertungen und Hausaufgaben */
+
+/* --- Seitenkopf der Listen --- */
+.pageHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s3) var(--s5);
+}
+
+.pageHead h1 {
+  margin: 0;
+}
+
+.pageTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+}
+
+.intro {
+  margin: calc(-1 * var(--s4)) 0 0;
+  color: var(--muted);
+}
+
+/* --- Zeilen --- */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s4);
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem 11.5rem auto;
+  grid-template-areas: 'text middle aside menu';
+  align-items: center;
+  gap: var(--s2) var(--s5);
+  padding: var(--s3) var(--s4);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition:
+    transform var(--dur) var(--ease-spring),
+    box-shadow var(--dur) var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+/* offenes Menü liegt über den folgenden Zeilen */
+.row:focus-within,
+.row:has([aria-expanded='true']) {
+  z-index: 2;
+}
+
+.rowText {
+  grid-area: text;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rowText h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.rowLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ganze Zeile anklickbar */
+.rowLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--radius) - 3px);
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+.rowLink:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.rowMiddle {
+  grid-area: middle;
+  display: grid;
+  gap: var(--s1);
+}
+
+.rowTags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+}
+
+.rowAside {
+  grid-area: aside;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.rowAside strong {
+  color: var(--ink);
+}
+
+/* Knöpfe liegen über dem Link der Zeile */
+.rowMenu,
+.rowTags button {
+  position: relative;
+  z-index: 1;
+}
+
+.rowMenu {
+  grid-area: menu;
+}
+
+.progress {
+  display: block;
+  height: 14px;
+  background: var(--sand);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.progress > span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+
+.progress > span[data-edge] {
+  border-right: var(--line);
+}
+
+@media (max-width: 860px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'text text menu'
+      'middle aside aside';
+  }
+
+  /* ohne Mitte rückt die rechte Angabe nach links */
+  .rowText + .rowAside {
+    grid-column: 1 / -1;
+  }
+}
+
+.groups {
+  display: grid;
+  gap: var(--s6);
+}
+
+.group {
+  display: grid;
+  gap: var(--s4);
+}
+
+.group h2 {
+  margin: 0;
+}
+
+.small {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+.small strong {
+  color: var(--ink);
+}
+
+/* --- Kopf der Detailseite --- */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s3) var(--s5);
+}
+
+.back {
+  grid-column: 1 / -1;
+  justify-self: start;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.headText {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.headText h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  margin: 0;
+  color: var(--muted);
+}
+
+.meta strong {
+  color: var(--ink);
+}
+
+.headActions {
+  display: flex;
+  gap: var(--s3);
+}
+
+@media (max-width: 640px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-top: var(--s1);
+}
+
+/* Inhalt unter den Reitern */
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+}
+
+/* --- Tabelle Personen × Fragen --- */
+.tableCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  min-width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--s2) var(--s3);
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1.5px solid var(--sand);
+}
+
+.table thead th {
+  font-size: var(--fs-sm);
+  vertical-align: bottom;
+  border-bottom: var(--line);
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table .num {
+  text-align: right;
+}
+
+.table .mid {
+  padding-inline: var(--s2);
+  text-align: center;
+}
+
+/* Name bleibt beim seitlichen Scrollen stehen */
+.table tbody th[scope='row'],
+.table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--paper);
+}
+
+.inactive {
+  color: var(--muted);
+}
+
+.mark {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  font-weight: 800;
+  line-height: 1;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+}
+
+.correct {
+  background: var(--green-soft);
+}
+
+.partial {
+  background: var(--yellow-soft);
+}
+
+.wrong {
+  background: var(--red-soft);
+}
+
+.open {
+  background: var(--blue-soft);
+}
+
+.neutral {
+  background: var(--sand);
+}
+
+.none {
+  color: var(--muted);
+  border-color: transparent;
+}
+
+.extra {
+  margin-left: 3px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.table td[data-highlight] {
+  font-weight: 800;
+  background: var(--red-soft);
+}
+
+/* --- Diagnose nach Themen --- */
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.cardHead h2,
+.cardHead h3 {
+  margin: 0;
+}
+
+.tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s3);
+}
+
+.tags li {
+  display: grid;
+  grid-template-columns: minmax(8em, 14em) 1fr 3.5em 12em;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.tagName {
+  display: flex;
+  flex-direction: column;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.tags li > :last-child {
+  justify-self: start;
+}
+
+.tagShare {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  display: block;
+  height: 1.1em;
+  background: var(--sand);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--red);
+}
+
+.bar > span[data-level='medium'] {
+  background: var(--yellow);
+}
+
+.bar > span[data-level='good'] {
+  background: var(--green);
+}
+
+@media (max-width: 640px) {
+  .tags li {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .tagName {
+    grid-column: 1 / -1;
+  }
+}
+
+/* --- Fragen --- */
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.share {
+  padding: 0 var(--s3);
+  font-weight: 700;
+  background: var(--red-soft);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.share[data-level='medium'] {
+  background: var(--yellow-soft);
+}
+
+.share[data-level='good'] {
+  background: var(--green-soft);
+}
+
+.mistake {
+  padding: var(--s3) var(--s4);
+  background: var(--red-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.details summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reveal {
+  margin-top: var(--s3);
+}
+
+/* Teamrunde und Sicherheitsabfrage */
+.rounds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2);
+  margin: 0;
+}
+
+.revealRounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--s5);
+}
+
+.revealRounds h4 {
+  margin: 0 0 var(--s2);
+}
+
+.sureWrong {
+  margin: 0;
+  padding: var(--s2) var(--s3);
+  background: var(--red-soft);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+}

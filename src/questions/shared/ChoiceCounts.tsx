@@ -22,11 +22,14 @@ export function ChoiceCounts({
   rows,
   reveal = false,
   beamer = false,
+  solo = false,
 }: {
   rows: CountRow[]
   reveal?: boolean
   /** größere Schrift für den Beamer */
   beamer?: boolean
+  /** nur Lösung (✓) und eigene Wahl, ohne Anzahl (Hausaufgabe) */
+  solo?: boolean
 }) {
   const columns = rows[0]?.chips ?? []
   const grid = { '--cols': columns.length } as CSSProperties
@@ -48,6 +51,7 @@ export function ChoiceCounts({
             <li key={row.key} className={`${styles.grid} ${styles.row}`}>
               <div className={styles.label}>{row.label}</div>
               {row.chips.map((c) => {
+                if (solo) return <SoloCell key={c.key} chip={c} />
                 const share = max > 0 ? c.count / max : 0
                 const mineWrong = reveal && !!c.mine && !c.correct
                 const mineRight = reveal && !!c.mine && !!c.correct
@@ -96,6 +100,26 @@ export function ChoiceCounts({
           )
         })}
       </ul>
+    </div>
+  )
+}
+
+/** Hausaufgabe: ✓ richtig, ✗ eigene falsche Wahl, sonst leer („du“ passt auch in schmale Spalten) */
+function SoloCell({ chip: c }: { chip: CountChip }) {
+  if (!c.correct && !c.mine) return <div className={styles.cell} />
+  return (
+    <div className={styles.cell}>
+      <span className={`${styles.chip} ${c.correct ? styles.correct : styles.mineWrong}`}>
+        <span className={styles.srOnly}>{c.label}: </span>
+        <strong aria-label={c.correct ? 'richtig' : 'falsch'}>{c.correct ? '✓' : '✗'}</strong>
+      </span>
+      {c.mine && (
+        <span
+          className={`${styles.mineTag} ${c.correct ? styles.mineTagRight : styles.mineTagWrong}`}
+        >
+          du
+        </span>
+      )}
     </div>
   )
 }

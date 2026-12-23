@@ -103,8 +103,8 @@ anon-/publishable-Schlüssel – **nie** der `service_role`-/secret-Schlüssel.
    where user_id = (select id from auth.users where email = 'lehrkraft@example.org');
    ```
 
-   Bilder werden im Browser auf höchstens 1600 px verkleinert und als WebP gespeichert. In der
-   Bibliothek zeigt „Speicher für Bilder“ den Verbrauch; „Nicht verwendete Bilder löschen“
+   Bilder werden im Browser auf höchstens 1600 px verkleinert und als WebP gespeichert. Unter
+   „Konto“ zeigt „Speicher für Bilder“ den Verbrauch; „Nicht verwendete Bilder löschen“
    entfernt eigene Bilder, die in keinem Quiz mehr vorkommen.
 
 7. **Pausieren verhindern**: Free-Projekte werden nach einer Woche ohne Aktivität pausiert. Der

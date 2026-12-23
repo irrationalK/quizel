@@ -62,6 +62,20 @@
   align-items: start;
 }
 
+/* Ausschnitt eines Graphen: x von | x bis | y von | y bis */
+.viewport {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s3);
+  align-items: start;
+}
+
+@media (max-width: 520px) {
+  .viewport {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .controls {
   display: inline-flex;
   flex: none;
@@ -171,4 +185,62 @@
 /* Eintrag, der gerade auf dem Brett gewählt ist (Anpinnen) */
 .item[data-selected] {
   background: var(--blue-soft);
+}
+
+/* Zahleneingabe: ein Feld je Zeile – Name | Art | Lösung | ↑ ↓ ✕ */
+.fieldTable {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--s1);
+}
+
+.fieldHead,
+.fieldRow {
+  display: grid;
+  grid-template-columns: 5.5rem 8.5rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--s2);
+}
+
+.fieldHead {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.fieldList {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fieldRow > fieldset {
+  padding-top: 2px;
+}
+
+.fieldRow .controls {
+  align-self: start;
+  padding-top: 5px;
+}
+
+@container (max-width: 26rem) {
+  .fieldHead {
+    display: none;
+  }
+
+  .fieldRow {
+    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+    padding-bottom: var(--s3);
+    border-bottom: 1.5px solid var(--sand);
+  }
+
+  .fieldRow > .fieldValue {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+
+  .fieldRow > fieldset {
+    grid-column: 1 / 3;
+  }
 }

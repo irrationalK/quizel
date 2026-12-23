@@ -11,7 +11,7 @@ import {
   type TeamSpec,
 } from '../../core/teams'
 import { deleteTeamPreset, listTeamPresets, saveTeamPreset } from '../../lib/teamPresets'
-import { Animal, Button, Card, Input, Loading, Segmented, Toast, useConfirm } from '../../ui'
+import { Animal, Button, Card, Input, Loading, Menu, Segmented, Toast, useConfirm } from '../../ui'
 import { CourseListsPanel } from './CourseListsPanel'
 import { TeamListEditor } from './TeamListEditor'
 import styles from './Teams.module.css'
@@ -199,9 +199,18 @@ export function TeamPresetsPanel() {
                 Schließen
               </Button>
               {draft.id && (
-                <Button tone="red-soft" onClick={() => void remove()} disabled={busy}>
-                  Löschen
-                </Button>
+                <Menu
+                  label="⋯"
+                  ariaLabel="Weitere Aktionen"
+                  items={[
+                    {
+                      label: 'Löschen',
+                      tone: 'danger',
+                      disabled: busy,
+                      onSelect: () => void remove(),
+                    },
+                  ]}
+                />
               )}
             </div>
           </Card>

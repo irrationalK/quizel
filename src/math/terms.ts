@@ -129,6 +129,19 @@ export function compileTerm(term: string, variables: readonly string[] = ['x']):
   }
 }
 
+/**
+ * Term als LaTeX für die Anzeige (`0.5*x^3 - 4x` wird wie im Heft geschrieben), null bei
+ * ungültigem Term. Malzeichen bleiben nur vor Ziffern stehen (3·4, aber 4x).
+ */
+export function termToTex(term: string, variables: readonly string[] = ['x']): string | null {
+  if (termError(term, variables)) return null
+  return math
+    .parse(term)
+    .toTex({ parenthesis: 'keep', implicit: 'hide' })
+    .replace(/(\\cdot|~)(?!\s*\{?\s*\d)/g, ' ')
+    .replace(/(\d)\.(\d)/g, '$1{,}$2')
+}
+
 /** Fehlermeldung zu einem Term oder null, wenn er gültig ist. */
 export function termError(term: string, variables: readonly string[] = ['x']): string | null {
   try {

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import { deleteGame, loadGameResults, type GameResultData } from '../../lib/gameResults'
 import { Loading, useConfirm } from '../../ui'
+import { usePageTitle } from '../../ui/pageTitle'
 import { ResultsView } from './ResultsView'
 
 /** Auswertung nach dem Spiel (#/host/game/:id/results) */
@@ -13,6 +14,7 @@ export function ResultsPage() {
   const [error, setError] = useState<string | null>(null)
   const { confirm, dialog } = useConfirm()
   const [busy, setBusy] = useState(false)
+  usePageTitle(data && `Auswertung: ${data.game.quizTitle}`)
 
   useEffect(() => {
     let active = true
@@ -51,7 +53,7 @@ export function ResultsPage() {
     return (
       <div className={page.narrow}>
         <p role="alert">{error}</p>
-        <Link to="/host/games">Zu den vergangenen Spielen</Link>
+        <Link to="/host/games">← Auswertungen</Link>
       </div>
     )
   }

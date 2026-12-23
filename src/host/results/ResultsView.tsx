@@ -1,37 +1,32 @@
-import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useState, type ReactNode } from 'react'
 import page from '../../app/Page.module.css'
 import { personRows, summaryRows, toCsv } from '../../core/csv'
+import { playedRange } from '../../core/gameFlow'
 import {
   buildResults,
-  levelFor,
   questionRanges,
   type GameResults,
-  type Level,
+  type PlayerCell,
   type QuestionStats,
 } from '../../core/results'
-import { playedRange } from '../../core/gameFlow'
 import { resolveSettings } from '../../core/settings'
 import { CONFIDENCE_LABELS, isSureWrong, resultKind } from '../../core/summary'
-import { MathText } from '../../math/MathText'
+import { deletionNote } from '../../core/timeLeft'
 import type { GameResultData } from '../../lib/gameResults'
 import { getLogicFor } from '../../questions/logicRegistry'
-import { getModule } from '../../questions/registry'
-import { Button, Card, ResultBadge, Sticker, type ResultKind } from '../../ui'
+import { Button, Card, Menu, Sticker, type ResultKind } from '../../ui'
 import { downloadFile, slugify } from '../library/download'
-import styles from './Results.module.css'
+import { DetailHead } from '../overview/DetailHead'
+import { Diagnosis } from '../overview/Diagnosis'
+import { dateTimeFormat } from '../overview/format'
+import styles from '../overview/Overview.module.css'
+import { QuestionResult } from '../overview/QuestionResult'
+import { MarkCell, QuestionHead, ResultTable } from '../overview/ResultTable'
+import { ResultTabs, type ResultTab } from '../overview/ResultTabs'
 
-const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' })
 const points = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 })
-const dateTimeFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
 const percent = new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 0 })
 const seconds = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 })
-
-const LEVEL: Record<Level, { kind: ResultKind; label: string }> = {
-  good: { kind: 'correct', label: 'sicher' },
-  medium: { kind: 'partial', label: 'teilweise' },
-  low: { kind: 'wrong', label: 'Förderbedarf' },
-}
 
 const CELL: Record<ResultKind, { symbol: string; label: string }> = {
   correct: { symbol: '✓', label: 'richtig' },
@@ -43,11 +38,13 @@ type Props = {
   data: GameResultData
   onDelete?(): void
   busy?: boolean
+  now?: Date
 }
 
 /** Auswertung eines Spiels (CLAUDE.md 9) – Daten kommen von außen (testbar). */
-export function ResultsView({ data, onDelete, busy = false }: Props) {
+export function ResultsView({ data, onDelete, busy = false, now }: Props) {
   const { game } = data
+  const [at] = useState(() => now ?? new Date())
   const results = useMemo(
     () =>
       buildResults({
@@ -67,224 +64,208 @@ export function ResultsView({ data, onDelete, busy = false }: Props) {
   )
   const { settings } = results
   const anonymous = settings.anonymity === 'full'
+  const tabs: ResultTab[] = [
+    ...(anonymous ? [] : ['people' as const]),
+    ...(results.tags.length > 0 || results.teamRound || results.confidence
+      ? ['tags' as const]
+      : []),
+    'questions',
+  ]
+  const [tab, setTab] = useState<ResultTab>(tabs[0])
+  const running = game.status !== 'finished'
+
   const fileBase = `${slugify(game.quizTitle)}-${game.createdAt.slice(0, 10)}`
+  const csvSummary = () =>
+    downloadFile(`${fileBase}-uebersicht.csv`, toCsv(summaryRows(results)), 'text/csv')
+  const csvPeople = () =>
+    downloadFile(`${fileBase}-personen.csv`, toCsv(personRows(results)), 'text/csv')
 
   return (
     <div className={`${page.wide} fade-in`}>
-      <div className={styles.head}>
-        <p className={styles.kicker}>
-          <Link to="/host/games">← Auswertungen</Link>
-        </p>
-        <h1>Auswertung: {game.quizTitle}</h1>
-        <p className={page.muted}>
-          {dateTimeFormat.format(new Date(game.createdAt))} ·{' '}
-          {game.mode === 'team' ? 'Teamspiel' : 'Einzelspiel'} · {results.participants}{' '}
-          {results.participants === 1 ? 'Person' : 'Personen'} ·{' '}
-          {game.status === 'finished' ? 'beendet' : 'läuft noch'} · wird am{' '}
-          {dateFormat.format(new Date(data.expiresAt))} automatisch gelöscht
-        </p>
-        <div className={styles.stickers}>
-          {settings.anonymity === 'full' && (
-            <Sticker tone="blue-soft" rotate={-2}>
-              anonym – nur zusammengefasst
-            </Sticker>
-          )}
-          {settings.anonymity === 'beamer' && (
-            <Sticker tone="blue-soft" rotate={-2}>
-              anonym am Beamer
-            </Sticker>
-          )}
-          {!settings.scoring && (
-            <Sticker tone="sand" rotate={2}>
-              ohne Punkte
-            </Sticker>
-          )}
-        </div>
+      <DetailHead
+        back={{ to: '/host/games', label: 'Auswertungen' }}
+        title={game.quizTitle}
+        meta={
+          <>
+            {dateTimeFormat.format(new Date(game.createdAt))} ·{' '}
+            {game.mode === 'team' ? 'Teamspiel' : 'Einzelspiel'} · {results.participants}{' '}
+            {results.participants === 1 ? 'Person' : 'Personen'}
+            {results.share !== null && results.participants > 0 && (
+              <>
+                {' '}
+                · <strong>{percent.format(results.share)} richtig</strong>
+              </>
+            )}{' '}
+            · {deletionNote(data.expiresAt, at)}
+          </>
+        }
+        actions={
+          <>
+            {anonymous ? (
+              <Button tone="paper" onClick={csvSummary}>
+                CSV Übersicht
+              </Button>
+            ) : (
+              <Menu
+                label="CSV ▾"
+                ariaLabel="CSV herunterladen"
+                items={[
+                  { label: 'CSV je Person', onSelect: csvPeople },
+                  { label: 'CSV Übersicht', onSelect: csvSummary },
+                ]}
+              />
+            )}
+            {onDelete && (
+              <Menu
+                label="⋯"
+                ariaLabel="Weitere Aktionen"
+                items={[{ label: 'Löschen', tone: 'danger', disabled: busy, onSelect: onDelete }]}
+              />
+            )}
+          </>
+        }
+      >
+        {(running || settings.anonymity !== 'off' || !settings.scoring) && (
+          <div className={styles.stickers}>
+            {running && (
+              <Sticker tone="green-soft" rotate={-1}>
+                läuft noch
+              </Sticker>
+            )}
+            {settings.anonymity === 'full' && (
+              <Sticker tone="blue-soft" rotate={-2}>
+                anonym – nur zusammengefasst
+              </Sticker>
+            )}
+            {settings.anonymity === 'beamer' && (
+              <Sticker tone="blue-soft" rotate={-2}>
+                anonym am Beamer
+              </Sticker>
+            )}
+            {!settings.scoring && (
+              <Sticker tone="sand" rotate={2}>
+                ohne Punkte
+              </Sticker>
+            )}
+          </div>
+        )}
         {results.notPlayed.length > 0 && (
-          <p className={page.muted}>
+          <p className={styles.meta}>
             Nicht gespielt (zählen nicht): {results.notPlayed.length === 1 ? 'Frage' : 'Fragen'}{' '}
             {questionRanges(results.notPlayed)} von {data.questions.length}
           </p>
         )}
-        <div className={styles.actions}>
-          <Button
-            onClick={() =>
-              downloadFile(`${fileBase}-uebersicht.csv`, toCsv(summaryRows(results)), 'text/csv')
-            }
-          >
-            CSV Übersicht
-          </Button>
-          {!anonymous && (
-            <Button
-              tone="paper"
-              onClick={() =>
-                downloadFile(`${fileBase}-personen.csv`, toCsv(personRows(results)), 'text/csv')
-              }
-            >
-              CSV je Person
-            </Button>
-          )}
-          {onDelete && (
-            <Button tone="red-soft" disabled={busy} onClick={onDelete}>
-              Spiel löschen
-            </Button>
-          )}
-        </div>
-      </div>
+        {anonymous && (
+          <p className={styles.meta}>
+            Dieses Spiel lief vollständig anonym: Es gibt keine Auswertung je Person.
+          </p>
+        )}
+      </DetailHead>
 
       {results.participants === 0 ? (
         <p className={page.muted}>Bei diesem Spiel hat niemand mitgespielt.</p>
       ) : (
         <>
-          <TagCard results={results} />
-          {results.teamRound && <TeamChangeCard results={results} />}
-          {results.confidence && <ConfidenceCard results={results} />}
-          <section className={page.stack} aria-label="Fragen">
-            <h2>Fragen</h2>
-            {results.questions.map((s) => (
-              <QuestionCard key={s.index} stats={s} />
-            ))}
-          </section>
-          {anonymous ? (
-            <p className={page.muted}>
-              Dieses Spiel lief vollständig anonym: Es gibt keine Auswertung je Person.
-            </p>
-          ) : (
-            <PersonTable results={results} />
-          )}
+          {tabs.length > 1 && <ResultTabs tabs={tabs} value={tab} onChange={setTab} />}
+          <div key={tab} className={`${styles.panel} fade-in`}>
+            {tab === 'people' && <PersonTable results={results} />}
+            {tab === 'tags' && (
+              <>
+                <Diagnosis
+                  title={`Diagnose nach Themen${results.teamRound ? ' (Runde 1, allein)' : ''}`}
+                  tags={results.tags}
+                  share={results.share}
+                  basis=" (Teilpunkte anteilig, keine Antwort zählt als falsch)"
+                />
+                {results.confidence && <ConfidenceCard results={results} />}
+                {results.teamRound && <TeamChangeCard results={results} />}
+              </>
+            )}
+            {tab === 'questions' &&
+              results.questions.map((s) => <Question key={s.index} stats={s} />)}
+          </div>
         </>
       )}
     </div>
   )
 }
 
-function TagCard({ results }: { results: GameResults }) {
-  if (results.tags.length === 0) return null
+function Question({ stats: s }: { stats: QuestionStats }) {
   return (
-    <Card className={page.stack}>
-      <div className={styles.cardHead}>
-        <h2>Diagnose nach Themen{results.teamRound ? ' (Runde 1, allein)' : ''}</h2>
-        {results.share !== null && (
-          <Sticker tone="yellow" rotate={2}>
-            gesamt {percent.format(results.share)} richtig
-          </Sticker>
-        )}
-      </div>
-      <ul className={styles.tags}>
-        {results.tags.map((t) => (
-          <li key={t.tag} data-level={t.level}>
-            <span className={styles.tagName}>
-              {t.tag}
-              <span className={styles.small}>
-                {t.questions} {t.questions === 1 ? 'Frage' : 'Fragen'}
-              </span>
+    <QuestionResult
+      stats={s}
+      share={s.share}
+      sharePrefix={s.round2 ? 'Runde 1: ' : ''}
+      rounds={['Runde 1 · allein', 'Runde 2 · im Team']}
+      roundsNote=" (Runde 2, Runde 1 zum Vergleich)"
+      compare={
+        s.round2 && (
+          <p className={styles.rounds}>
+            <span>
+              Runde 1 (allein): <strong>{percent.format(s.share ?? 0)}</strong>
             </span>
-            <span className={styles.bar} aria-hidden="true">
-              <span
-                className="grow-x"
-                style={{ width: `${Math.round(t.share * 100)}%` }}
-                data-level={t.level}
-              />
+            <span aria-hidden="true">→</span>
+            <span>
+              Runde 2 (Team): <strong>{percent.format(s.round2.share)}</strong>
             </span>
-            <span className={styles.tagShare}>{percent.format(t.share)}</span>
-            <ResultBadge kind={LEVEL[t.level].kind} label={LEVEL[t.level].label} />
-          </li>
-        ))}
-      </ul>
-      <p className={styles.small}>
-        Anteil richtig im Kurs (Teilpunkte anteilig, keine Antwort zählt als falsch): ab 75 %
-        sicher, ab 50 % teilweise, darunter Förderbedarf.
-      </p>
-    </Card>
-  )
-}
-
-function QuestionCard({ stats: s }: { stats: QuestionStats }) {
-  const mod = getModule(s.question.type)
-  const q = s.publicQuestion
-  return (
-    <Card className={styles.question}>
-      <div className={styles.cardHead}>
-        <h3>
-          Frage {s.index + 1} <span className={styles.small}>· {s.typeLabel}</span>
-        </h3>
-        {s.share !== null && (
-          <span className={styles.share} data-level={levelFor(s.share)}>
-            {s.round2 ? 'Runde 1: ' : ''}
-            {percent.format(s.share)} richtig
-          </span>
-        )}
-      </div>
-      {s.round2 && (
-        <p className={styles.rounds}>
-          <span>
-            Runde 1 (allein): <strong>{percent.format(s.share ?? 0)}</strong>
-          </span>
-          <span aria-hidden="true">→</span>
-          <span>
-            Runde 2 (Team): <strong>{percent.format(s.round2.share)}</strong>
-          </span>
-          <span>
-            · {s.round2.improved} verbessert ({percent.format(s.round2.improved / s.participants)})
-            {s.round2.worsened > 0 && ` · ${s.round2.worsened} verschlechtert`}
-          </span>
-        </p>
-      )}
-      <MathText block text={s.question.prompt} />
-      <p className={styles.small}>
-        {s.answered} von {s.participants} haben geantwortet
-        {s.fullyCorrect !== null &&
+            <span>
+              · {s.round2.improved} verbessert ({percent.format(s.round2.improved / s.participants)}
+              ){s.round2.worsened > 0 && ` · ${s.round2.worsened} verschlechtert`}
+            </span>
+          </p>
+        )
+      }
+      facts={[
+        `${s.answered} von ${s.participants} haben geantwortet`,
+        s.fullyCorrect !== null &&
           s.answered > 0 &&
-          ` · ${percent.format(s.fullyCorrect)} der Antworten vollständig richtig`}
-        {s.avgResponseMs !== null && ` · ⌀ ${seconds.format(s.avgResponseMs / 1000)} s`}
-        {s.question.tags?.length ? ` · Themen: ${s.question.tags.join(', ')}` : ''}
-      </p>
+          `${percent.format(s.fullyCorrect)} der Antworten vollständig richtig`,
+        s.avgResponseMs !== null && `⌀ ${seconds.format(s.avgResponseMs / 1000)} s`,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+    >
       {s.sureWrong > 0 && (
         <p className={styles.sureWrong}>
           <strong>{s.sureWrong}× falsch, aber sicher</strong> – Hinweis auf eine Fehlvorstellung
         </p>
       )}
-      {s.topMistake && (
-        <div className={styles.mistake}>
-          <strong>Häufigster Fehler ({s.topMistake.count}×):</strong>{' '}
-          <MathText text={s.topMistake.text} />
-        </div>
-      )}
-      {mod && (
-        <details className={styles.details}>
-          <summary>
-            {s.scored ? 'Verteilung und Lösung' : 'Verteilung'}
-            {s.round2 ? ' (Runde 2, Runde 1 zum Vergleich)' : ''}
-          </summary>
-          <div className={styles.reveal}>
-            {s.reveal.round1 ? (
-              <div className={styles.revealRounds}>
-                <section>
-                  <h4>Runde 1 · allein</h4>
-                  <mod.RevealView
-                    question={q}
-                    data={q.data}
-                    reveal={{
-                      ...s.reveal,
-                      distribution: s.reveal.round1.distribution,
-                      correctShare: s.reveal.round1.correctShare,
-                    }}
-                    compact
-                  />
-                </section>
-                <section>
-                  <h4>Runde 2 · im Team</h4>
-                  <mod.RevealView question={q} data={q.data} reveal={s.reveal} compact />
-                </section>
-              </div>
-            ) : (
-              <mod.RevealView question={q} data={q.data} reveal={s.reveal} />
-            )}
-          </div>
-        </details>
-      )}
-    </Card>
+    </QuestionResult>
   )
+}
+
+/** Ergebnis einer Person bei einer Frage, mit Teamrunde auch Runde 2 */
+function PersonCell({ cell, withPoints }: { cell: PlayerCell; withPoints: boolean }) {
+  if (!cell) return <MarkCell tone="none" label="keine Antwort" />
+  const kind = resultKind(cell.correctness)
+  const kind2 =
+    cell.correctness2 === undefined
+      ? null
+      : cell.correctness2 === null
+        ? 'none'
+        : resultKind(cell.correctness2)
+  const sure = isSureWrong(cell)
+  const label = [
+    (kind2 ? 'Runde 1: ' : '') +
+      (kind === 'partial' && cell.correctness !== null
+        ? percent.format(cell.correctness)
+        : CELL[kind].label),
+    cell.confidence ? CONFIDENCE_LABELS[cell.confidence] : null,
+    kind2 ? `Runde 2: ${kind2 === 'none' ? 'keine Antwort' : CELL[kind2].label}` : null,
+    withPoints && cell.points !== null ? `${points.format(cell.points)} Punkte` : null,
+    cell.responseMs !== null ? `${seconds.format(cell.responseMs / 1000)} s` : null,
+    cell.autoSubmitted ? 'nicht abgeschickt, letzter Stand gewertet' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const extra: ReactNode = [
+    sure && '!',
+    cell.autoSubmitted && '*',
+    kind2 && `→${kind2 === 'none' ? '–' : CELL[kind2].symbol}`,
+  ]
+    .filter(Boolean)
+    .join('')
+  return <MarkCell tone={kind} label={label} extra={extra} />
 }
 
 function PersonTable({ results }: { results: GameResults }) {
@@ -292,105 +273,51 @@ function PersonTable({ results }: { results: GameResults }) {
   const withTeam = results.players.some((p) => p.team)
   const withPoints = results.settings.scoring
   return (
-    <Card className={page.stack}>
-      <h2>Ergebnisse je Person</h2>
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col">Spitzname</th>
-              {withTeam && <th scope="col">Team</th>}
-              {withPoints && (
-                <th scope="col" className={styles.num}>
-                  Punkte
-                </th>
-              )}
-              <th scope="col" className={styles.num}>
-                Richtig
-              </th>
-              {scored.map((s) => (
-                <th key={s.index} scope="col" title={s.typeLabel} className={styles.qcol}>
-                  F{s.index + 1}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {results.players.map((p) => (
-              <tr key={p.player.id}>
-                <th scope="row">{p.player.nickname}</th>
-                {withTeam && <td>{p.team?.name ?? '–'}</td>}
-                {withPoints && <td className={styles.num}>{points.format(p.score)}</td>}
-                <td className={styles.num}>
-                  {p.correct} / {scored.length}
-                </td>
-                {scored.map((s) => {
-                  const cell = p.cells[s.index]
-                  if (!cell) {
-                    return (
-                      <td key={s.index} className={styles.cell} title="keine Antwort">
-                        –
-                      </td>
-                    )
-                  }
-                  const kind = resultKind(cell.correctness)
-                  const c = CELL[kind]
-                  const kind2 =
-                    cell.correctness2 === undefined
-                      ? null
-                      : cell.correctness2 === null
-                        ? 'none'
-                        : resultKind(cell.correctness2)
-                  const sure = isSureWrong(cell)
-                  const detail = [
-                    (kind2 ? 'Runde 1: ' : '') +
-                      (kind === 'partial' && cell.correctness !== null
-                        ? percent.format(cell.correctness)
-                        : c.label),
-                    cell.confidence ? CONFIDENCE_LABELS[cell.confidence] : null,
-                    kind2
-                      ? `Runde 2: ${kind2 === 'none' ? 'keine Antwort' : CELL[kind2].label}`
-                      : null,
-                    withPoints && cell.points !== null
-                      ? `${points.format(cell.points)} Punkte`
-                      : null,
-                    cell.responseMs !== null ? `${seconds.format(cell.responseMs / 1000)} s` : null,
-                    cell.autoSubmitted ? 'nicht abgeschickt, letzter Stand gewertet' : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')
-                  return (
-                    <td
-                      key={s.index}
-                      className={styles.cell}
-                      data-result={kind}
-                      title={detail}
-                      aria-label={detail}
-                      data-sure-wrong={sure || undefined}
-                    >
-                      {c.symbol}
-                      {sure && <span className={styles.sureMark}>!</span>}
-                      {cell.autoSubmitted && <span className={styles.autoMark}>*</span>}
-                      {kind2 && (
-                        <span className={styles.round2}>
-                          →{kind2 === 'none' ? '–' : CELL[kind2].symbol}
-                        </span>
-                      )}
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className={styles.small}>
-        ✓ richtig · ½ teilweise richtig · ✗ falsch · – keine Antwort
-        {results.teamRound && ' · →✓ Ergebnis in Runde 2 (Team)'}
-        {results.confidence && ' · ! falsch, aber sicher'}
-        {results.autoSubmitted && ' · * nicht abgeschickt, letzter Stand gewertet'}
-      </p>
-    </Card>
+    <ResultTable
+      label="Ergebnisse je Person"
+      head={
+        <>
+          <th scope="col">Name</th>
+          {withTeam && <th scope="col">Team</th>}
+          {withPoints && (
+            <th scope="col" className={styles.num}>
+              Punkte
+            </th>
+          )}
+          <th scope="col" className={styles.num}>
+            Richtig
+          </th>
+          {scored.map((s) => (
+            <QuestionHead key={s.index} index={s.index} title={s.typeLabel} />
+          ))}
+        </>
+      }
+      legend={
+        <>
+          ✓ richtig · ½ teilweise richtig · ✗ falsch · – keine Antwort
+          {results.teamRound && ' · →✓ Ergebnis in Runde 2 (Team)'}
+          {results.confidence && ' · ! falsch, aber sicher'}
+          {results.autoSubmitted && ' · * nicht abgeschickt, letzter Stand gewertet'}
+        </>
+      }
+    >
+      {results.players.map((p) => (
+        <tr key={p.player.id}>
+          <th scope="row">{p.player.nickname}</th>
+          {withTeam && <td>{p.team?.name ?? '–'}</td>}
+          {withPoints && <td className={styles.num}>{points.format(p.score)}</td>}
+          <td
+            className={styles.num}
+            title={`${p.correct} von ${scored.length} Fragen vollständig richtig`}
+          >
+            {p.cells.some(Boolean) ? percent.format(p.share) : '–'}
+          </td>
+          {scored.map((s) => (
+            <PersonCell key={s.index} cell={p.cells[s.index]} withPoints={withPoints} />
+          ))}
+        </tr>
+      ))}
+    </ResultTable>
   )
 }
 

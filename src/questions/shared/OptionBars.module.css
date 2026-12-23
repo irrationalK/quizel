@@ -22,6 +22,15 @@
   grid-template-columns: minmax(8em, 2fr) 3fr auto;
 }
 
+/* ohne Balken und Anzahl */
+.solo {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.solo.noMarker {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .dim {
   opacity: 0.45;
   box-shadow: none;
@@ -112,10 +121,10 @@
 }
 
 @media (max-width: 520px) {
-  .row {
+  .row:not(.solo) {
     grid-template-columns: auto 1fr auto;
   }
-  .noMarker {
+  .noMarker:not(.solo) {
     grid-template-columns: 1fr auto;
   }
   .barTrack {

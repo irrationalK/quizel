@@ -10,6 +10,7 @@ export function SliderRevealView({
   reveal,
   myAnswer,
   compact,
+  solo,
 }: RevealViewProps<SliderPublic, SliderAnswer>) {
   const solution = reveal.solution as SliderSolution
   const name = data.liveGraph?.parameter
@@ -21,7 +22,7 @@ export function SliderRevealView({
       {myAnswer && ` · du: ${formatValue(myAnswer.value, data.step)}`}
     </p>
   )
-  const histogram = (
+  const histogram = !solo && (
     <Histogram
       distribution={reveal.distribution}
       min={data.min}

@@ -15,6 +15,7 @@ export function MatchRevealView({
   reveal,
   myAnswer,
   compact,
+  solo,
 }: RevealViewProps<MatchPublic, MatchAnswer>) {
   const solution = Array.isArray(reveal.solution) ? (reveal.solution as number[]) : []
   const mine = new Map(myAnswer?.pairs ?? [])
@@ -32,6 +33,7 @@ export function MatchRevealView({
       )}
       <ChoiceCounts
         beamer={!compact}
+        solo={solo}
         reveal
         rows={data.left.map((c, l) => ({
           key: String(l),

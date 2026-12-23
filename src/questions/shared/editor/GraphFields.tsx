@@ -50,7 +50,7 @@ export function GraphFields({
 
   return (
     <div className={styles.section}>
-      <div className={styles.row}>
+      <div className={styles.viewport}>
         <NumberInput label="x von" value={x0} onChange={(n) => setViewport(0, n)} />
         <NumberInput label="x bis" value={x1} onChange={(n) => setViewport(1, n)} />
         <NumberInput label="y von" value={y0} onChange={(n) => setViewport(2, n)} />

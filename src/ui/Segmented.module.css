@@ -77,7 +77,7 @@
   font-size: var(--fs-sm);
 }
 
-.compact .legend {
+.noLabel .legend {
   position: absolute;
   width: 1px;
   height: 1px;

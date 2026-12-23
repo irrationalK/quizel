@@ -29,11 +29,20 @@ type Props = {
   index: number
   count: number
   errors: readonly string[]
+  initialView?: PreviewView
 }
 
 /** Live-Vorschau der ausgewählten Frage (CLAUDE.md 7.5) – echte Ansichten im iframe */
-export function PreviewPanel({ title, settings, question, index, count, errors }: Props) {
-  const [view, setView] = useState<PreviewView>('beamer')
+export function PreviewPanel({
+  title,
+  settings,
+  question,
+  index,
+  count,
+  errors,
+  initialView = 'beamer',
+}: Props) {
+  const [view, setView] = useState<PreviewView>(initialView)
   const [phase, setPhase] = useState<PreviewPhase>('question')
   const frame = useRef<HTMLIFrameElement>(null)
   const box = useRef<HTMLDivElement>(null)

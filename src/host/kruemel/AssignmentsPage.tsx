@@ -2,12 +2,16 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import { assignmentPhase, scorePercent, type AssignmentPhase } from '../../core/kruemel'
-import { listAssignments, type AssignmentSummary } from '../../lib/kruemel'
-import { Button, Card, Loading } from '../../ui'
+import { daysUntil, timeLeft } from '../../core/timeLeft'
+import { deleteAssignment, listAssignments, type AssignmentSummary } from '../../lib/kruemel'
+import { Loading, Toast, useConfirm } from '../../ui'
+import { useNotice } from '../../ui/useNotice'
 import lib from '../library/Library.module.css'
+import { dateTimeFormat, dayFormat, timeFormat } from '../overview/format'
+import overview from '../overview/Overview.module.css'
+import { OverviewList, OverviewRow, Progress } from '../overview/OverviewRow'
 import setup from '../setup/Setup.module.css'
-import { dateTimeFormat } from './format'
-import styles from './Kruemel.module.css'
+import { deleteQuestion } from './deleteQuestion'
 
 const GROUPS: { phase: AssignmentPhase; title: string }[] = [
   { phase: 'running', title: 'Läuft' },
@@ -15,16 +19,47 @@ const GROUPS: { phase: AssignmentPhase; title: string }[] = [
   { phase: 'over', title: 'Abgelaufen' },
 ]
 
-type Api = { listAssignments(): Promise<AssignmentSummary[]> }
-const defaultApi: Api = { listAssignments }
+type Api = {
+  listAssignments(): Promise<AssignmentSummary[]>
+  deleteAssignment(id: string): Promise<void>
+}
+const defaultApi: Api = { listAssignments, deleteAssignment }
+
+/** Rechts in der Zeile: Frist (läuft: mit Restzeit), geplant auch die Freigabe */
+function Dates({ a, phase, now }: { a: AssignmentSummary; phase: AssignmentPhase; now: Date }) {
+  const due = new Date(a.dueAt)
+  const release = new Date(a.releaseAt)
+  const full = `Freigabe ${dateTimeFormat.format(release)} · Frist ${dateTimeFormat.format(due)}`
+  if (phase === 'planned')
+    return (
+      <span title={full}>
+        Freigabe <strong>{dayFormat.format(release)}</strong>
+        <br />
+        Frist {dayFormat.format(due)}
+      </span>
+    )
+  if (phase === 'over') return <span title={full}>Frist {dayFormat.format(due)}</span>
+  return (
+    <span title={full}>
+      Frist <strong>{dayFormat.format(due)}</strong>
+      <br />
+      {daysUntil(a.dueAt, now) <= 0
+        ? `heute, ${timeFormat.format(due)} Uhr`
+        : timeLeft(a.dueAt, now)}
+    </span>
+  )
+}
 
 /** Alle Hausaufgaben (#/host/hausaufgaben), gruppiert nach geplant / läuft / abgelaufen. */
 export function AssignmentsPage({ api = defaultApi, now }: { api?: Api; now?: Date }) {
+  const { confirm, dialog } = useConfirm()
   const navigate = useNavigate()
   const [at] = useState(() => now ?? new Date())
   const [list, setList] = useState<AssignmentSummary[] | null>(null)
   const [course, setCourse] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useNotice()
+  const [busyId, setBusyId] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -52,89 +87,118 @@ export function AssignmentsPage({ api = defaultApi, now }: { api?: Api; now?: Da
       : undefined
   const shown = (list ?? []).filter((a) => !course || a.courseListId === course)
 
+  async function onDelete(a: AssignmentSummary) {
+    if (!(await confirm(deleteQuestion(a.title, a.courseName)))) return
+    setBusyId(a.id)
+    try {
+      await api.deleteAssignment(a.id)
+      setList((l) => l?.filter((x) => x.id !== a.id) ?? null)
+      setNotice(`Die Hausaufgabe „${a.title}“ wurde gelöscht.`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Löschen fehlgeschlagen.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   return (
     <div className={page.wide}>
-      <h1>Hausaufgaben</h1>
-      <p className={page.muted}>
-        Hausaufgaben gibst du in der Bibliothek bei einem Quiz auf („Als Hausaufgabe“). Die Kinder
-        melden sich mit ihrer Lernkrümel-Karte an (Kurslisten → Kursliste → Lernkrümel-Karten).
+      <div className={overview.pageHead}>
+        <h1>Hausaufgaben</h1>
+        <div className={overview.pageTools}>
+          {yearCourse && (
+            <Link to={`/host/hausaufgaben/kurs/${yearCourse[0]}`}>
+              Jahresübersicht {yearCourse[1]}
+            </Link>
+          )}
+          {courses.length > 1 && (
+            <select
+              className={setup.select}
+              aria-label="Kurs"
+              value={course}
+              onChange={(e) => setCourse(e.target.value)}
+            >
+              <option value="">Alle Kurse</option>
+              {courses.map(([cid, name]) => (
+                <option key={cid} value={cid}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      </div>
+      <p className={overview.intro}>
+        Neue Hausaufgabe: in der <Link to="/host">Bibliothek</Link> beim Quiz auf „Als Hausaufgabe“.
+        Die Kinder melden sich mit ihrer Lernkrümel-Karte an, die druckst du unter{' '}
+        <Link to="/host/teams">Kurslisten</Link>.
       </p>
       {error && (
         <div role="alert" className={lib.errors}>
           {error}
         </div>
       )}
-      {list === null && !error && <Loading label="Lade Hausaufgaben …" shape="tiles" />}
+      <Toast>{notice}</Toast>
+      {list === null && !error && <Loading label="Lade Hausaufgaben …" shape="rows" />}
       {list?.length === 0 && <p className={page.muted}>Noch keine Hausaufgaben.</p>}
-      {courses.length > 1 && (
-        <label className={setup.selectField} style={{ maxWidth: 320 }}>
-          <span className={setup.selectLabel}>Kurs</span>
-          <select
-            className={setup.select}
-            value={course}
-            onChange={(e) => setCourse(e.target.value)}
-          >
-            <option value="">Alle Kurse</option>
-            {courses.map(([cid, name]) => (
-              <option key={cid} value={cid}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {yearCourse && (
-        <p>
-          <Link to={`/host/hausaufgaben/kurs/${yearCourse[0]}`}>
-            Jahresübersicht {yearCourse[1]} →
-          </Link>
-        </p>
-      )}
       {list !== null && (
-        <div className={`${styles.groups} fade-in`}>
+        <div className={`${overview.groups} fade-in`}>
           {GROUPS.map(({ phase, title }) => {
             const items = shown.filter((a) => assignmentPhase(a.releaseAt, a.dueAt, at) === phase)
             if (items.length === 0) return null
             return (
-              <section key={phase} aria-label={title} className={page.stack}>
+              <section key={phase} aria-label={title} className={overview.group}>
                 <h2>{title}</h2>
-                <ul className={lib.list}>
+                <OverviewList>
                   {items.map((a) => (
-                    <li key={a.id}>
-                      <Card className={lib.quiz}>
-                        <h3>{a.title}</h3>
-                        <p className={lib.meta}>
-                          {a.courseName} · {a.questionCount}{' '}
-                          {a.questionCount === 1 ? 'Frage' : 'Fragen'}
-                        </p>
-                        <p className={lib.meta}>
-                          Freigabe {dateTimeFormat.format(new Date(a.releaseAt))}
-                          <br />
-                          Frist {dateTimeFormat.format(new Date(a.dueAt))}
-                        </p>
-                        {phase !== 'planned' && (
-                          <p className={lib.meta}>
-                            <strong>
-                              {a.finished} / {a.students} erledigt
-                            </strong>
-                            {a.late > 0 && ` (davon ${a.late} verspätet)`}
-                            {a.averageScore !== null && ` · ⌀ ${scorePercent(a.averageScore)} %`}
-                          </p>
-                        )}
-                        <div className={lib.actions}>
-                          <Button onClick={() => navigate(`/host/hausaufgaben/${a.id}`)}>
-                            Übersicht
-                          </Button>
-                        </div>
-                      </Card>
-                    </li>
+                    <OverviewRow
+                      key={a.id}
+                      to={`/host/hausaufgaben/${a.id}`}
+                      title={a.title}
+                      meta={`${a.courseName} · ${a.questionCount} ${a.questionCount === 1 ? 'Frage' : 'Fragen'}`}
+                      middle={
+                        phase === 'planned' ? (
+                          <span className={overview.small}>noch nicht freigegeben</span>
+                        ) : (
+                          <>
+                            <Progress value={a.finished} max={a.students} />
+                            <span className={overview.small}>
+                              <strong>
+                                {a.finished} / {a.students} erledigt
+                              </strong>
+                              {a.late > 0 && ` · ${a.late} verspätet`}
+                              {a.averageScore !== null &&
+                                ` · ⌀\u00a0${scorePercent(a.averageScore)}\u00a0%`}
+                            </span>
+                          </>
+                        )
+                      }
+                      aside={<Dates a={a} phase={phase} now={at} />}
+                      menu={[
+                        {
+                          label: 'Übersicht öffnen',
+                          onSelect: () => navigate(`/host/hausaufgaben/${a.id}`),
+                        },
+                        {
+                          label: 'Bearbeiten',
+                          onSelect: () => navigate(`/host/hausaufgaben/${a.id}/bearbeiten`),
+                        },
+                        {
+                          label: 'Löschen',
+                          tone: 'danger',
+                          disabled: busyId === a.id,
+                          onSelect: () => void onDelete(a),
+                        },
+                      ]}
+                    />
                   ))}
-                </ul>
+                </OverviewList>
               </section>
             )
           })}
         </div>
       )}
+      {dialog}
     </div>
   )
 }

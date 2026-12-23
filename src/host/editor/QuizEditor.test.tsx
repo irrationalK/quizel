@@ -28,6 +28,12 @@ function setup() {
   return { save }
 }
 
+/** Duplizieren bzw. Löschen im Menü der Frage */
+function questionAction(n: number, item: string) {
+  fireEvent.click(screen.getByRole('button', { name: `Aktionen für Frage ${n}` }))
+  fireEvent.click(screen.getByRole('menuitem', { name: item }))
+}
+
 describe('Quiz-Editor', () => {
   it('bearbeitet eine Frage und speichert automatisch', async () => {
     const { save } = setup()
@@ -108,22 +114,56 @@ describe('Quiz-Editor', () => {
     const list = screen.getByRole('navigation', { name: 'Fragen' })
     expect(within(list).getAllByRole('listitem')).toHaveLength(2)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Duplizieren' }))
+    questionAction(2, 'Duplizieren')
     expect(screen.getByRole('heading', { name: /Frage 3/ })).toBeTruthy()
     expect(within(list).getAllByRole('listitem')).toHaveLength(3)
 
     // Löschen ohne Rückfrage, dafür kurz „Rückgängig“
-    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    questionAction(3, 'Löschen')
     expect(within(list).getAllByRole('listitem')).toHaveLength(2)
     expect(screen.getByText('Frage 3 gelöscht.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }))
     expect(within(list).getAllByRole('listitem')).toHaveLength(3)
     expect(screen.queryByRole('button', { name: 'Rückgängig' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Löschen' }))
+    questionAction(3, 'Löschen')
     expect(within(list).getAllByRole('listitem')).toHaveLength(2)
 
     // Reihenfolge per Pfeil
     fireEvent.click(screen.getByRole('button', { name: 'Frage 2 nach oben' }))
     expect(within(list).getAllByRole('listitem')[0].textContent).toContain('Richtig oder falsch')
+  })
+
+  it('zeigt zugeklappte Bereiche mit Kurzfassung', async () => {
+    setup()
+    await screen.findByLabelText('Antwort A')
+    const more = screen.getByText('Weitere Angaben').closest('details')!
+    expect(more.open).toBe(false)
+    expect(more.querySelector('summary')!.textContent).toContain('30 s · 1.000 Punkte')
+    fireEvent.change(screen.getByLabelText('Zeitlimit (Sekunden)'), { target: { value: '60' } })
+    fireEvent.change(screen.getByLabelText('Themen'), { target: { value: 'Nullstellen' } })
+    expect(more.querySelector('summary')!.textContent).toContain(
+      '60 s · 1.000 Punkte · Nullstellen',
+    )
+    const media = screen.getByText('Graph oder Bild', { selector: 'summary span' })
+    expect(media.closest('summary')!.textContent).toContain('ohne')
+  })
+
+  it('schmaler Bildschirm: Vorschau als Fenster über die Leiste unten', async () => {
+    window.matchMedia = ((query: string) => ({
+      matches: query === '(max-width: 760px)',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as never
+    try {
+      setup()
+      await screen.findByLabelText('Antwort A')
+      expect(screen.queryByTitle('Vorschau Handy')).toBeNull()
+      expect(screen.getAllByRole('button', { name: 'Testen' })).toHaveLength(1)
+      fireEvent.click(screen.getByRole('button', { name: 'Vorschau' }))
+      expect(screen.getByTitle('Vorschau Handy')).toBeTruthy()
+    } finally {
+      // @ts-expect-error -- jsdom hat kein matchMedia
+      delete window.matchMedia
+    }
   })
 })

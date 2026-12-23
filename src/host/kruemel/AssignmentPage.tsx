@@ -3,21 +3,30 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import page from '../../app/Page.module.css'
 import { toCsv } from '../../core/csv'
 import {
+  assignmentPhase,
   assignmentStats,
   assignmentStudentRows,
   assignmentSummaryRows,
   overviewStats,
   scorePercent,
+  type KruemelQuestionStats,
   type QuestionCell,
 } from '../../core/kruemel'
+import { resultKind } from '../../core/summary'
 import { deleteAssignment, getAssignment, type AssignmentDetail } from '../../lib/kruemel'
 import { getLogicFor } from '../../questions/logicRegistry'
-import { Button, Card, Loading, useConfirm } from '../../ui'
+import { Loading, Menu, useConfirm } from '../../ui'
+import { usePageTitle } from '../../ui/pageTitle'
 import { downloadFile, slugify } from '../library/download'
 import lib from '../library/Library.module.css'
-import { QuestionCard, TagCard } from './AssignmentStats'
-import { dateTimeFormat } from './format'
-import styles from './Kruemel.module.css'
+import { DetailHead } from '../overview/DetailHead'
+import { Diagnosis } from '../overview/Diagnosis'
+import { dateTimeFormat } from '../overview/format'
+import overview from '../overview/Overview.module.css'
+import { QuestionResult } from '../overview/QuestionResult'
+import { MarkCell, QuestionHead, ResultTable } from '../overview/ResultTable'
+import { ResultTabs, type ResultTab } from '../overview/ResultTabs'
+import { deleteQuestion } from './deleteQuestion'
 import { StatusBadge } from './StatusBadge'
 
 type Api = {
@@ -26,29 +35,52 @@ type Api = {
 }
 const defaultApi: Api = { getAssignment: (id) => getAssignment(id), deleteAssignment }
 
-type Kind = { scored: boolean; hasAnswer: boolean }
+const percent = new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 0 })
 
-function cellText(cell: QuestionCell, kind: Kind): { text: string; label: string } {
-  if (!kind.hasAnswer) return { text: '·', label: 'Infofolie' }
-  const scored = kind.scored
-  if (cell.kind === 'none') return { text: '–', label: 'nicht bearbeitet' }
-  const tries = cell.attempts === 2 ? ' (2)' : ''
-  if (!scored) return { text: '✓', label: 'beantwortet' }
-  if (cell.kind === 'open') return { text: `…${tries}`, label: '1. Versuch falsch, noch offen' }
-  const best = cell.best ?? 0
-  if (best >= 1) return { text: `✓${tries}`, label: `richtig${tries ? ' im 2. Versuch' : ''}` }
-  if (best > 0) return { text: `½${tries}`, label: `teilweise richtig (${scorePercent(best)} %)` }
-  return { text: `✗${tries}`, label: 'falsch' }
+/** Spalten der Tabelle: alle Fragen mit Antwort (Infofolien nicht) */
+type Column = { index: number; scored: boolean; title: string }
+
+function columnsOf(detail: AssignmentDetail): Column[] {
+  return detail.questions.flatMap((q, index) => {
+    try {
+      const logic = getLogicFor(q)
+      return logic.hasAnswer ? [{ index, scored: logic.scored, title: logic.label }] : []
+    } catch {
+      return [{ index, scored: true, title: q.prompt }]
+    }
+  })
 }
 
-/** Übersicht einer Hausaufgabe (#/host/hausaufgaben/:id): Status und Ergebnis je Kind. */
-export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
+const RESULT_TEXT = { correct: 'richtig', partial: 'teilweise richtig', wrong: 'falsch' } as const
+
+/** Bester Versuch eines Kindes bei einer Frage */
+function Cell({ cell, scored }: { cell: QuestionCell; scored: boolean }) {
+  if (cell.kind === 'none') return <MarkCell tone="none" label="nicht bearbeitet" />
+  if (!scored) return <MarkCell tone="neutral" label="beantwortet" />
+  if (cell.kind === 'open') return <MarkCell tone="open" label="1. Versuch falsch, noch offen" />
+  const kind = resultKind(cell.best)
+  const second = cell.attempts === 2
+  const share = kind === 'partial' ? ` (${scorePercent(cell.best ?? 0)} %)` : ''
+  return (
+    <MarkCell
+      tone={kind}
+      label={`${RESULT_TEXT[kind]}${share}${second ? ' im 2. Versuch' : ''}`}
+      extra={second && '2.'}
+    />
+  )
+}
+
+/** Übersicht einer Hausaufgabe (#/host/hausaufgaben/:id): Personen, Themen, Fragen */
+export function AssignmentPage({ api = defaultApi, now }: { api?: Api; now?: Date }) {
   const { confirm, dialog } = useConfirm()
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  const [at] = useState(() => now ?? new Date())
   const [detail, setDetail] = useState<AssignmentDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [tab, setTab] = useState<ResultTab>('people')
+  usePageTitle(detail && `Hausaufgabe: ${detail.title}`)
 
   useEffect(() => {
     let active = true
@@ -62,6 +94,7 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
   }, [api, id])
 
   const stats = useMemo(() => (detail ? overviewStats(detail.rows) : null), [detail])
+  const columns = useMemo(() => (detail ? columnsOf(detail) : []), [detail])
   const questionStats = useMemo(
     () =>
       detail
@@ -87,28 +120,10 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
     const base = `${slugify(detail.title)}-${slugify(detail.courseName)}`
     downloadFile(`${base}-${kind}.csv`, toCsv(rows), 'text/csv')
   }
-  const kinds = useMemo(
-    () =>
-      detail?.questions.map((q): Kind => {
-        try {
-          const logic = getLogicFor(q)
-          return { scored: logic.scored, hasAnswer: logic.hasAnswer }
-        } catch {
-          return { scored: true, hasAnswer: true }
-        }
-      }) ?? [],
-    [detail],
-  )
 
   async function onDelete() {
     if (!detail) return
-    const ok = await confirm({
-      title: `Hausaufgabe „${detail.title}“ löschen?`,
-      message: `Alle Ergebnisse von ${detail.courseName} werden gelöscht. Das lässt sich nicht rückgängig machen.`,
-      confirmLabel: 'Löschen',
-      danger: true,
-    })
-    if (!ok) return
+    if (!(await confirm(deleteQuestion(detail.title, detail.courseName)))) return
     setBusy(true)
     try {
       await api.deleteAssignment(detail.id)
@@ -120,51 +135,65 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
   }
 
   return (
-    <div className={page.wide}>
-      <Link to="/host/hausaufgaben">← Hausaufgaben</Link>
+    <div className={`${page.wide} fade-in`} key={detail ? 'detail' : 'loading'}>
       {error && (
         <div role="alert" className={lib.errors}>
           {error}
         </div>
       )}
+      {!detail && error && <Link to="/host/hausaufgaben">← Hausaufgaben</Link>}
       {!detail && !error && <Loading label="Lade Hausaufgabe …" />}
-      {detail && stats && (
+      {detail && stats && questionStats && (
         <>
-          <Card className={page.stack}>
-            <h1>{detail.title}</h1>
-            <p>
-              <Link to={`/host/hausaufgaben/kurs/${detail.courseListId}`}>{detail.courseName}</Link>{' '}
-              · Freigabe {dateTimeFormat.format(new Date(detail.releaseAt))} · Frist{' '}
-              {dateTimeFormat.format(new Date(detail.dueAt))}
-            </p>
-            {detail.note && <p className={page.muted}>Hinweis: {detail.note}</p>}
-            <p>
-              <strong>
-                {stats.finished} / {stats.total} erledigt
-              </strong>
-              {' · '}
-              {stats.started} angefangen
-              {stats.averageScore !== null && ` · ⌀ ${scorePercent(stats.averageScore)} %`}
-            </p>
-            <div className={lib.actions}>
-              <Button size="sm" onClick={() => download('kinder')}>
-                CSV je Kind
-              </Button>
-              <Button tone="paper" size="sm" onClick={() => download('uebersicht')}>
-                CSV Übersicht
-              </Button>
-              <Button
-                tone="paper"
-                size="sm"
-                onClick={() => navigate(`/host/hausaufgaben/${detail.id}/bearbeiten`)}
-              >
-                Bearbeiten
-              </Button>
-              <Button tone="red-soft" size="sm" disabled={busy} onClick={() => void onDelete()}>
-                Löschen
-              </Button>
-            </div>
-          </Card>
+          <DetailHead
+            back={{ to: '/host/hausaufgaben', label: 'Hausaufgaben' }}
+            title={detail.title}
+            meta={
+              <>
+                <Link to={`/host/hausaufgaben/kurs/${detail.courseListId}`}>
+                  {detail.courseName}
+                </Link>
+                {assignmentPhase(detail.releaseAt, detail.dueAt, at) === 'planned' &&
+                  ` · Freigabe ${dateTimeFormat.format(new Date(detail.releaseAt))}`}{' '}
+                · Frist {dateTimeFormat.format(new Date(detail.dueAt))} ·{' '}
+                <strong>
+                  {stats.finished} / {stats.total} erledigt
+                </strong>
+                {stats.averageScore !== null &&
+                  ` · ⌀\u00a0${scorePercent(stats.averageScore)}\u00a0%`}
+              </>
+            }
+            actions={
+              <>
+                <Menu
+                  label="CSV ▾"
+                  ariaLabel="CSV herunterladen"
+                  items={[
+                    { label: 'CSV je Kind', onSelect: () => download('kinder') },
+                    { label: 'CSV Übersicht', onSelect: () => download('uebersicht') },
+                  ]}
+                />
+                <Menu
+                  label="⋯"
+                  ariaLabel="Weitere Aktionen"
+                  items={[
+                    {
+                      label: 'Bearbeiten',
+                      onSelect: () => navigate(`/host/hausaufgaben/${detail.id}/bearbeiten`),
+                    },
+                    {
+                      label: 'Löschen',
+                      tone: 'danger',
+                      disabled: busy,
+                      onSelect: () => void onDelete(),
+                    },
+                  ]}
+                />
+              </>
+            }
+          >
+            {detail.note && <p className={overview.meta}>Hinweis: {detail.note}</p>}
+          </DetailHead>
 
           {detail.rows.length === 0 ? (
             <p className={page.muted}>
@@ -172,73 +201,108 @@ export function AssignmentPage({ api = defaultApi }: { api?: Api }) {
               Lernkrümel-Karten).
             </p>
           ) : (
-            <div className={styles.scroll}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Status</th>
-                    <th>Ergebnis</th>
-                    <th>Abschluss</th>
-                    {detail.questions.map((q, i) => (
-                      <th key={q.id + i} className={styles.cell} title={q.prompt}>
-                        {i + 1}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {detail.rows.map((r) => (
-                    <tr
-                      key={r.student.id}
-                      className={r.student.active ? undefined : styles.inactive}
-                    >
-                      <td>
-                        {r.student.name}
-                        {!r.student.active && ' (nicht mehr in der Liste)'}
-                      </td>
-                      <td>
-                        <StatusBadge status={r.status} />
-                      </td>
-                      <td>{r.score === null ? '–' : `${scorePercent(r.score)} %`}</td>
-                      <td>{r.finishedAt ? dateTimeFormat.format(new Date(r.finishedAt)) : '–'}</td>
-                      {r.cells.map((c, i) => {
-                        const { text, label } = cellText(
-                          c,
-                          kinds[i] ?? { scored: true, hasAnswer: true },
-                        )
-                        return (
-                          <td key={i} className={styles.cell} title={label} aria-label={label}>
-                            {text}
-                          </td>
-                        )
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <p className={styles.legend}>
-            ✓ richtig · ½ teilweise · ✗ falsch · … 1. Versuch falsch, noch offen · – nicht
-            bearbeitet · (2) im 2. Versuch · · Infofolie. Das Ergebnis ist der Durchschnitt der
-            besten Versuche (ohne Umfragen und Infofolien); nicht bearbeitete Fragen zählen 0.
-          </p>
-
-          {questionStats && detail.rows.length > 0 && (
             <>
-              <TagCard stats={questionStats} />
-              <section className={page.stack} aria-label="Fragen">
-                <h2>Fragen</h2>
-                {questionStats.questions.map((s) => (
-                  <QuestionCard key={s.index} stats={s} />
-                ))}
-              </section>
+              <ResultTabs
+                tabs={
+                  questionStats.tags.length
+                    ? ['people', 'tags', 'questions']
+                    : ['people', 'questions']
+                }
+                value={tab}
+                onChange={setTab}
+              />
+              <div key={tab} className={`${overview.panel} fade-in`}>
+                {tab === 'people' && <StudentTable detail={detail} columns={columns} />}
+                {tab === 'tags' && (
+                  <Diagnosis
+                    tags={questionStats.tags}
+                    share={questionStats.share}
+                    basis=" nach dem besseren von zwei Versuchen (Teilpunkte anteilig, nicht bearbeitet zählt als falsch)"
+                  />
+                )}
+                {tab === 'questions' &&
+                  questionStats.questions.map((s) => <Question key={s.index} stats={s} />)}
+              </div>
             </>
           )}
         </>
       )}
       {dialog}
     </div>
+  )
+}
+
+function StudentTable({ detail, columns }: { detail: AssignmentDetail; columns: Column[] }) {
+  const cells = detail.rows.flatMap((r) => r.cells)
+  const second = cells.some((c) => c.kind === 'closed' && c.attempts === 2)
+  const open = cells.some((c) => c.kind === 'open')
+  return (
+    <ResultTable
+      label="Ergebnisse je Kind"
+      head={
+        <>
+          <th scope="col">Name</th>
+          <th scope="col">Status</th>
+          <th scope="col" className={overview.num}>
+            Richtig
+          </th>
+          {columns.map((c) => (
+            <QuestionHead key={c.index} index={c.index} title={c.title} />
+          ))}
+        </>
+      }
+      legend={
+        <>
+          ✓ richtig · ½ teilweise richtig · ✗ falsch · – nicht bearbeitet
+          {open && ' · … 1. Versuch falsch, noch offen'}
+          {second && ' · 2. im 2. Versuch'}. „Richtig“ ist der Durchschnitt der besten Versuche ohne
+          Umfragen; nicht bearbeitete Fragen zählen 0.
+        </>
+      }
+    >
+      {detail.rows.map((r) => (
+        <tr key={r.student.id} className={r.student.active ? undefined : overview.inactive}>
+          <th scope="row">
+            {r.student.name}
+            {!r.student.active && ' (nicht mehr in der Liste)'}
+          </th>
+          <td
+            title={
+              r.finishedAt
+                ? `abgeschlossen ${dateTimeFormat.format(new Date(r.finishedAt))}`
+                : undefined
+            }
+          >
+            <StatusBadge status={r.status} />
+          </td>
+          <td className={overview.num}>{r.score === null ? '–' : `${scorePercent(r.score)} %`}</td>
+          {columns.map((c) => (
+            <Cell key={c.index} cell={r.cells[c.index]} scored={c.scored} />
+          ))}
+        </tr>
+      ))}
+    </ResultTable>
+  )
+}
+
+/** Eine Frage: 1. Versuch und gesamt, häufigster Fehler, aufklappbar Verteilung und Lösung */
+function Question({ stats: s }: { stats: KruemelQuestionStats }) {
+  return (
+    <QuestionResult
+      stats={s}
+      share={s.bestShare}
+      rounds={['1. Versuch', 'Endstand']}
+      showDistribution={s.answered > 0}
+      facts={[
+        `${s.answered} von ${s.participants} haben sie bearbeitet`,
+        s.firstShare !== null &&
+          `1. Versuch ${percent.format(s.firstShare)} · gesamt ${percent.format(s.bestShare ?? 0)}`,
+        s.scored &&
+          s.secondTries > 0 &&
+          `${s.secondTries}× zweiter Versuch, davon ${s.improved} dann richtig`,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+    />
   )
 }

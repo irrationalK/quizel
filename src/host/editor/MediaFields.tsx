@@ -25,6 +25,7 @@ export function MediaFields({
     <>
       <Segmented
         label="Graph oder Bild"
+        hideLabel
         value={kind}
         options={[
           { value: 'none', label: 'ohne' },

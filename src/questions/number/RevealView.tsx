@@ -20,6 +20,7 @@ export function NumberRevealView({
   reveal,
   myAnswer,
   compact,
+  solo,
 }: RevealViewProps<NumberPublic, NumberAnswer>) {
   const solution = isSolution(reveal.solution) ? reveal.solution : null
   const mine = myAnswer ? answerKey(myAnswer, data.unordered) : null
@@ -58,7 +59,7 @@ export function NumberRevealView({
           </div>
         </Card>
       )}
-      {top.keys.length > 0 && (
+      {!solo && top.keys.length > 0 && (
         <OptionBars
           reveal
           options={top.keys.map((key) => {
@@ -75,7 +76,7 @@ export function NumberRevealView({
           total={reveal.distribution.total}
         />
       )}
-      {compact && mine && !top.keys.includes(mine) && (
+      {compact && mine && (solo || !top.keys.includes(mine)) && (
         <p className={styles.hints}>Deine Antwort: {keyLabel(mine)}</p>
       )}
     </div>

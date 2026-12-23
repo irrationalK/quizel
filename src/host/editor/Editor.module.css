@@ -50,21 +50,44 @@
 
 .layout {
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr) minmax(22rem, 1fr);
+  grid-template-columns: 15rem minmax(0, 1.15fr) minmax(22rem, 1fr);
   gap: var(--s5);
   align-items: start;
 }
 
+/* kein Platz für die Vorschau: Leiste unten (Vorschau als Fenster, Testen) */
 @media (max-width: 1200px) {
+  .page {
+    --toast-lift: 80px;
+  }
+
   .layout {
     grid-template-columns: 14rem minmax(0, 1fr);
   }
-  .preview {
-    grid-column: 1 / -1;
-  }
+}
+
+.bottomBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  gap: var(--s3);
+  margin-inline: calc(-1 * var(--s4));
+  padding: var(--s3) var(--s4) calc(var(--s4) + env(safe-area-inset-bottom, 0px));
+  background: var(--paper);
+  border-top: var(--line);
+}
+
+.previewButton {
+  flex: 1;
 }
 
 @media (max-width: 760px) {
+  /* Titel in eigener Zeile unter „← Bibliothek“ */
+  .barTitle {
+    flex-basis: 100%;
+  }
+
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -79,6 +102,15 @@
   max-height: calc(100dvh - 2 * var(--s4));
   overflow: auto;
   padding: 0 var(--s2) var(--s2) 0;
+}
+
+@media (max-width: 760px) {
+  /* Liste steht über dem Formular und darf nicht mitlaufen */
+  .sidebar {
+    position: static;
+    max-height: none;
+    padding: 0 var(--s1) var(--s1) 0;
+  }
 }
 
 .quizButton,
@@ -157,12 +189,23 @@
   font-weight: 700;
 }
 
-.qText {
+/* eine Zeile mit Formeln: am Rand ausblenden statt „…“ (das zerschneidet Formeln) */
+.qText,
+.moreSummary {
+  display: block;
+  min-width: 0;
+  padding-right: 20px;
   font-size: var(--fs-sm);
+  line-height: 1.7;
   color: var(--muted);
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  mask-image: linear-gradient(to left, transparent, #000 20px);
+}
+
+.qText :global(.katex),
+.moreSummary :global(.katex) {
+  font-size: 1em;
 }
 
 .qError {
@@ -226,6 +269,7 @@
 
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
 }
 
@@ -252,11 +296,6 @@
   border-radius: var(--radius-pill);
 }
 
-.formActions {
-  display: flex;
-  gap: var(--s2);
-}
-
 .errors {
   padding: var(--s3) var(--s4);
   background: var(--red-soft);
@@ -276,9 +315,42 @@
 }
 
 .more > summary {
-  padding: var(--s3) var(--s4);
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 52px;
+  padding: var(--s2) var(--s4);
   font-weight: 700;
+  list-style: none;
   cursor: pointer;
+}
+
+.more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.more > summary::before {
+  content: '▸';
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.more[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.more > summary > :first-child {
+  flex: none;
+}
+
+/* rechts: was eingestellt ist (nur zugeklappt) */
+.moreSummary {
+  margin-right: -12px;
+  margin-left: auto;
+  font-weight: 400;
+}
+
+.more[open] .moreSummary {
+  visibility: hidden;
 }
 
 .moreBody {
@@ -399,5 +471,3 @@
   border: 0;
   transform-origin: 0 0;
 }
-
-/* „Frage n gelöscht · Rückgängig“ unten in der Mitte */

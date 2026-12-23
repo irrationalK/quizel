@@ -12,6 +12,8 @@ type SegmentedProps<T extends string> = {
   disabled?: boolean
   /** Überschrift nur für Screenreader, etwas niedriger (z. B. Vorschau-Schalter) */
   compact?: boolean
+  /** Überschrift nur für Screenreader (Reiter) */
+  hideLabel?: boolean
   onChange(value: NoInfer<T>): void
 }
 
@@ -26,13 +28,16 @@ export function Segmented<T extends string>({
   options,
   disabled = false,
   compact = false,
+  hideLabel = compact,
   onChange,
 }: SegmentedProps<T>) {
   const name = useId()
   const bar = useRef<HTMLDivElement>(null)
   return (
     <fieldset
-      className={compact ? `${styles.group} ${styles.compact}` : styles.group}
+      className={[styles.group, compact && styles.compact, hideLabel && styles.noLabel]
+        .filter(Boolean)
+        .join(' ')}
       disabled={disabled}
     >
       <legend className={styles.legend}>{label}</legend>

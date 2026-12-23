@@ -6,7 +6,9 @@ import type { QuestionType } from '../../core/types'
 import { canUploadImages, uploadImage } from '../../lib/images'
 import { getQuizDraft, updateQuiz } from '../../lib/quizzes'
 import { ImageUploadContext, type UploadImage } from '../../questions/shared/editor/imageUpload'
-import { Button, Loading, Menu, Toast } from '../../ui'
+import { Button, Loading, Menu, Modal, Toast } from '../../ui'
+import { usePageTitle } from '../../ui/pageTitle'
+import { useMediaQuery } from '../../ui/useMediaQuery'
 import styles from './Editor.module.css'
 import {
   addQuestion,
@@ -68,11 +70,16 @@ export function QuizEditor({ id, load, save }: EditorProps) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Selection>(0)
   const [picking, setPicking] = useState(false)
+  // Vorschau neben dem Formular nur bei genug Platz, sonst als Fenster über die Leiste unten
+  const wide = useMediaQuery('(min-width: 1201px)', true)
+  const phone = useMediaQuery('(max-width: 760px)')
+  const [previewing, setPreviewing] = useState(false)
   const [folderId, setFolderId] = useState<string | null>(null)
   // zuletzt gelöschte Frage – kurz „Rückgängig“ anbieten statt vorher nachzufragen
   const [removed, setRemoved] = useState<{ question: Question; index: number } | null>(null)
   const autosave = useAutosave(quiz, save)
   const { reset } = autosave
+  usePageTitle(quiz?.title && `Editor: ${quiz.title}`)
 
   useEffect(() => {
     let active = true
@@ -171,6 +178,23 @@ export function QuizEditor({ id, load, save }: EditorProps) {
     navigate(`/host/quiz/${id}/test`)
   }
 
+  const testButton = (
+    <Button tone="paper" disabled={issues.count > 0} onClick={() => void test()}>
+      Testen
+    </Button>
+  )
+  const preview = (
+    <PreviewPanel
+      title={quiz.title}
+      settings={quiz.settings}
+      question={question ?? quiz.questions[0] ?? null}
+      index={index ?? 0}
+      count={quiz.questions.length}
+      errors={issues.questions[index ?? 0] ?? []}
+      initialView={phone ? 'phone' : 'beamer'}
+    />
+  )
+
   return (
     <div className={`${styles.page} fade-in`}>
       <div className={styles.bar}>
@@ -210,9 +234,7 @@ export function QuizEditor({ id, load, save }: EditorProps) {
             },
           ]}
         />
-        <Button tone="paper" disabled={issues.count > 0} onClick={() => void test()}>
-          Testen
-        </Button>
+        {wide && testButton}
         <Button disabled={issues.count > 0} onClick={() => void start()}>
           Spiel starten
         </Button>
@@ -252,15 +274,21 @@ export function QuizEditor({ id, load, save }: EditorProps) {
             <QuizSettingsForm quiz={quiz} issues={issues.quiz} onChange={setQuiz} />
           )}
         </div>
-        <PreviewPanel
-          title={quiz.title}
-          settings={quiz.settings}
-          question={question ?? quiz.questions[0] ?? null}
-          index={index ?? 0}
-          count={quiz.questions.length}
-          errors={issues.questions[index ?? 0] ?? []}
-        />
+        {wide && preview}
       </div>
+      {!wide && (
+        <div className={styles.bottomBar}>
+          <Button className={styles.previewButton} onClick={() => setPreviewing(true)}>
+            Vorschau
+          </Button>
+          {testButton}
+        </div>
+      )}
+      {!wide && previewing && (
+        <Modal title="Vorschau" size="xl" onClose={() => setPreviewing(false)}>
+          {preview}
+        </Modal>
+      )}
       {picking && <TypePicker onPick={add} onClose={() => setPicking(false)} />}
       <Toast tone="yellow-soft">
         {removed && (

@@ -7,9 +7,20 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: string
   /** Monospace, groß und zentriert – für PIN und Codes */
   mono?: boolean
+  /** Bezeichnung nur für Screenreader (z. B. in einer Tabelle mit Spaltenkopf) */
+  hideLabel?: boolean
 }
 
-export function Input({ label, hint, error, mono = false, id, className, ...rest }: InputProps) {
+export function Input({
+  label,
+  hint,
+  error,
+  mono = false,
+  hideLabel = false,
+  id,
+  className,
+  ...rest
+}: InputProps) {
   const autoId = useId()
   const inputId = id ?? autoId
   const hintId = `${inputId}-hint`
@@ -21,7 +32,7 @@ export function Input({ label, hint, error, mono = false, id, className, ...rest
 
   return (
     <div className={styles.field}>
-      <label className={styles.label} htmlFor={inputId}>
+      <label className={hideLabel ? 'visually-hidden' : styles.label} htmlFor={inputId}>
         {label}
       </label>
       <input

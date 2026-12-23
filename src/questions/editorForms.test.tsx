@@ -77,7 +77,7 @@ describe('Editor-Formulare', () => {
     expect(f.valid()).toBe(true)
 
     fireEvent.click(screen.getByLabelText('die eingetragenen Werte'))
-    fireEvent.click(screen.getByRole('button', { name: '+ Eingabefeld' }))
+    fireEvent.click(screen.getByRole('button', { name: '+ Feld' }))
     expect(f.current().solution).toEqual([[0, 0], 0])
     expect(f.valid()).toBe(true)
   })
