@@ -336,14 +336,19 @@ select tests.login(:s1, true);
 select tests.fails('select private.cleanup_expired()', '%permission denied%',
   'SuS können das Aufräumen nicht auslösen');
 select tests.admin();
+select tests.ok((select expires_at = created_at + interval '28 days' from public.games
+  where id = :'game1'), 'Neue Spiele bleiben 28 Tage gespeichert');
 update public.games set expires_at = now() - interval '1 day' where id = :'game1';
 select tests.ok((private.cleanup_expired() ->> 'games')::int = 1, 'Abgelaufenes Spiel wird gelöscht');
 select tests.ok(not exists (select 1 from public.players where game_id = :'game1'),
   'Spieler und Antworten werden mitgelöscht');
 
 select tests.admin();
-update auth.users set created_at = now() - interval '20 days' where id = :s2;
+update auth.users set created_at = now() - interval '20 days' where id in (:s1, :s2);
 delete from public.players where user_id = :s2;
 select tests.ok((private.cleanup_expired() ->> 'anonymous_users')::int = 1,
   'Alte anonyme Konten ohne Spiel werden gelöscht');
+select tests.ok(exists (select 1 from auth.users where id = :s1)
+  and exists (select 1 from public.players where user_id = :s1),
+  'Alte anonyme Konten mit gespeichertem Spiel bleiben samt Antworten');
 select tests.ok(exists (select 1 from auth.users where id = :t1), 'Lehrkraft-Konten bleiben erhalten');
