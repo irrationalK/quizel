@@ -22,6 +22,7 @@ import { downloadFile, slugify } from '../library/download'
 import styles from './Results.module.css'
 
 const dateFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' })
+const points = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 })
 const dateTimeFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
 const percent = new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 0 })
 const seconds = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 })
@@ -315,7 +316,7 @@ function PersonTable({ results }: { results: GameResults }) {
               <tr key={p.player.id}>
                 <th scope="row">{p.player.nickname}</th>
                 {withTeam && <td>{p.team?.name ?? '–'}</td>}
-                {withPoints && <td className={styles.num}>{Math.round(p.score)}</td>}
+                {withPoints && <td className={styles.num}>{points.format(p.score)}</td>}
                 <td className={styles.num}>
                   {p.correct} / {scored.length}
                 </td>
@@ -346,7 +347,9 @@ function PersonTable({ results }: { results: GameResults }) {
                     kind2
                       ? `Runde 2: ${kind2 === 'none' ? 'keine Antwort' : CELL[kind2].label}`
                       : null,
-                    withPoints && cell.points !== null ? `${Math.round(cell.points)} Punkte` : null,
+                    withPoints && cell.points !== null
+                      ? `${points.format(cell.points)} Punkte`
+                      : null,
                     cell.responseMs !== null ? `${seconds.format(cell.responseMs / 1000)} s` : null,
                     cell.autoSubmitted ? 'nicht abgeschickt, letzter Stand gewertet' : null,
                   ]

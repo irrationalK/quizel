@@ -13,6 +13,7 @@ import { QuestionMedia } from '../../math/QuestionMedia'
 import { getModule } from '../../questions/registry'
 import { useTransitionLeft } from '../../lib/useTransitionLeft'
 import { playedRange } from '../../core/gameFlow'
+import { levelFor } from '../../core/results'
 import { PODIUM_PLACES } from '../../core/scoring'
 import { Animal, Button, Card, Sticker } from '../../ui'
 import { AnimatedRanking, type RankingRow } from './AnimatedRanking'
@@ -63,8 +64,10 @@ export function LobbyView({
           <p>
             Gehe auf <strong>{displayUrl()}</strong>
           </p>
-          <p className={styles.pinLabel}>PIN</p>
-          <p className={styles.pin}>{formatPin(game.pin)}</p>
+          <div className={styles.pinRow}>
+            <p className={styles.pinLabel}>PIN</p>
+            <p className={styles.pin}>{formatPin(game.pin)}</p>
+          </div>
         </div>
       </div>
       <div className={styles.lobbyPlayers}>
@@ -311,7 +314,7 @@ export function QuestionView({
             )}
           </div>
           {closed && (
-            <p className={styles.note}>Zeit ist um. Die Lösung zeigst du mit „Auflösen“.</p>
+            <p className={styles.note}>Abgabe geschlossen. Die Lösung zeigst du mit „Auflösen“.</p>
           )}
         </div>
       </FitStage>
@@ -346,7 +349,12 @@ export function RevealStage({ game, question }: { game: GameRow; question: Publi
       <div className={styles.promptRow}>
         <MathText block text={question.prompt} className={styles.promptSmall} />
         {reveal.correctShare !== null && (
-          <Sticker tone="green" size="lg" rotate={2}>
+          // Grün steht für „richtig“: nur, wenn es der Kurs überwiegend konnte
+          <Sticker
+            tone={levelFor(reveal.correctShare) === 'good' ? 'green' : 'yellow'}
+            size="lg"
+            rotate={2}
+          >
             {percent.format(reveal.correctShare)} richtig
           </Sticker>
         )}
@@ -513,7 +521,7 @@ export function FinishedStage({
     const played = Math.max(0, range.to - range.from + 1)
     return (
       <div className={styles.center}>
-        <Sticker tone="yellow" size="lg">
+        <Sticker tone="yellow" size="lg" style={{ alignSelf: 'center' }}>
           geschafft!
         </Sticker>
         <h2>Das Quiz ist beendet</h2>

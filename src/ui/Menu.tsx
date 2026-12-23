@@ -21,6 +21,8 @@ type MenuProps = {
   items: MenuItem[]
   /** Ausrichtung des Menüs am Button */
   align?: 'start' | 'end'
+  /** nach oben öffnen (Leiste am unteren Bildschirmrand) */
+  up?: boolean
   className?: string
   buttonClassName?: string
   /** Größe des Auslöse-Buttons wie bei <Button> */
@@ -34,6 +36,7 @@ export function Menu({
   ariaLabel,
   items,
   align = 'end',
+  up = false,
   className,
   buttonClassName,
   size = 'md',
@@ -125,7 +128,9 @@ export function Menu({
           id={id}
           role="menu"
           aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)}
-          className={[styles.menu, align === 'start' ? styles.start : styles.end].join(' ')}
+          className={[styles.menu, align === 'start' ? styles.start : styles.end, up && styles.up]
+            .filter(Boolean)
+            .join(' ')}
         >
           {items.map((item, i) => (
             <div key={i} className={item.separated ? styles.separated : undefined}>

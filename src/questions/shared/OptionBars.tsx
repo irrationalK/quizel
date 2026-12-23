@@ -30,7 +30,8 @@ type Props = {
 
 /** Antwortverteilung als Balken – jede Option mit Farbe, Buchstabe und Anzahl. */
 export function OptionBars({ options, counts, total, reveal = false }: Props) {
-  const max = Math.max(1, ...options.map((o) => counts[o.key] ?? 0))
+  // Anteil an allen Antworten (nicht am häufigsten Wert): halb gewählt = halber Balken
+  const whole = Math.max(1, total, ...options.map((o) => counts[o.key] ?? 0))
   return (
     <ul className={styles.list}>
       {options.map((o) => {
@@ -88,7 +89,12 @@ export function OptionBars({ options, counts, total, reveal = false }: Props) {
               )}
             </span>
             <span className={styles.barTrack}>
-              <span className={styles.bar} style={{ width: `${(n / max) * 100}%` }} />
+              <span
+                className={[styles.bar, (n === 0 || n === whole) && styles.flush]
+                  .filter(Boolean)
+                  .join(' ')}
+                style={{ width: `${(n / whole) * 100}%` }}
+              />
             </span>
             <span className={styles.count}>
               {n}

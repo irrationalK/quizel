@@ -99,6 +99,11 @@
   transition: width var(--dur) var(--ease-spring);
 }
 
+/* leer oder ganz voll: keine Trennlinie am Rand */
+.flush {
+  border-right: 0;
+}
+
 .count {
   min-width: 2ch;
   text-align: right;

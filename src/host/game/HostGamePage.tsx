@@ -10,7 +10,7 @@ import { getGameQuestions } from '../../lib/gameResults'
 import { getQuiz } from '../../lib/quizzes'
 import { useClockOffset } from '../../lib/useClockOffset'
 import { getLogicFor } from '../../questions/logicRegistry'
-import { Button, Logo, Sticker, useConfirm } from '../../ui'
+import { Button, Logo, Menu, Sticker, useConfirm } from '../../ui'
 import styles from './HostGame.module.css'
 import { formatPin } from './joinUrl'
 import { FinishedStage, LeaderboardStage, LobbyView, QuestionView, RevealStage } from './PhaseViews'
@@ -130,8 +130,8 @@ export function HostGame({
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
       if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
-      // Tasten in einem offenen Fenster (Rückfrage) gehören dem Fenster
-      if (t?.closest('dialog')) return
+      // Tasten in einem offenen Fenster oder Menü gehören dorthin
+      if (t?.closest('dialog, [role="menu"]')) return
       if (e.key === ' ') {
         e.preventDefault()
         onPrimary()
@@ -263,24 +263,47 @@ export function HostGame({
           </>
         ) : (
           <>
+            {game.status === 'lobby' ? (
+              <>
+                <Button tone="paper" onClick={() => setManaging(true)}>
+                  Spieler
+                </Button>
+                <Button tone="paper" onClick={toggleFullscreen}>
+                  Vollbild
+                </Button>
+              </>
+            ) : (
+              <Menu
+                label="Mehr ▴"
+                up
+                items={[
+                  { label: 'Spieler', onSelect: () => setManaging(true) },
+                  { label: 'Vollbild', onSelect: toggleFullscreen },
+                  ...(canEnd
+                    ? [
+                        {
+                          label: 'Quiz beenden',
+                          onSelect: () => setEnding(true),
+                          disabled: host.busy,
+                          separated: true,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            )}
             {(game.status === 'question' || game.status === 'closed') && (
               <Button tone="paper" disabled={host.busy} onClick={host.skip}>
                 Überspringen
               </Button>
             )}
-            <Button tone="paper" onClick={() => setManaging(true)}>
-              Spieler
-            </Button>
-            <Button tone="paper" onClick={toggleFullscreen}>
-              Vollbild
-            </Button>
-            {canEnd && (
-              <Button tone="paper" disabled={host.busy} onClick={() => setEnding(true)}>
-                Quiz beenden
-              </Button>
-            )}
             {primary && (
-              <Button size="lg" disabled={host.busy || primary.disabled} onClick={onPrimary}>
+              <Button
+                size="lg"
+                className={styles.primary}
+                disabled={host.busy || primary.disabled}
+                onClick={onPrimary}
+              >
                 {primary.label}
               </Button>
             )}

@@ -86,7 +86,7 @@ describe('SuS-Ansicht', () => {
     expect(await screen.findByText('Antwort gespeichert')).toBeTruthy()
 
     await step() // closed
-    expect(await screen.findByText('Zeit ist um')).toBeTruthy()
+    expect(await screen.findByText('Abgabe geschlossen')).toBeTruthy()
     await step() // reveal
     expect(await screen.findByText('Falsch')).toBeTruthy()
     expect(screen.getByText('Drei ist ungerade.')).toBeTruthy()
@@ -142,8 +142,8 @@ describe('SuS-Ansicht', () => {
     await click(await screen.findByRole('button', { name: /vier/ }))
     expect(await screen.findByText('Antwort gespeichert')).toBeTruthy()
 
-    await step() // closed: Zeit ist um, Abfrage noch da
-    expect(await screen.findByText('Zeit ist um')).toBeTruthy()
+    await step() // closed: Abgabe geschlossen, Abfrage noch da
+    expect(await screen.findByText('Abgabe geschlossen')).toBeTruthy()
     await click(screen.getByRole('button', { name: 'geraten' }))
     const [answer] = await server.host.listAnswers(gameId, 0, 1)
     expect(answer.confidence).toBe(3)

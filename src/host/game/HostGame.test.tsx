@@ -158,13 +158,15 @@ describe('HostGame (Beamer-Ansicht)', () => {
     await screen.findByText('✓ richtig')
 
     // Abbrechen ändert nichts
-    await click(screen.getByRole('button', { name: 'Quiz beenden' }))
+    await click(screen.getByRole('button', { name: 'Mehr ▴' }))
+    await click(screen.getByRole('menuitem', { name: 'Quiz beenden' }))
     expect(screen.getByRole('alertdialog', { name: 'Quiz wirklich beenden?' })).toBeTruthy()
     await click(screen.getByRole('button', { name: 'Abbrechen' }))
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(screen.getByText('✓ richtig')).toBeTruthy()
 
-    await click(screen.getByRole('button', { name: 'Quiz beenden' }))
+    await click(screen.getByRole('button', { name: 'Mehr ▴' }))
+    await click(screen.getByRole('menuitem', { name: 'Quiz beenden' }))
     await click(screen.getByRole('button', { name: 'Ja, beenden' }))
     expect(await screen.findByText('Podium')).toBeTruthy()
     expect(screen.getByText('1.000 Punkte')).toBeTruthy()
@@ -181,7 +183,8 @@ describe('HostGame (Beamer-Ansicht)', () => {
     await click(await screen.findByRole('button', { name: 'Nächste Frage' }))
     await screen.findByText('Eins ist prim.')
     // letzte Frage läuft: „Quiz beenden“ bricht sie ab
-    await click(screen.getByRole('button', { name: 'Quiz beenden' }))
+    await click(screen.getByRole('button', { name: 'Mehr ▴' }))
+    await click(screen.getByRole('menuitem', { name: 'Quiz beenden' }))
     expect(screen.getByText(/Die laufende Frage und alle weiteren Fragen/)).toBeTruthy()
     await click(screen.getByRole('button', { name: 'Ja, beenden' }))
     expect(await screen.findByText('Das Quiz ist beendet')).toBeTruthy()

@@ -444,7 +444,8 @@ export class LocalGameServer {
           } else if (s.teamAssignment === 'random') {
             teamId = this.smallestTeam(g.id)
           } else if (s.teamAssignment === 'manual') {
-            teamId = null
+            // „in der Lobby“: Nachzügler nach dem Start kommen ins kleinste Team
+            teamId = g.status === 'lobby' ? null : this.smallestTeam(g.id)
           }
         }
         const p = {

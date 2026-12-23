@@ -68,6 +68,8 @@
 .mainScroll {
   overflow: auto;
   justify-content: safe center;
+  /* Höhe für den QR-Code (siehe .qr) */
+  container-type: size;
 }
 
 .mainScroll > * {
@@ -93,21 +95,29 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   gap: var(--s7);
   align-items: start;
+  /* Platz für die Schatten am Rand des scrollenden Bereichs */
+  padding: 0 var(--s3) var(--s3) 0;
 }
 
+/* bleibt beim Scrollen einer langen Namensliste stehen: QR-Code und PIN sind immer zu sehen */
 .joinBox {
+  position: sticky;
+  top: 0;
   display: grid;
-  gap: var(--s5);
+  gap: var(--s4);
   justify-items: center;
-  padding: var(--s5);
+  padding: var(--s4);
   background: var(--paper);
   border: var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow-lg);
 }
 
+/* so groß wie möglich, aber PIN und Adresse müssen darunter noch ganz zu sehen sein:
+   verfügbare Höhe minus Adresse, PIN, Abstände, Rahmen und Schatten */
 .qr {
-  width: min(100%, 52vh);
+  --join-text: calc(1.5 * var(--fs-md) + 1.1 * var(--fs-2xl) + 3 * var(--s4) + var(--s3) + 12px);
+  width: clamp(9rem, calc(100cqh - var(--join-text)), 100%);
   aspect-ratio: 1;
   border: var(--line);
   border-radius: var(--radius-sm);
@@ -122,10 +132,19 @@
   margin: 0;
 }
 
+.pinRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 var(--s4);
+}
+
 .pinLabel {
-  margin-top: var(--s3) !important;
   color: var(--muted);
+  font-size: var(--fs-lg);
   font-weight: 700;
+  line-height: 1.1;
 }
 
 .pin {
@@ -457,6 +476,11 @@ div.media {
   flex-wrap: wrap;
   gap: var(--s4);
   font-size: var(--fs-sm);
+}
+
+/* gleiche Breite für „Auflösen“, „Nächste Frage“ …: die Knöpfe daneben bleiben an ihrem Platz */
+.primary {
+  min-width: 10.5em;
 }
 
 .hint {

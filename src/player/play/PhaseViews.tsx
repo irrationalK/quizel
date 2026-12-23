@@ -296,7 +296,7 @@ export function ClosedWait({
 }) {
   return (
     <div className={styles.center}>
-      <h2>Zeit ist um</h2>
+      <h2>Abgabe geschlossen</h2>
       <p className={styles.muted}>
         {autoSubmitted
           ? 'Nicht abgeschickt – dein letzter Stand wird gewertet.'
@@ -501,7 +501,7 @@ export function FinishedPlay({
   return (
     <div className={styles.question}>
       <div className={styles.center}>
-        <Sticker tone="yellow" size="lg">
+        <Sticker tone="yellow" size="lg" style={{ alignSelf: 'center' }}>
           geschafft!
         </Sticker>
         {settings.scoring && <TeamPlace game={game} me={me} />}

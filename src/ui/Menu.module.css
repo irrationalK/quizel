@@ -33,6 +33,11 @@
   animation: pop var(--dur) var(--ease-spring);
 }
 
+.up {
+  top: auto;
+  bottom: calc(100% + var(--s2));
+}
+
 .start {
   left: 0;
 }
