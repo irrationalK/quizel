@@ -21,7 +21,7 @@ npm run dev
 | `npm run typecheck` | TypeScript prüfen              |
 | `npm run build`     | Produktions-Build nach `dist/` |
 
-Der Style-Guide mit allen Grundkomponenten liegt unter `#/styleguide`.
+Der Style-Guide mit allen Grundkomponenten liegt unter `#/styleguide` (ohne Anmeldung erreichbar).
 
 ## Supabase
 

@@ -291,12 +291,13 @@ export function AppRoutes() {
             </Teacher>
           }
         />
+        {/* Ohne Anmeldung erreichbar: Referenz auch für andere Projekte, keine Nutzerdaten */}
         <Route
           path="styleguide"
           element={
-            <Teacher>
+            <Lazy fallback={<Loading />}>
               <StyleguidePage />
-            </Teacher>
+            </Lazy>
           }
         />
         <Route path="*" element={<NotFoundPage />} />

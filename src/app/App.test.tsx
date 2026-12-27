@@ -43,6 +43,27 @@ describe('Routing', () => {
   })
 })
 
+describe('Style-Guide', () => {
+  it.each<[string, Partial<AuthState>]>([
+    ['ohne Anmeldung', {}],
+    ['ohne Supabase-Konfiguration', { configured: false }],
+    ['anonymen SuS', { session: { user: { is_anonymous: true } } as Session }],
+    ['nicht freigeschalteten Konten', { session: teacherSession, signedIn: true }],
+  ])('erscheint %s, aber ohne den Abschnitt „Verbindung“', async (_who, auth) => {
+    renderAt('/styleguide', auth)
+    const headings = await screen.findAllByRole('heading', { level: 1 })
+    expect(headings[0].textContent).toBe('Styleguide')
+    expect(screen.getByRole('heading', { name: 'Farben' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Verbindung' })).toBeNull()
+  })
+
+  it('zeigt der Lehrkraft zusätzlich den Abschnitt „Verbindung“', async () => {
+    renderAt('/styleguide', { session: teacherSession, signedIn: true, isTeacher: true })
+    expect(await screen.findByRole('heading', { name: 'Verbindung' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Serverzeit' })).toBeTruthy()
+  })
+})
+
 describe('Geschützte Seiten', () => {
   it('leitet ohne Anmeldung zum Login um', () => {
     renderAt('/host', {})
@@ -50,17 +71,11 @@ describe('Geschützte Seiten', () => {
   })
 
   it('leitet anonyme SuS zum Login um', () => {
-    renderAt('/styleguide', {
+    renderAt('/host', {
       session: { user: { is_anonymous: true } } as Session,
       isTeacher: false,
     })
     expect(screen.getByRole('heading', { name: 'Anmelden' })).toBeTruthy()
-  })
-
-  it('zeigt der Lehrkraft den Style-Guide', async () => {
-    renderAt('/styleguide', { session: teacherSession, signedIn: true, isTeacher: true })
-    const headings = await screen.findAllByRole('heading', { level: 1 })
-    expect(headings[0].textContent).toBe('Styleguide')
   })
 
   it('zeigt der Lehrkraft die Bibliothek und den Abmelde-Button', async () => {

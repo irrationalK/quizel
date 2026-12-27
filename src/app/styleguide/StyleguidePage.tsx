@@ -19,6 +19,7 @@ import {
   type Tone,
 } from '../../ui'
 import { useNotice } from '../../ui/useNotice'
+import { useAuth } from '../auth/AuthContext'
 import { ServerTimeCheck } from './ServerTimeCheck'
 import styles from './Styleguide.module.css'
 
@@ -33,8 +34,9 @@ const SAMPLE_ANSWERS = [
   'f(x) → −1',
 ]
 
-/** Referenz aller Grundkomponenten und Tokens (nur für die Lehrkraft). */
+/** Referenz aller Grundkomponenten und Tokens (ohne Anmeldung; „Verbindung“ nur für die Lehrkraft). */
 export function StyleguidePage() {
+  const { isTeacher } = useAuth()
   const [beamer, setBeamer] = useState(false)
   const [selected, setSelected] = useState<number | null>(1)
   const [pin, setPin] = useState('')
@@ -60,10 +62,12 @@ export function StyleguidePage() {
         </Button>
       </div>
 
-      <section className={styles.section}>
-        <h2>Verbindung</h2>
-        <ServerTimeCheck />
-      </section>
+      {isTeacher && (
+        <section className={styles.section}>
+          <h2>Verbindung</h2>
+          <ServerTimeCheck />
+        </section>
+      )}
 
       <section className={styles.section}>
         <h2>Farben</h2>

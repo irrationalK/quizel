@@ -289,7 +289,7 @@ answer_drafts (
 | `#/host/games` | Auswertungen: gespielte Spiele (Auswertung, Export, Löschen) |
 | `#/host/konto` | Mein Konto: E-Mail-Adresse und Passwort ändern, Speicher für Bilder |
 | `#/preview` | Live-Vorschau des Editors (im iframe, ohne Kopfzeile) |
-| `#/styleguide` | Style-Guide (nur Lehrkraft) |
+| `#/styleguide` | Style-Guide (ohne Anmeldung; Abschnitt „Verbindung“ nur für die Lehrkraft) |
 
 Der Browser-Tab nennt die Seite („Auswertung: Funktionen – Quizel“): Titel je Route in `app/routeTitle.ts`, genauer mit `usePageTitle` (`ui/pageTitle.ts`), sobald der Inhalt geladen ist.
 
@@ -392,7 +392,7 @@ Der Browser-Tab nennt die Seite („Auswertung: Funktionen – Quizel“): Titel
 
 **Weiteres:**
 - Alle Texte der Oberfläche auf **Deutsch**, SuS werden geduzt.
-- Eine **Style-Guide-Seite** `#/styleguide` (nur für die Lehrkraft) zeigt alle Komponenten und Farben – dient als Referenz und zum Testen.
+- Eine **Style-Guide-Seite** `#/styleguide` zeigt alle Komponenten und Farben – dient als Referenz (auch für andere eigene Projekte) und zum Testen. Sie ist **ohne Anmeldung** erreichbar und enthält deshalb keine Nutzerdaten; den Abschnitt „Verbindung“ (Serverzeit abfragen) sieht nur die Lehrkraft.
 
 ### 5.4 Tier-Piktogramme (Teams und Avatare)
 
